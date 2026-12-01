@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -26,38 +27,63 @@ export const metadata: Metadata = {
     description: "Продажа и аренда недвижимости, новостройки и дома в Ташкенте.",
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "A.G.A. Estate — недвижимость Ташкента",
     description: "Продажа и аренда недвижимости, новостройки и дома в Ташкенте.",
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   category: "real estate",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const organizationStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "RealEstateAgent",
+      "@id": `${siteUrl}/#organization`,
+      name: "A.G.A. Estate",
+      url: siteUrl,
+      telephone: "+998887519999",
+      areaServed: {
+        "@type": "City",
+        name: "Tashkent",
+      },
+      description:
+        "Агентство недвижимости A.G.A. Estate в Ташкенте: продажа и аренда квартир, новостройки и дома.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: "A.G.A. Estate",
+      inLanguage: "ru-UZ",
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ],
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "RealEstateAgent",
-            name: "A.G.A. Estate",
-            url: siteUrl,
-            telephone: "+998887519999",
-            areaServed: {
-              "@type": "City",
-              name: "Tashkent",
-            },
-            description:
-              "Агентство недвижимости A.G.A. Estate в Ташкенте: продажа и аренда квартир, новостройки и дома.",
-          }).replace(/</g, "\\u003c"),
-        }}
-      />
-      {children}
-    </body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationStructuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

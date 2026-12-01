@@ -1,18 +1,28 @@
 import type { MetadataRoute } from "next";
-import { properties } from "./lib/properties";
+import { getPublishedProperties } from "./lib/public-properties";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://www.agaestate.uz";
-  const pages: MetadataRoute.Sitemap = [
-    { url: base, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/catalog`, changeFrequency: "daily", priority: 0.9 },
-  ];
-  for (const property of properties) {
-    pages.push({
-      url: `${base}/property/${property.id}`,
+const siteUrl = "https://www.agaestate.uz";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const basePages: MetadataRoute.Sitemap = [
+    {
+      url: siteUrl,
       changeFrequency: "weekly",
-      priority: 0.8,
-    });
-  }
-  return pages;
+      priority: 1,
+    },
+    {
+      url: `${siteUrl}/catalog`,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+  ];
+
+  const properties = await getPublishedProperties();
+  const propertyPages: MetadataRoute.Sitemap = properties.map((property) => ({
+    url: `${siteUrl}/property/${property.id}`,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  return [...basePages, ...propertyPages];
 }
