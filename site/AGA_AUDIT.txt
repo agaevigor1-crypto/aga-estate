@@ -1,0 +1,574 @@
+﻿
+
+========== package.json ==========
+
+{
+  "name": "site",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "next": "16.4.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.5",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
+
+
+
+========== tsconfig.json ==========
+
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+
+
+
+========== app\page.tsx ==========
+
+
+"use client";
+
+import { useState } from "react";
+
+export default function Home() {
+  const [lang, setLang] = useState<"RU" | "UZ">("RU");
+  const [category, setCategory] = useState("sale");
+  const [district, setDistrict] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const t = {
+    RU: {
+      tagline: "РќР•Р”Р’РР–РРњРћРЎРўР¬ РўРђРЁРљР•РќРўРђ",
+      nav: ["РџСЂРѕРґР°Р¶Р°", "РђСЂРµРЅРґР°", "РќРѕРІРѕСЃС‚СЂРѕР№РєРё", "Р”РѕРјР°"],
+      title: "РќР°Р№РґРёС‚Рµ РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРѕ",
+      accent: "РґР»СЏ РЅРѕРІРѕР№ Р¶РёР·РЅРё",
+      subtitle: "РќРµРґРІРёР¶РёРјРѕСЃС‚СЊ РўР°С€РєРµРЅС‚Р°. РџСЂРѕРІРµСЂРµРЅРЅС‹Рµ РїСЂРµРґР»РѕР¶РµРЅРёСЏ, СѓРґРѕР±РЅС‹Р№ РїРѕРёСЃРє Рё РїСЂРѕС„РµСЃСЃРёРѕРЅР°Р»СЊРЅРѕРµ СЃРѕРїСЂРѕРІРѕР¶РґРµРЅРёРµ.",
+      search: "РќР°Р№С‚Рё РЅРµРґРІРёР¶РёРјРѕСЃС‚СЊ",
+      location: "Р Р°Р№РѕРЅ РёР»Рё РѕСЂРёРµРЅС‚РёСЂ",
+      all: "Р’СЃРµ СЂР°Р№РѕРЅС‹",
+      categories: ["РџСЂРѕРґР°Р¶Р°", "РђСЂРµРЅРґР°", "РќРѕРІРѕСЃС‚СЂРѕР№РєРё", "Р”РѕРјР°"],
+      section: "РќР°Р№РґРёС‚Рµ СЃРІРѕР№ РІР°СЂРёР°РЅС‚",
+      sectionText: "Р’С‹Р±РµСЂРёС‚Рµ РєР°С‚РµРіРѕСЂРёСЋ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё",
+      contact: "РЎРІСЏР·Р°С‚СЊСЃСЏ СЃ РЅР°РјРё",
+      button: "РџРѕРґРѕР±СЂР°С‚СЊ РѕР±СЉРµРєС‚",
+      footer: "Р’Р°С€ РЅР°РґС‘Р¶РЅС‹Р№ РїР°СЂС‚РЅС‘СЂ РІ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё."
+    },
+    UZ: {
+      tagline: "TOSHKENT KO'CHMAS MULKI",
+      nav: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar"],
+      title: "Yangi makon",
+      accent: "yangi hayot uchun",
+      subtitle: "Toshkent koвЂchmas mulki. Qulay qidiruv, ishonchli takliflar va professional xizmat.",
+      search: "KoвЂchmas mulkni izlash",
+      location: "Tuman yoki moвЂljal",
+      all: "Barcha tumanlar",
+      categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar"],
+      section: "OвЂz variantingizni toping",
+      sectionText: "KoвЂchmas mulk turini tanlang",
+      contact: "Biz bilan bogвЂlanish",
+      button: "Taklif tanlash",
+      footer: "KoвЂchmas mulk boвЂyicha ishonchli hamkoringiz."
+    }
+  }[lang];
+
+  const types = ["sale", "rent", "newbuild", "houses"];
+
+  return (
+    <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
+      <header className="border-b border-[#eadfdf] bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+          <a href="#" className="leading-none">
+            <div className="text-3xl font-black tracking-[0.12em] text-[#651b2d]">
+              A.G.A.
+            </div>
+            <div className="mt-1 text-[10px] tracking-[0.42em] text-[#76646a]">
+              ESTATE
+            </div>
+          </a>
+
+          <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
+            {t.nav.map((item, i) => (
+              <button
+                key={item}
+                onClick={() => setCategory(types[i])}
+                className="transition hover:text-[#8a2940]"
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
+              {(["RU", "UZ"] as const).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className={`rounded-full px-3 py-2 ${
+                    lang === l
+                      ? "bg-[#651b2d] text-white"
+                      : "text-[#6c5b60]"
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <a
+              href="tel:+998887519999"
+              className="hidden rounded-full bg-[#651b2d] px-5 py-3 text-sm text-white transition hover:bg-[#81283e] sm:block"
+            >
+              +998 88 751 99 99
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <section className="relative overflow-hidden bg-[#28171e]">
+        <div className="absolute -right-32 -top-40 h-[550px] w-[550px] rounded-full border border-white/10" />
+        <div className="absolute -right-12 -top-20 h-[400px] w-[400px] rounded-full border border-white/10" />
+
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-2 lg:items-center lg:py-32">
+          <div>
+            <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
+              {t.tagline}
+            </div>
+            <h1 className="max-w-2xl text-5xl font-light leading-tight text-white md:text-7xl">
+              {t.title}
+              <span className="mt-2 block font-semibold text-[#d6a1af]">
+                {t.accent}
+              </span>
+            </h1>
+            <p className="mt-7 max-w-xl text-base leading-8 text-white/65">
+              {t.subtitle}
+            </p>
+            <div className="mt-9 flex items-center gap-4 text-sm text-white/60">
+              <span className="h-px w-12 bg-[#c28b9b]" />
+              A.G.A ESTATE
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-white/10 bg-white/[0.07] p-7 shadow-2xl backdrop-blur-sm">
+            <div className="mb-6 text-xl font-medium text-white">
+              {t.search}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {t.categories.map((item, i) => (
+                <button
+                  key={item}
+                  onClick={() => setCategory(types[i])}
+                  className={`rounded-xl border px-3 py-4 text-sm transition ${
+                    category === types[i]
+                      ? "border-[#d6a1af] bg-[#651b2d] text-white"
+                      : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+
+            <label className="mt-6 block text-xs text-white/60">
+              {t.location}
+            </label>
+            <select
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-white/15 bg-[#3b2930] px-4 py-4 text-sm text-white outline-none"
+            >
+              <option value="">{t.all}</option>
+              {["РњРёСЂР·Рѕ-РЈР»СѓРіР±РµРє", "Р®РЅСѓСЃР°Р±Р°Рґ", "РЇРєРєР°СЃР°СЂР°Р№", "РњРёСЂР°Р±Р°Рґ", "Р§РёР»Р°РЅР·Р°СЂ", "РЇС€РЅР°Р±Р°Рґ"].map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+
+            <button
+              onClick={() => setNotice(
+                lang === "RU"
+                  ? "РџРѕРёСЃРє Р±СѓРґРµС‚ РїРѕРґРєР»СЋС‡С‘РЅ Рє Р±Р°Р·Рµ РѕР±СЉРµРєС‚РѕРІ РЅР° СЃР»РµРґСѓСЋС‰РµРј СЌС‚Р°РїРµ."
+                  : "Qidiruv keyingi bosqichda obyektlar bazasiga ulanadi."
+              )}
+              className="mt-5 w-full rounded-xl bg-[#b66d80] px-5 py-4 font-semibold text-white transition hover:bg-[#c27e90]"
+            >
+              {t.button} в†’
+            </button>
+            {notice && (
+              <p className="mt-3 text-sm leading-6 text-[#e8cbd2]">{notice}</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-20">
+        <div className="text-xs font-semibold tracking-[0.25em] text-[#8b5362]">
+          A.G.A ESTATE
+        </div>
+        <h2 className="mt-4 text-3xl font-semibold md:text-4xl">
+          {t.section}
+        </h2>
+        <p className="mt-3 text-[#786d70]">{t.sectionText}</p>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {t.categories.map((item, i) => (
+            <button
+              key={item}
+              onClick={() => setCategory(types[i])}
+              className="group rounded-2xl border border-[#eadfdf] bg-white p-7 text-left transition hover:-translate-y-1 hover:border-[#b66d80] hover:shadow-lg"
+            >
+              <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f5e9ec] text-2xl text-[#76273c]">
+                {["вЊ‚", "в†—", "вЊ‚", "вЊ‚"][i]}
+              </div>
+              <div className="text-lg font-semibold">{item}</div>
+              <div className="mt-3 text-sm text-[#8b5362]">
+                {lang === "RU" ? "РЎРјРѕС‚СЂРµС‚СЊ РїСЂРµРґР»РѕР¶РµРЅРёСЏ" : "Takliflarni koвЂrish"} в†’
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <footer className="bg-[#28171e] px-6 py-10 text-white">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">
+          <div>
+            <div className="text-2xl font-black tracking-widest">A.G.A ESTATE</div>
+            <p className="mt-2 text-sm text-white/55">{t.footer}</p>
+          </div>
+          <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
+            {t.contact}: +998 88 751 99 99
+          </a>
+        </div>
+        <div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-5 text-xs text-white/40">
+          В© 2026 A.G.A Estate. Tashkent, Uzbekistan.
+        </div>
+      </footer>
+    </main>
+  );
+}
+
+
+
+========== app\layout.tsx ==========
+
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
+const siteUrl = "https://www.agaestate.uz";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "A.G.A. Estate вЂ” Р°РіРµРЅС‚СЃС‚РІРѕ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ",
+    template: "%s | A.G.A. Estate",
+  },
+  description:
+    "A.G.A. Estate вЂ” РЅРµРґРІРёР¶РёРјРѕСЃС‚СЊ РІ РўР°С€РєРµРЅС‚Рµ: РїСЂРѕРґР°Р¶Р° Рё Р°СЂРµРЅРґР° РєРІР°СЂС‚РёСЂ, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР°. РџРѕРґР±РѕСЂ РѕР±СЉРµРєС‚РѕРІ Рё СЃРѕРїСЂРѕРІРѕР¶РґРµРЅРёРµ СЃРґРµР»РѕРє.",
+  applicationName: "A.G.A. Estate",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ru_UZ",
+    url: siteUrl,
+    siteName: "A.G.A. Estate",
+    title: "A.G.A. Estate вЂ” Р°РіРµРЅС‚СЃС‚РІРѕ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ",
+    description: "РџСЂРѕРґР°Р¶Р° Рё Р°СЂРµРЅРґР° РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР° РІ РўР°С€РєРµРЅС‚Рµ.",
+  },
+  twitter: {
+    card: "summary",
+    title: "A.G.A. Estate вЂ” РЅРµРґРІРёР¶РёРјРѕСЃС‚СЊ РўР°С€РєРµРЅС‚Р°",
+    description: "РџСЂРѕРґР°Р¶Р° Рё Р°СЂРµРЅРґР° РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР° РІ РўР°С€РєРµРЅС‚Рµ.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  category: "real estate",
+};
+
+const organizationStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "RealEstateAgent",
+      "@id": `${siteUrl}/#organization`,
+      name: "A.G.A. Estate",
+      url: siteUrl,
+      telephone: "+998887519999",
+      areaServed: {
+        "@type": "City",
+        name: "Tashkent",
+      },
+      description:
+        "РђРіРµРЅС‚СЃС‚РІРѕ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё A.G.A. Estate РІ РўР°С€РєРµРЅС‚Рµ: РїСЂРѕРґР°Р¶Р° Рё Р°СЂРµРЅРґР° РєРІР°СЂС‚РёСЂ, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР°.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: "A.G.A. Estate",
+      inLanguage: "ru-UZ",
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ],
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ru" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationStructuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+        {children}
+      </body>
+    </html>
+  );
+}
+
+
+
+========== app\globals.css ==========
+
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+
+
+========== app\lib\supabase.ts ==========
+
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseAnonKey
+);
+
+
+========== app\lib\properties.ts ==========
+
+export type Property = {
+  id: string;
+  title: string;
+  category: "sale" | "rent" | "newbuild" | "houses";
+  district: string;
+  address: string;
+  landmark: string;
+  complex: string;
+  rooms: number;
+  layout: string;
+  area: number;
+  floor: number;
+  totalFloors: number;
+  price: number;
+  currency: string;
+  renovation: string;
+  furnished: string;
+  description: string;
+  photos: string[];
+};
+
+export const properties: Property[] = [
+  {
+    id: "nrg-bi-zamon",
+    title: "2-РєРѕРјРЅР°С‚РЅР°СЏ РєРІР°СЂС‚РёСЂР° РІ Р–Рљ NRG-BI ZAMON",
+    category: "sale",
+    district: "РЇРЅРіРёР°Р±Р°Рґ",
+    address: "РўР°С€РєРµРЅС‚, Р–Рљ NRG-BI ZAMON",
+    landmark: "РћСЂРёРµРЅС‚РёСЂ вЂ” Р±Р°Р·Р°СЂ РЇРЅРіРёР°Р±Р°Рґ; СЃС‚Р°РЅС†РёСЏ РјРµС‚СЂРѕ В«РЇРЅРіРёР°Р±Р°РґВ» РїСЂРёРјРµСЂРЅРѕ РІ 200 Рј",
+    complex: "Р–Рљ NRG-BI ZAMON",
+    rooms: 2,
+    layout: "РЎС‚СѓРґРёР№РЅР°СЏ РїР»Р°РЅРёСЂРѕРІРєР°",
+    area: 47,
+    floor: 3,
+    totalFloors: 9,
+    price: 75000,
+    currency: "Сѓ.Рµ.",
+    renovation: "РЎ СЂРµРјРѕРЅС‚РѕРј",
+    furnished: "РЎ РјРµР±РµР»СЊСЋ Рё Р±С‹С‚РѕРІРѕР№ С‚РµС…РЅРёРєРѕР№",
+    description:
+      "РљРІР°СЂС‚РёСЂР° СЃ СЂРµРјРѕРЅС‚РѕРј, РјРµР±РµР»СЊСЋ Рё Р±С‹С‚РѕРІРѕР№ С‚РµС…РЅРёРєРѕР№. РџР»РѕС‰Р°РґСЊ вЂ” 47 РјВІ, 3-Р№ СЌС‚Р°Р¶ 9-СЌС‚Р°Р¶РЅРѕРіРѕ РґРѕРјР°. РЎС‚СѓРґРёР№РЅР°СЏ РїР»Р°РЅРёСЂРѕРІРєР°. Р СЏРґРѕРј Р±Р°Р·Р°СЂ РЇРЅРіРёР°Р±Р°Рґ Рё СЃС‚Р°РЅС†РёСЏ РјРµС‚СЂРѕ В«РЇРЅРіРёР°Р±Р°РґВ» (РїСЂРёРјРµСЂРЅРѕ 200 Рј).",
+    photos: [
+      "/properties/object-1/photo-01.jpg",
+      "/properties/object-1/photo-02.jpg",
+      "/properties/object-1/photo-03.jpg",
+      "/properties/object-1/photo-04.jpg",
+      "/properties/object-1/photo-05.jpg",
+      "/properties/object-1/photo-06.jpg",
+      "/properties/object-1/photo-07.jpg",
+      "/properties/object-1/photo-08.jpg",
+      "/properties/object-1/photo-09.jpg",
+    ],
+  },
+];
+
+export const categoryLabels: Record<Property["category"], string> = {
+  sale: "РџСЂРѕРґР°Р¶Р°",
+  rent: "РђСЂРµРЅРґР°",
+  newbuild: "РќРѕРІРѕСЃС‚СЂРѕР№РєРё",
+  houses: "Р”РѕРјР°",
+};
+
+
+
+========== app\catalog\page.tsx ==========
+
+import type { Metadata } from "next";
+import CatalogClient from "./CatalogClient";
+import { properties } from "../lib/properties";
+
+const siteUrl = "https://www.agaestate.uz";
+
+export const metadata: Metadata = {
+  title: "РљР°С‚Р°Р»РѕРі РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ вЂ” РєРІР°СЂС‚РёСЂС‹, Р°СЂРµРЅРґР°, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР°",
+  description:
+    "Р’С‹Р±РµСЂРёС‚Рµ РЅРµРґРІРёР¶РёРјРѕСЃС‚СЊ РІ РўР°С€РєРµРЅС‚Рµ: РєРІР°СЂС‚РёСЂС‹ РЅР° РїСЂРѕРґР°Р¶Сѓ Рё РІ Р°СЂРµРЅРґСѓ, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё С‡Р°СЃС‚РЅС‹Рµ РґРѕРјР°. РљР°С‚Р°Р»РѕРі РїСЂРµРґР»РѕР¶РµРЅРёР№ A.G.A. Estate.",
+  alternates: { canonical: "/catalog" },
+  openGraph: {
+    type: "website",
+    url: `${siteUrl}/catalog`,
+    title: "РљР°С‚Р°Р»РѕРі РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ | A.G.A. Estate",
+    description:
+      "РљРІР°СЂС‚РёСЂС‹ РЅР° РїСЂРѕРґР°Р¶Сѓ Рё РІ Р°СЂРµРЅРґСѓ, РЅРѕРІРѕСЃС‚СЂРѕР№РєРё Рё РґРѕРјР° РІ РўР°С€РєРµРЅС‚Рµ.",
+  },
+  twitter: {
+    card: "summary",
+    title: "РљР°С‚Р°Р»РѕРі РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ | A.G.A. Estate",
+    description: "РџСЂРµРґР»РѕР¶РµРЅРёСЏ РїРѕ РїСЂРѕРґР°Р¶Рµ Рё Р°СЂРµРЅРґРµ РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ.",
+  },
+};
+
+const catalogStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Р“Р»Р°РІРЅР°СЏ", item: siteUrl },
+        { "@type": "ListItem", position: 2, name: "РљР°С‚Р°Р»РѕРі РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё", item: `${siteUrl}/catalog` },
+      ],
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": `${siteUrl}/catalog#page`,
+      name: "РљР°С‚Р°Р»РѕРі РЅРµРґРІРёР¶РёРјРѕСЃС‚Рё РІ РўР°С€РєРµРЅС‚Рµ",
+      url: `${siteUrl}/catalog`,
+      inLanguage: "ru-UZ",
+      mainEntity: {
+        "@type": "ItemList",
+        "@id": `${siteUrl}/catalog#properties`,
+        numberOfItems: properties.length,
+        itemListElement: properties.map((property, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: property.title,
+          url: `${siteUrl}/property/${property.id}`,
+        })),
+      },
+    },
+  ],
+};
+
+export default function CatalogPage() {
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(catalogStructuredData).replace(/</g, "\\u003c"),
+        }}
+      />
+      <CatalogClient />
+    </>
+  );
+}
+

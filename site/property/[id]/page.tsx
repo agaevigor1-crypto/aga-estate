@@ -13,17 +13,26 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const property = properties.find((item) => item.id === id);
-  if (!property) return { title: "Объект не найден | A.G.A. Estate" };
+  if (!property) return { title: "Объект не найден" };
+
+  const canonicalUrl = `${siteUrl}/property/${property.id}`;
+  const description = `${property.description} Цена: ${property.price.toLocaleString("ru-RU")} ${property.currency}.`;
+
   return {
-    title: `${property.title} — купить в Ташкенте | A.G.A. Estate`,
-    description: `${property.rooms}-комнатная квартира, ${property.area} м², ${property.floor}/${property.totalFloors} этаж, ${property.price.toLocaleString("ru-RU")} ${property.currency}. ${property.landmark}.`,
-    alternates: { canonical: `${siteUrl}/property/${property.id}` },
+    title: `${property.title} — купить в Ташкенте`,
+    description,
+    alternates: { canonical: canonicalUrl },
     openGraph: {
+      type: "website",
       title: `${property.title} | A.G.A. Estate`,
-      description: property.description,
-      url: `${siteUrl}/property/${property.id}`,
-      images: [property.photos[0]],
-      type: "article",
+      description,
+      url: canonicalUrl,
+      images: property.photos.map((photo) => ({ url: photo, alt: property.title })),
+    },
+    twitter: {
+      card: "summary",
+      title: `${property.title} | A.G.A. Estate`,
+      description,
     },
   };
 }
@@ -33,6 +42,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   const property = properties.find((item) => item.id === id);
   if (!property) notFound();
 
+  const canonicalUrl = `${siteUrl}/property/${property.id}`;
   const facts = [
     ["Комнаты", String(property.rooms)],
     ["Планировка", property.layout],
@@ -46,26 +56,47 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "Apartment",
-    name: property.title,
-    description: property.description,
-    image: property.photos.map((photo) => `${siteUrl}${photo}`),
-    floorSize: {
-      "@type": "QuantitativeValue",
-      value: property.area,
-      unitCode: "MTK",
-    },
-    numberOfRooms: property.rooms,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Tashkent",
-      addressCountry: "UZ",
-      streetAddress: property.address,
-    },
-    containedInPlace: {
-      "@type": "ApartmentComplex",
-      name: property.complex,
-    },
+    "@graph": [
+      {
+        "@type": "Apartment",
+        "@id": `${canonicalUrl}#apartment`,
+        name: property.title,
+        description: property.description,
+        url: canonicalUrl,
+        image: property.photos.map((photo) => `${siteUrl}${photo}`),
+        floorSize: {
+          "@type": "QuantitativeValue",
+          value: property.area,
+          unitCode: "MTK",
+        },
+        numberOfRooms: property.rooms,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Tashkent",
+          addressCountry: "UZ",
+          streetAddress: property.address,
+        },
+        containedInPlace: {
+          "@type": "ApartmentComplex",
+          name: property.complex,
+        },
+        offers: {
+          "@type": "Offer",
+          url: canonicalUrl,
+          price: property.price,
+          priceCurrency: "USD",
+          seller: { "@id": `${siteUrl}/#organization` },
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Главная", item: siteUrl },
+          { "@type": "ListItem", position: 2, name: "Каталог", item: `${siteUrl}/catalog` },
+          { "@type": "ListItem", position: 3, name: property.title, item: canonicalUrl },
+        ],
+      },
+    ],
   };
 
   return (

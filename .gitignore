@@ -1,0 +1,17 @@
+.vercel
+.env*
+
+# Backup files and archives
+*.zip
+*.ZIP
+site_backup*/
+*.before-*.tsx
+*.before-*.ts
+
+# Old property page copies
+app/property/[id]/page Ч копи€.tsx
+app/property/[id]/page.tsx.before-cache-fix.tsx
+
+# Backup copies inside property pages
+app/property/**/page Ч копи€.tsx
+app/property/**/page.tsx.before-cache-fix.tsx

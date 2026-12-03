@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backup archives and old copies
+*.zip
+*.ZIP
+site_backup_*/
+*.before-*.tsx
