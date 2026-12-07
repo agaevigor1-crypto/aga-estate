@@ -120,6 +120,18 @@ async function compressPhoto(file: File): Promise<File> {
   }
 }
 
+function PhotoPreview({ file, alt }: { file: File; alt: string }) {
+  const image = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (image.current) image.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return <img ref={image} alt={alt} className="h-28 w-full object-cover" />;
+}
+
 export default function AdminPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -149,20 +161,56 @@ export default function AdminPage() {
   const [sellerName, setSellerName] = useState("");
   const [sellerPhone, setSellerPhone] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [imported, setImported] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [currencyChecked, setCurrencyChecked] = useState(false);
+  const [roomReview, setRoomReview] = useState("");
+  const [originals, setOriginals] = useState<File[]>([]);
+
+  async function importWord(file: File) {
+    if (!window.confirm("Заполнить форму данными из Word и заменить выбранные фотографии?")) return;
+    setImporting(true);
+    setNotice("Читаем Word…");
+    try {
+      const {readListing, preparePhoto} = await import("./word-import");
+      const draft = await readListing(file);
+      const photos: File[] = [];
+      for (const [i, image] of draft.images.entries()) {
+        setNotice("Обработка фото " + (i + 1) + " из " + draft.images.length);
+        photos.push(await preparePhoto(image, i));
+      }
+      resetEditor();
+      setTitle(draft.title); setCategory(draft.rent ? "rent" : "sale");
+      setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
+      setAddress(draft.address); setLandmark(draft.landmark);
+      setDescription(draft.description); setPrice(draft.price);
+      setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
+      setCondition(conditions.includes(draft.condition) ? draft.condition : "");
+      setRoomReview(draft.changedRooms && draft.rooms !== draft.changedRooms
+        ? "Комнат по характеристикам " + draft.rooms + ", после перепланировки по описанию " + draft.changedRooms + ". Проверьте поле «Комнаты»." : "");
+      setCurrencyChecked(draft.currencyConfirmed);
+      setOriginals(draft.images); setFiles(photos); setImported(true);
+      setNotice("Предпросмотр готов. Проверьте поля и фотографии.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось прочитать Word.");
+    } finally { setImporting(false); }
+  }
+
+  async function downloadOriginals() {
+    const {zipSync} = await import("fflate");
+    const entries: Record<string, Uint8Array> = {};
+    for (const [i,file] of originals.entries()) entries[(i+1)+"-"+file.name] = new Uint8Array(await file.arrayBuffer());
+    const blob = new Blob([new Uint8Array(zipSync(entries,{level:0}))],{type:"application/zip"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href=url; link.download="originals.zip"; link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+
   const [publish, setPublish] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [existingPhotos, setExistingPhotos] = useState<ExistingPhoto[]>([]);
   const [removedPhotoPaths, setRemovedPhotoPaths] = useState<string[]>([]);
-
-  useEffect(() => {
-    const urls = files.map((file) => URL.createObjectURL(file));
-    setPreviews(urls);
-
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [files]);
 
   const loadItems = useCallback(async () => {
     const { data, error } = await supabase
@@ -301,6 +349,7 @@ export default function AdminPage() {
       setDescription(data.description ?? "");
       setSellerName(data.seller_name ?? "");
       setSellerPhone(data.seller_phone ?? "");
+    setImported(false); setOriginals([]); setRoomReview("");
       setPublish(Boolean(data.is_published));
       const photos = [...(data.property_images ?? [])]
         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
@@ -324,6 +373,7 @@ export default function AdminPage() {
   }
 
   function resetEditor() {
+    setImported(false); setOriginals([]); setRoomReview("");
     setEditingId(null);
     setExistingPhotos([]);
     setRemovedPhotoPaths([]);
@@ -421,6 +471,7 @@ export default function AdminPage() {
     const propertyId = editingId ?? crypto.randomUUID();
     const uploadedPaths: string[] = [];
     let propertyInserted = false;
+    let saveStage = "записи карточки";
 
     try {
       const dbCategory =
@@ -467,6 +518,7 @@ export default function AdminPage() {
       if (insertError) throw insertError;
       propertyInserted = !editingId;
 
+      saveStage = "загрузки фотографий";
       const paths = new Array<string>(files.length);
       let nextIndex = 0;
       let completed = 0;
@@ -522,6 +574,7 @@ export default function AdminPage() {
         throw failed.reason;
       }
 
+      saveStage = "сохранения порядка фотографий";
       const orderedExisting = existingPhotos.filter((photo) => !removedPhotoPaths.includes(photo.storage_path));
       if (editingId) {
         for (let index = 0; index < orderedExisting.length; index += 1) {
@@ -580,6 +633,7 @@ export default function AdminPage() {
       setSellerName("");
       setSellerPhone("");
       setFiles([]);
+    setImported(false); setOriginals([]); setRoomReview("");
       setPublish(false);
       setEditingId(null);
       setExistingPhotos([]);
@@ -610,7 +664,7 @@ export default function AdminPage() {
       }
 
       setNotice(
-        "Не удалось сохранить объект: " +
+        "Сбой на этапе " + saveStage + ": " +
           (error instanceof Error ? error.message : String(error))
       );
     } finally {
@@ -728,7 +782,7 @@ export default function AdminPage() {
         </button>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">
+      <div inert={importing} aria-busy={importing} className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">
         <form
           onSubmit={createProperty}
           className="space-y-5 rounded-2xl border bg-white p-6 shadow-sm"
@@ -738,6 +792,18 @@ export default function AdminPage() {
             {editingId && <button type="button" onClick={resetEditor} disabled={busy} className="rounded-lg border px-3 py-2 text-sm">Отменить</button>}
           </div>
 
+          {!editingId && <section className="space-y-2 rounded-xl border p-3">
+            <label className="block text-sm font-semibold">Импорт из Word
+              <input className="mt-2 block" type="file" accept=".docx" disabled={busy || importing}
+                onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importWord(file); }} />
+            </label>
+            {imported && <>
+              {roomReview && <p>{roomReview}</p>}
+              <label className="block"><input type="checkbox" required checked={currencyChecked}
+                onChange={event=>setCurrencyChecked(event.target.checked)} /> Подтверждаю цену в USD</label>
+              {originals.length > 0 && <button type="button" onClick={downloadOriginals}>Скачать оригиналы фото (ZIP)</button>}
+            </>}
+          </section>}
           <label className="block text-sm">
             Название объекта *
             <input
@@ -960,17 +1026,16 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
-            {previews.length > 0 && (
+            {files.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {previews.map((url, index) => (
+                {files.map((file, index) => (
                   <div
                     key={`${files[index]?.name ?? "photo"}-${index}`}
                     className="overflow-hidden rounded-xl border border-[#eadde1] bg-white"
                   >
-                    <img
-                      src={url}
+                    <PhotoPreview
+                      file={file}
                       alt={`Фото ${index + 1}`}
-                      className="h-28 w-full object-cover"
                     />
 
                     <div className="truncate p-2 text-xs">
@@ -1014,6 +1079,7 @@ export default function AdminPage() {
           <label className="flex items-center gap-3 text-sm">
             <input
               type="checkbox"
+              disabled={imported}
               checked={publish}
               onChange={(event) => setPublish(event.target.checked)}
             />
@@ -1056,7 +1122,7 @@ export default function AdminPage() {
           >
             {busy
               ? "Сохраняем объект и фотографии..."
-              : editingId ? "Сохранить изменения" : "Сохранить объект"}
+              : editingId ? "Сохранить изменения" : imported ? "Сохранить черновик" : "Сохранить объект"}
           </button>
         </form>
 
