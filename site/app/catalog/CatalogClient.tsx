@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
+import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
@@ -161,30 +162,44 @@ export default function CatalogClientPage({
             {filteredProperties.map((property) => (
               <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
                 <Link href={`/property/${property.id}`} className="block">
-                  {property.photos[0] ? (
-                    <img src={property.photos[0]} alt={property.title} className="h-64 w-full object-cover" loading="lazy" />
-                  ) : (
-                    <div className="flex h-64 w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">Фотографии пока не добавлены</div>
-                  )}
-                  <div className="p-5">
-                    <p className="mb-2 text-xs uppercase tracking-wider text-[#a34d68]">
-                      {categoryLabels[property.category]}{property.complex ? ` · ${property.complex}` : ""}
+                  <div className="relative h-72">
+                    {property.photos[0] ? (
+                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-cover" loading="lazy" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">Фотографии пока не добавлены</div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute inset-x-4 bottom-4 text-white">
+                      <p className="text-xl font-bold drop-shadow">
+                        {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
+                      </p>
+                      <h3 className="mt-1 line-clamp-2 text-base font-semibold drop-shadow">{property.title}</h3>
+                      <p className="mt-1 text-xs text-white/90">
+                        {[
+                          property.rooms > 0 ? property.rooms + " комн." : "",
+                          property.area > 0 ? property.area + " м²" : "",
+                          property.floor > 0 ? property.floor + "/" + (property.totalFloors || "—") + " этаж" : "",
+                        ].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs uppercase tracking-wider text-[#a34d68]">
+                      {categoryLabels[property.category] + (property.complex ? " · " + property.complex : "")}
                     </p>
                     {property.urgency && (
-                      <span className={"mb-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
+                      <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
                         {getUrgencyOption(property.urgency).label}
                       </span>
                     )}
-                    <h3 className="text-lg font-semibold">{property.title}</h3>
-                    {property.landmark && <p className="mt-2 text-sm text-[#806b74]">{property.landmark}</p>}
-                    <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#654d58]">
-                      {property.rooms > 0 && <span>{property.rooms} комн.</span>}
-                      {property.area > 0 && <span>{property.area} м²</span>}
-                      {property.floor > 0 && <span>{property.floor}/{property.totalFloors || "—"} этаж</span>}
                     </div>
-                    <p className="mt-5 border-t border-[#eee5e8] pt-4 text-2xl font-semibold text-[#781e38]">
-                      {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
-                    </p>
+                    {property.createdDateLabel && property.ageBand && (
+                      <p className={"mt-2 inline-block rounded px-2 py-1 text-[11px] font-medium " + listingAgeStyles[property.ageBand]}>
+                        Создано: {property.createdDateLabel}
+                      </p>
+                    )}
+                    {property.landmark && <p className="mt-2 text-sm text-[#806b74]">{property.landmark}</p>}
                     <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">Подробнее об объекте →</span>
                   </div>
                 </Link>

@@ -1,6 +1,7 @@
 
 import { supabase } from "./supabase";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
+import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
 
 export type PublicCategory = "sale" | "rent" | "newbuild" | "houses";
 
@@ -24,6 +25,8 @@ export type PublicProperty = {
   description: string;
   sellerPhone: string;
   urgency: UrgencyLevel | null;
+  createdDateLabel: string;
+  ageBand: ListingAgeBand | null;
   photos: string[];
 };
 
@@ -50,6 +53,7 @@ type DbProperty = {
   condition: string | null;
   description: string | null;
   seller_phone: string | null;
+  created_at: string | null;
   features: Record<string, unknown> | null;
   property_images?: DbPropertyImage[] | null;
 };
@@ -83,6 +87,7 @@ function mapProperty(row: DbProperty): PublicProperty {
     .filter(Boolean);
 
   const features = row.features ?? {};
+  const createdAt = row.created_at ?? "";
 
   return {
     id: row.id,
@@ -104,6 +109,8 @@ function mapProperty(row: DbProperty): PublicProperty {
     description: row.description ?? "",
     sellerPhone: row.seller_phone ?? "",
     urgency: isUrgencyLevel(features.urgency) ? features.urgency : null,
+    createdDateLabel: formatListingDate(createdAt),
+    ageBand: createdAt ? getListingAgeBand(createdAt) : null,
     photos,
   };
 }
@@ -126,6 +133,7 @@ const propertySelect = `
   condition,
   description,
   seller_phone,
+  created_at,
   features,
   property_images (storage_path, sort_order)
 `;

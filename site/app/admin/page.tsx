@@ -1043,6 +1043,9 @@ export default function AdminPage() {
             </label>
 
             <p className="mt-2 text-xs text-gray-500">
+              Первое фото используется обложкой карточки. Перемести нужный снимок стрелками на первое место.
+            </p>
+            <p className="mt-2 text-xs text-gray-500">
               {imported && files.length > 0 && (
                 <span className="mb-2 block rounded-lg bg-green-50 px-3 py-2 font-semibold text-green-800">
                   ✓ Фото обработаны: {files.length}. Применены коррекция, обрезка и водяной знак A.G.A. Estate.
@@ -1058,7 +1061,7 @@ export default function AdminPage() {
                     <div className="flex items-center gap-1 p-2 text-xs">
                       <button type="button" disabled={busy || index === 0} onClick={() => moveExistingPhoto(index, -1)} className="rounded border px-2 py-1 disabled:opacity-30">←</button>
                       <button type="button" disabled={busy || index === existingPhotos.length - 1} onClick={() => moveExistingPhoto(index, 1)} className="rounded border px-2 py-1 disabled:opacity-30">→</button>
-                      <span className="flex-1">Фото {index + 1}</span>
+                      <span className="flex-1">{index === 0 ? "Обложка" : "Фото " + (index + 1)}</span>
                       <button type="button" disabled={busy} onClick={() => removeExistingPhoto(index)} className="text-red-700">Удалить</button>
                     </div>
                   </div>
@@ -1078,7 +1081,7 @@ export default function AdminPage() {
                     />
 
                     <div className="truncate p-2 text-xs">
-                      {index + 1}. {files[index]?.name}
+                      {index + 1}. {files[index]?.name}{index === 0 ? " · Обложка" : ""}
                     </div>
                     {imported && <div className="px-2 pb-1 text-xs font-medium text-green-800">✓ Обработано</div>}
 

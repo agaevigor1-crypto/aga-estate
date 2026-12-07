@@ -88,25 +88,30 @@ export async function readListing(file: File) {
     : localPhone
       ? "+998 " + phoneDigits(localPhone).slice(0, 2) + " " + phoneDigits(localPhone).slice(2, 5) + " " + phoneDigits(localPhone).slice(5, 7) + " " + phoneDigits(localPhone).slice(7)
       : phoneLabelText.match(phonePattern)?.[0].trim() || "";
+  const rawDistrict = field("Район")
+    || sourceText.match(/Ташкент\s*,\s*([^,\n]*район)/i)?.[1].trim()
+    || sourceText.match(/(Алмазарский|Бектемирский|Мирабадский|Мирзо-Улугбекский|Сергелийский|Учтепинский|Чиланзарский|Шайхантахурский|Юнусабадский|Яккасарайский|Яшнабадский|Янгихаётский)\s+район/i)?.[0]
+    || description.match(/\(([^)]*район[^)]*)\)/i)?.[1]
+    || "";
   const landmarkText = field("Ориентир", "Ор-р", "Ор-р.")
     || description.match(/(?:ориентир|ор-р\.?|рядом с|возле)\s*[:\-]?\s*([^\n,.]+(?:,\s*(?:ул\.?|улица|улича)\s*[^\n,.]+)?)/i)?.[1].trim()
     || "";
   const street = field("Адрес", "Улица")
     || description.match(/(?:улица|улича|ул\.?)\s*([^,\.\n]+)/i)?.[0].trim().replace(/^улича/i, "улица")
     || "";
-  const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim();
+  const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict;
   const address = street || landmarkText.match(/(?:улица|улича|ул\.?)\s*[^,\.\n]+/i)?.[0].trim() || "";
   const titleSeed = field("Название", "Заголовок");
-  const titleBase = complex ? "ЖК " + complex : titleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
+  const titleBase = complex ? "ЖК " + complex : rawDistrict || titleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
+  const urgentTitle = /срочн/i.test(description) ? "Срочно" : "";
   const area = field("Общая площадь", "Площадь").match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", ".")
     ?? description.match(/площад[ьи][^\d]*(\d+(?:[.,]\d+)?)/i)?.[1].replace(",", ".")
     ?? "";
-  const title = [titleBase, rooms ? rooms + "/" + (floor || "?") + "/" + (floors || "?") : "", area ? area + " м²" : ""]
+  const title = [urgentTitle, titleBase, rooms ? rooms + "/" + (floor || "?") + "/" + (floors || "?") : "", area ? area + " м²" : ""]
     .filter(Boolean);
   const condition = field("Ремонт", "Состояние")
     || description.match(/(?:состояние|ремонт)\s*[:\-]?\s*(.+?)(?=\s*(?:укомплект|мебел|срочно|телефон|$))/i)?.[1].trim()
     || "";
-  const rawDistrict = field("Район") || description.match(/\(([^)]*район[^)]*)\)/i)?.[1] || "";
   const cleanDescription = description
     .replace(/срочно\s+\d+\s+квартир[\s\S]*$/i, " ")
     .replace(/\b(?:ЖК\s+)?[A-ZА-ЯЁ][\w -]{1,35}\b(?=\s+(?:3?\s*\/\s*\d{1,2}\/\d{1,2}))/g, "")
@@ -121,8 +126,17 @@ export async function readListing(file: File) {
     .replace(/срочно\s*\d+\s*квартир\S*:?/gi, "Срочная продажа.")
     .replace(/\b\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{1,2}\b/g, "")
     .replace(/(?:\+?\d{1,3}[\s()-]*)?(?:\d{2,3}[-\s()]){2,4}\d{2,4}/g, "")
+    .replace(/(?:цена|стоимость)\s*[:\-]?\s*[\d\s.,]+/gi, "")
     .replace(/[\d\s.,]+\s*(?:у\.?\s?е\.?|USD|\$|сум)/gi, "")
-    .replace(/\b(?:продаю|продаётся|продается)\b/gi, "")
+    .replace(/срочно\s*/gi, "")
+    .replace(/\d+\s*х?\s*комнатн\w*\s*(?:квартир\w*)?/gi, "")
+    .replace(/\d+(?:[.,]\d+)?\s*(?:кв\.?\s*м|м2|м²)/gi, "")
+    .replace(/(?:продам|продать|продаю|прода[её]тся)\s*/gi, "")
+    .replace(/свою\s*/gi, "")
+    .replace(/новые окна\s+акфа/gi, "Новые окна Акфа. ")
+    .replace(/новые батареи/gi, "Новые батареи. ")
+    .replace(/входная дверь\s+новая/gi, "Новая входная дверь. ")
+    .replace(/красивый двор/gi, "Красивый двор. ")
     .replace(/\s+/g, " ")
     .replace(/\s*([,.;])\s*/g, "$1 ")
     .trim();
@@ -130,7 +144,7 @@ export async function readListing(file: File) {
     complex && `ЖК ${complex}.`,
     rawDistrict && rawDistrict + ".",
     street && `Адрес: ${street}.`,
-    landmark && `Ориентир: ${landmark}.`,
+    landmark && landmark !== rawDistrict && "Ориентир: " + landmark + ".",
     rooms && `${rooms} комнаты.`,
     floor && floors && `Этаж ${floor} из ${floors}.`,
     area && `Площадь ${area} м².`,
