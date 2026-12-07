@@ -37,7 +37,7 @@ export async function readListing(file: File) {
     .map(p => nodes(p, "t").map(t => t.textContent).join("").trim())
     .filter(Boolean);
   const sourceText = lines.join("\n")
-    .replace(/([а-яё])([А-ЯЁ])/g, "$1 $2")
+    .replace(/([а-яё])([А-ЯЁ][а-яё]{2,})/g, "$1 $2")
     .replace(/(\d)([А-ЯЁа-яё])/g, "$1 $2");
   const field = (...names: string[]) => {
     const label = names.join("|");
@@ -49,32 +49,46 @@ export async function readListing(file: File) {
     ? sourceText
     : sourceText.slice(descriptionStart).replace(/^\s*Описание\s*/i, "");
   const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)/i)[0].trim();
-  const priceLine = sourceText.match(/(?:Цена\s*:?\s*)?([\d\s.,]+\s*(?:у\.?\s?е\.?|USD|\$|сум))/i)?.[1] ?? "";
-  const roomLayout = sourceText.match(/\b(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})\b/);
+  const roomLayout = sourceText.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
   const rooms = field("Количество комнат", "Комнат") || roomLayout?.[1] || "";
   const floor = field("Этаж") || roomLayout?.[2] || "";
   const floors = field("Этажность дома", "Этажность") || roomLayout?.[3] || "";
+  const layouts = Array.from(sourceText.matchAll(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/g));
+  const targetLayout = [rooms, floor, floors].join("/");
+  const layoutPrice = layouts
+    .filter(match => match.slice(1).map(Number).join("/") === targetLayout)
+    .map(match => {
+      const start = (match.index ?? 0) + match[0].length;
+      const nextLayout = layouts.find(candidate => (candidate.index ?? 0) > (match.index ?? 0));
+      const segment = sourceText.slice(start, nextLayout?.index ?? sourceText.length);
+      const priceMatch = segment.match(/(?:цена|стоимость)\s*[:\-]?\s*(\d+(?:[\s\u00a0.,]\d{3})+|\d+(?:[.,]\d+)?)/i);
+      return priceMatch ? {amount: priceMatch[1], context: segment} : null;
+    })
+    .filter((value): value is {amount: string; context: string} => value !== null)
+    .at(-1);
+  const explicitPrice = field("Цена", "Стоимость").match(/\d+(?:[\s\u00a0.,]\d{3})+|\d+(?:[.,]\d+)?/)?.[0] ?? "";
+  const currencyPrice = sourceText.match(/(?:цена\s*:?\s*)?([\d\s.,]+?\s*(?:у\.?\s?е\.?|USD|\$|сум))/i);
+  const priceLine = layoutPrice?.amount || explicitPrice || currencyPrice?.[1]?.trim() || "";
+  const priceContext = layoutPrice?.context || (explicitPrice ? sourceText : currencyPrice?.[0] || "");
   const complex = field("ЖК", "Жилой комплекс", "Комплекс")
-    || description.match(/\bЖК\s+(.+?)(?=\s+(?:узбум|м[\s-]*р|район|улица|ул\.?|\d{1,2}\s*\/)|[,.\n]|$)/i)?.[1].trim()
+    || sourceText.match(/(?:^|[\s:])ЖК\s+([^,;\n.]+?)(?=\s+(?:узбум|ор-р|ориентир|м[\s-]*р|район|улица|улича|ул\.?|кирпич|\d{1,2}\s*\/)|[,;\.\n]|$)/i)?.[1].trim()
     || "";
+  const phoneText = sourceText.replace(/(?:цена|стоимость)\s*[:\-]?\s*\d+(?:[\s\u00a0.,]\d{3})+/gi, " ");
   const phone = field("Телефон", "Мобильный", "Номер телефона")
-    || sourceText.match(/(?:телефон|тел\.?|звонить|контакт)\s*[:\-]?\s*(\+?\d[\d()\s-]{7,}\d)/i)?.[1].trim()
+    || phoneText.match(/(?:телефон|тел\.?|звонить|контакт)\s*[:\-]?\s*(\+?\d[\d()\s-]{7,}\d)/i)?.[1].trim()
     // Local listings often write an Uzbek mobile as 9-XXX-XX-XX.
-    || sourceText.match(/(?<!\d)(?:\+?998[\s()-]*)?(?:9[\s()-]?\d{3}[\s()-]?\d{2}[\s()-]?\d{2})(?!\d)/)?.[0].trim()
-    || sourceText.match(/(?<!\d)(?:\+?\d{1,3}[\s()-]*)?(?:\d{2,3}[-\s()]){2,4}\d{2,4}(?!\d)/)?.[0].trim()
+    || phoneText.match(/(?<!\d)(?:\+?998[\s()-]*)?(?:9[\s()-]?\d{3}[\s()-]?\d{2}[\s()-]?\d{2})(?!\d)/)?.[0].trim()
     || "";
   const landmarkText = field("Ориентир", "Ор-р", "Ор-р.")
     || description.match(/(?:ориентир|ор-р\.?|рядом с|возле)\s*[:\-]?\s*([^\n,.]+(?:,\s*(?:ул\.?|улица|улича)\s*[^\n,.]+)?)/i)?.[1].trim()
     || "";
   const street = field("Адрес", "Улица")
-    || description.match(/\b(?:улица|улича|ул\.?)\s*([^,\.\n]+)/i)?.[0].trim().replace(/^улича/i, "улица")
+    || description.match(/(?:улица|улича|ул\.?)\s*([^,\.\n]+)/i)?.[0].trim().replace(/^улича/i, "улица")
     || "";
   const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim();
   const address = street || landmarkText.match(/(?:улица|улича|ул\.?)\s*[^,\.\n]+/i)?.[0].trim() || "";
-  const titleSeed = field("Название", "Заголовок")
-    || lines.find(line => /срочно|прода[её]тся|продаю/i.test(line))
-    || "";
-  const titleBase = complex ? "ЖК " + complex : titleSeed;
+  const titleSeed = field("Название", "Заголовок");
+  const titleBase = complex ? "ЖК " + complex : titleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
   const area = field("Общая площадь", "Площадь").match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", ".")
     ?? description.match(/площад[ьи][^\d]*(\d+(?:[.,]\d+)?)/i)?.[1].replace(",", ".")
     ?? "";
@@ -119,12 +133,18 @@ export async function readListing(file: File) {
     /срочно/i.test(description) && "Срочная продажа.",
     cleanDescription,
   ].filter(Boolean).join(" ").replace(/\s+/g, " ").replace(/(?:\.\s*){2,}/g, ". ").trim();
-  const amount = priceLine.replace(/[^\d.,]/g, "").replace(/[.,]+$/, "").replace(",", ".");
+  const amountText = priceLine.replace(/[^\d.,]/g, "").trim();
+  const priceNumber = Number(/[.,]\d{3}$/.test(amountText)
+    ? amountText.replace(/[.,]/g, "")
+    : amountText.replace(/,/g, "."));
+  const amount = Number.isFinite(priceNumber) && priceNumber > 0
+    ? String(Math.round(priceNumber / 1000) * 1000)
+    : "";
   return {
     images, title: title.join(" · "), complex,
     districtText: rawDistrict,
     description: generatedDescription, price: amount,
-    currencyConfirmed: /USD|\$/.test(priceLine),
+    currencyConfirmed: /USD|\$/.test(priceContext),
     rooms, area, floor, floors, phone,
     sellerName: field("Имя продавца", "Продавец", "Контактное лицо"),
     condition,
