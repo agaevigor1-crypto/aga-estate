@@ -182,15 +182,17 @@ export default function AdminPage() {
       resetEditor();
       setTitle(draft.title); setCategory(draft.rent ? "rent" : "sale");
       setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
-      setAddress(draft.address); setLandmark(draft.landmark);
+      setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
       setDescription(draft.description); setPrice(draft.price);
       setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
-      setCondition(conditions.includes(draft.condition) ? draft.condition : "");
+      const normalizedCondition = draft.condition.replace(/\s+/g, "").toLocaleLowerCase("ru");
+      setCondition(conditions.find(value => value.replace(/\s+/g, "").toLocaleLowerCase("ru") === normalizedCondition) ?? "");
+      setSellerName(draft.sellerName); setSellerPhone(draft.phone);
       setRoomReview(draft.changedRooms && draft.rooms !== draft.changedRooms
         ? "Комнат по характеристикам " + draft.rooms + ", после перепланировки по описанию " + draft.changedRooms + ". Проверьте поле «Комнаты»." : "");
       setCurrencyChecked(draft.currencyConfirmed);
       setOriginals(draft.images); setFiles(photos); setImported(true);
-      setNotice("Предпросмотр готов. Проверьте поля и фотографии.");
+      setNotice("Предпросмотр готов. Обработано фотографий: " + photos.length + ".");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Не удалось прочитать Word.");
     } finally { setImporting(false); }
@@ -801,6 +803,7 @@ export default function AdminPage() {
               {roomReview && <p>{roomReview}</p>}
               <label className="block"><input type="checkbox" required checked={currencyChecked}
                 onChange={event=>setCurrencyChecked(event.target.checked)} /> Подтверждаю цену в USD</label>
+              <p className="text-sm text-green-800">Обработано фотографий: {files.length}. Оригиналы сохранены отдельно.</p>
               {originals.length > 0 && <button type="button" onClick={downloadOriginals}>Скачать оригиналы фото (ZIP)</button>}
             </>}
           </section>}
@@ -1009,6 +1012,11 @@ export default function AdminPage() {
             </label>
 
             <p className="mt-2 text-xs text-gray-500">
+              {imported && files.length > 0 && (
+                <span className="mb-2 block rounded-lg bg-green-50 px-3 py-2 font-semibold text-green-800">
+                  ✓ Фото обработаны: {files.length}. Применены коррекция, обрезка и водяной знак A.G.A. Estate.
+                </span>
+              )}
               Сохранено: {existingPhotos.length}; новых выбрано: {files.length}; максимум 20.
             </p>
             {existingPhotos.length > 0 && (
@@ -1041,6 +1049,7 @@ export default function AdminPage() {
                     <div className="truncate p-2 text-xs">
                       {index + 1}. {files[index]?.name}
                     </div>
+                    {imported && <div className="px-2 pb-1 text-xs font-medium text-green-800">✓ Обработано</div>}
 
                     <div className="flex gap-1 px-2 pb-2">
                       <button
