@@ -168,6 +168,11 @@ export default function CatalogClientPage({
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">Фотографии пока не добавлены</div>
                     )}
+                    {property.urgency === "urgent" && (
+                      <span className="absolute left-4 top-4 z-10 rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow">
+                        Срочно
+                      </span>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="absolute inset-x-4 bottom-4 text-white">
                       <p className="text-xl font-bold drop-shadow">
@@ -188,7 +193,7 @@ export default function CatalogClientPage({
                     <p className="text-xs uppercase tracking-wider text-[#a34d68]">
                       {categoryLabels[property.category] + (property.complex ? " · " + property.complex : "")}
                     </p>
-                    {property.urgency && (
+                    {property.urgency && property.urgency !== "urgent" && (
                       <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
                         {getUrgencyOption(property.urgency).label}
                       </span>

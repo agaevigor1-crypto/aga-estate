@@ -88,6 +88,11 @@ function mapProperty(row: DbProperty): PublicProperty {
 
   const features = row.features ?? {};
   const createdAt = row.created_at ?? "";
+  const urgency = isUrgencyLevel(features.urgency)
+    ? features.urgency
+    : /срочн/i.test(row.title + " " + (row.description ?? ""))
+      ? "urgent"
+      : null;
 
   return {
     id: row.id,
@@ -108,7 +113,7 @@ function mapProperty(row: DbProperty): PublicProperty {
     furnished: typeof features.furnished === "string" ? features.furnished : "",
     description: row.description ?? "",
     sellerPhone: row.seller_phone ?? "",
-    urgency: isUrgencyLevel(features.urgency) ? features.urgency : null,
+    urgency,
     createdDateLabel: formatListingDate(createdAt),
     ageBand: createdAt ? getListingAgeBand(createdAt) : null,
     photos,
