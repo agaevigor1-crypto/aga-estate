@@ -151,6 +151,7 @@ export async function readListing(file: File) {
     : "";
   return {
     images, title: title.join(" · "), complex,
+    urgency: /срочн/i.test(description) ? "urgent" as const : "standard" as const,
     districtText: rawDistrict,
     description: generatedDescription, price: amount,
     currencyConfirmed: /USD|\$/.test(priceContext),

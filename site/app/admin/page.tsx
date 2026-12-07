@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
 
 type Listing = {
   id: string;
@@ -17,6 +18,7 @@ type Listing = {
   is_published: boolean;
   status: string;
   created_at: string;
+  features: Record<string, unknown> | null;
 };
 
 type ExistingPhoto = {
@@ -145,6 +147,7 @@ export default function AdminPage() {
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
+  const [urgency, setUrgency] = useState<UrgencyLevel>("standard");
   const [category, setCategory] = useState<Category>("sale");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
@@ -181,6 +184,7 @@ export default function AdminPage() {
       }
       resetEditor();
       setTitle(draft.title); setCategory(draft.rent ? "rent" : "sale");
+      setUrgency(draft.urgency);
       setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
       setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
       setDescription(draft.description); setPrice(draft.price);
@@ -217,7 +221,7 @@ export default function AdminPage() {
   const loadItems = useCallback(async () => {
     const { data, error } = await supabase
       .from("properties")
-      .select("id,title,is_published,status,created_at")
+      .select("id,title,is_published,status,created_at,features")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -336,6 +340,11 @@ export default function AdminPage() {
         : data.category === "newbuild" ? "newbuild" : data.deal_type === "rent" ? "rent" : "sale";
       const featureData = (data.features ?? {}) as Record<string, unknown>;
       setTitle(data.title ?? "");
+      setUrgency(
+        featureData.urgency === "urgent" || featureData.urgency === "flexible" || featureData.urgency === "standard"
+          ? featureData.urgency
+          : "standard",
+      );
       setCategory(dbCategory);
       setDistrict(data.district ?? "");
       setAddress(data.address ?? "");
@@ -380,7 +389,7 @@ export default function AdminPage() {
     setExistingPhotos([]);
     setRemovedPhotoPaths([]);
     setFiles([]);
-    setTitle(""); setCategory("sale"); setDistrict(""); setAddress("");
+    setTitle(""); setUrgency("standard"); setCategory("sale"); setDistrict(""); setAddress("");
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone("");
@@ -501,7 +510,7 @@ export default function AdminPage() {
           currency: "USD",
           condition: condition || null,
           description: description || null,
-          features: { layout: layout || null },
+          features: { layout: layout || null, urgency },
           seller_name: sellerName || null,
           seller_phone: sellerPhone || null,
           is_published: publish,
@@ -833,6 +842,28 @@ export default function AdminPage() {
             </select>
           </label>
 
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Срочность объявления</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {urgencyOptions.map((option) => (
+                <label
+                  key={option.value}
+                  className={"flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-3 text-sm " + option.classes}
+                >
+                  <input
+                    type="radio"
+                    name="urgency"
+                    value={option.value}
+                    checked={urgency === option.value}
+                    onChange={() => setUrgency(option.value)}
+                    className="accent-current"
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
               Район
@@ -1155,12 +1186,21 @@ export default function AdminPage() {
           )}
 
           <div className="space-y-3">
-            {items.map((item) => (
+            {items.map((item) => {
+              const urgencyOption = isUrgencyLevel(item.features?.urgency)
+                ? getUrgencyOption(item.features.urgency)
+                : null;
+              return (
               <article
                 key={item.id}
                 className="rounded-xl border border-[#eadde1] p-4"
               >
                 <p className="font-semibold">{item.title}</p>
+                {urgencyOption && (
+                  <span className={"mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + urgencyOption.badgeClasses}>
+                    {urgencyOption.label}
+                  </span>
+                )}
 
                 <p className="my-2 text-xs text-gray-500">
                   {item.is_published ? "Опубликовано" : "Черновик"}
@@ -1183,7 +1223,8 @@ export default function AdminPage() {
                 </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

@@ -1,5 +1,6 @@
 
 import { supabase } from "./supabase";
+import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 
 export type PublicCategory = "sale" | "rent" | "newbuild" | "houses";
 
@@ -22,6 +23,7 @@ export type PublicProperty = {
   furnished: string;
   description: string;
   sellerPhone: string;
+  urgency: UrgencyLevel | null;
   photos: string[];
 };
 
@@ -101,6 +103,7 @@ function mapProperty(row: DbProperty): PublicProperty {
     furnished: typeof features.furnished === "string" ? features.furnished : "",
     description: row.description ?? "",
     sellerPhone: row.seller_phone ?? "",
+    urgency: isUrgencyLevel(features.urgency) ? features.urgency : null,
     photos,
   };
 }

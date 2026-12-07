@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
+import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
 export const dynamic = 'force-dynamic';
 
@@ -118,6 +119,11 @@ export default async function PropertyPage({ params }: PageProps) {
 
         <div className="mt-6 rounded-2xl bg-[#28171e] p-8 text-white">
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
+          {property.urgency && (
+            <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
+              {getUrgencyOption(property.urgency).label}
+            </span>
+          )}
           <h1 className="mt-3 text-3xl font-bold md:text-4xl">{property.title}</h1>
           {property.landmark && <p className="mt-4 text-white/75">{property.landmark}</p>}
           <p className="mt-6 text-3xl font-bold">

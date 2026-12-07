@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
+import { getUrgencyOption } from "../lib/urgency";
 import { categoryLabels } from "../lib/public-properties";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
@@ -169,6 +170,11 @@ export default function CatalogClientPage({
                     <p className="mb-2 text-xs uppercase tracking-wider text-[#a34d68]">
                       {categoryLabels[property.category]}{property.complex ? ` · ${property.complex}` : ""}
                     </p>
+                    {property.urgency && (
+                      <span className={"mb-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
+                        {getUrgencyOption(property.urgency).label}
+                      </span>
+                    )}
                     <h3 className="text-lg font-semibold">{property.title}</h3>
                     {property.landmark && <p className="mt-2 text-sm text-[#806b74]">{property.landmark}</p>}
                     <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#654d58]">
