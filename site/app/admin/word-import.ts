@@ -74,11 +74,20 @@ export async function readListing(file: File) {
     || sourceText.match(/(?:^|[\s:])ЖК\s+([^,;\n.]+?)(?=\s+(?:узбум|ор-р|ориентир|м[\s-]*р|район|улица|улича|ул\.?|кирпич|\d{1,2}\s*\/)|[,;\.\n]|$)/i)?.[1].trim()
     || "";
   const phoneText = sourceText.replace(/(?:цена|стоимость)\s*[:\-]?\s*\d+(?:[\s\u00a0.,]\d{3})+/gi, " ");
-  const phone = field("Телефон", "Мобильный", "Номер телефона")
-    || phoneText.match(/(?:телефон|тел\.?|звонить|контакт)\s*[:\-]?\s*(\+?\d[\d()\s-]{7,}\d)/i)?.[1].trim()
-    // Local listings often write an Uzbek mobile as 9-XXX-XX-XX.
-    || phoneText.match(/(?<!\d)(?:\+?998[\s()-]*)?(?:9[\s()-]?\d{3}[\s()-]?\d{2}[\s()-]?\d{2})(?!\d)/)?.[0].trim()
-    || "";
+  const phonePattern = /(?<!\d)\+?\d[\d \t\u00a0()-]{6,}\d(?!\d)/g;
+  const phoneLabelText = field("Телефон", "Мобильный", "Номер телефона");
+  const phoneCandidates = [
+    ...Array.from(phoneLabelText.matchAll(phonePattern), match => match[0].trim()),
+    ...Array.from(phoneText.matchAll(phonePattern), match => match[0].trim()),
+  ];
+  const phoneDigits = (candidate: string) => candidate.replace(/\D/g, "");
+  const internationalPhone = phoneCandidates.find(candidate => /^998\d{9}$/.test(phoneDigits(candidate)));
+  const localPhone = phoneCandidates.find(candidate => /^\d{9}$/.test(phoneDigits(candidate)));
+  const phone = internationalPhone
+    ? "+998 " + phoneDigits(internationalPhone).slice(3, 5) + " " + phoneDigits(internationalPhone).slice(5, 8) + " " + phoneDigits(internationalPhone).slice(8, 10) + " " + phoneDigits(internationalPhone).slice(10)
+    : localPhone
+      ? "+998 " + phoneDigits(localPhone).slice(0, 2) + " " + phoneDigits(localPhone).slice(2, 5) + " " + phoneDigits(localPhone).slice(5, 7) + " " + phoneDigits(localPhone).slice(7)
+      : phoneLabelText.match(phonePattern)?.[0].trim() || "";
   const landmarkText = field("Ориентир", "Ор-р", "Ор-р.")
     || description.match(/(?:ориентир|ор-р\.?|рядом с|возле)\s*[:\-]?\s*([^\n,.]+(?:,\s*(?:ул\.?|улица|улича)\s*[^\n,.]+)?)/i)?.[1].trim()
     || "";
