@@ -45,3 +45,9 @@ next-env.d.ts
 *.ZIP
 site_backup_*/
 *.before-*.tsx
+
+# Local build and dependencies
+node_modules/
+.next/
+.vercel/
+
