@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SiteHeader from "../../components/SiteHeader";
 import { notFound } from "next/navigation";
 import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
@@ -100,17 +101,7 @@ export default async function PropertyPage({ params }: PageProps) {
           __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
-      <header className="border-b border-[#eadde1] px-6 py-5">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link href="/" className="text-2xl font-bold tracking-widest text-[#781e38]">
-            A.G.A.<span className="block text-[9px] tracking-[0.55em]">ESTATE</span>
-          </Link>
-          <nav className="flex gap-6 text-sm">
-            <Link href="/">Главная</Link>
-            <Link href="/catalog">Каталог</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         <Link href="/catalog" className="text-sm text-[#8b304c] hover:underline">

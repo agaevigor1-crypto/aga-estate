@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import SiteHeader from "../components/SiteHeader";
 import { useMemo, useState } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
@@ -86,19 +87,7 @@ export default function CatalogClientPage({
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <header className="border-b border-[#eadde1] bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Link href="/" className="flex items-center gap-2 text-2xl font-bold tracking-[0.18em] text-[#781e38]">
-            <span>A.G.A.<span className="block text-[9px] tracking-[0.55em]">ESTATE</span></span>
-            <span className="border-l border-[#eadde1] pl-2 text-xs font-semibold tracking-normal text-[#d3222a]">/ Этажи</span>
-          </Link>
-          <nav className="flex flex-wrap items-center gap-5 text-sm">
-            <Link href="/" className="hover:text-[#a34d68]">Главная</Link>
-            <Link href="/catalog" className="font-semibold text-[#781e38]">Каталог</Link>
-            <a href="tel:+998887519999" className="rounded-full bg-[#781e38] px-5 py-3 text-white">+998 88 751 99 99</a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section className="bg-[#28171e] px-6 py-14 text-white">
         <div className="mx-auto max-w-6xl">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import SiteHeader from "./components/SiteHeader";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -76,51 +77,23 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
-      <header className="border-b border-[#eadfdf] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link href="/" className="flex items-center gap-3 leading-none">
-            <span>
-              <span className="block text-3xl font-black tracking-[0.12em] text-[#651b2d]">A.G.A.</span>
-              <span className="mt-1 block text-[10px] tracking-[0.42em] text-[#76646a]">ESTATE</span>
-            </span>
-            <span className="border-l border-[#eadfdf] pl-3 text-sm font-semibold text-[#d3222a]">/ Этажи</span>
-          </Link>
-
-          <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
-            {t.nav.map((item, index) => (
+      <SiteHeader
+        languageControl={
+          <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
+            {(["RU", "UZ"] as const).map((language) => (
               <button
-                key={item}
-                onClick={() => openCatalog(types[index])}
-                className="transition hover:text-[#8a2940]"
+                key={language}
+                onClick={() => setLang(language)}
+                className={`rounded-full px-3 py-2 ${
+                  lang === language ? "bg-[#651b2d] text-white" : "text-[#6c5b60]"
+                }`}
               >
-                {item}
+                {language}
               </button>
             ))}
-          </nav>
-
-          <div className="flex items-center gap-4">
-            <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
-              {(["RU", "UZ"] as const).map((language) => (
-                <button
-                  key={language}
-                  onClick={() => setLang(language)}
-                  className={`rounded-full px-3 py-2 ${
-                    lang === language ? "bg-[#651b2d] text-white" : "text-[#6c5b60]"
-                  }`}
-                >
-                  {language}
-                </button>
-              ))}
-            </div>
-            <a
-              href="tel:+998887519999"
-              className="hidden rounded-full bg-[#651b2d] px-5 py-3 text-sm text-white transition hover:bg-[#81283e] sm:block"
-            >
-              +998 88 751 99 99
-            </a>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <section className="relative overflow-hidden bg-[#28171e]">
         <div className="absolute -right-32 -top-40 h-[550px] w-[550px] rounded-full border border-white/10" />
