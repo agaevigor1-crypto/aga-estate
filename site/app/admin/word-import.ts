@@ -122,9 +122,10 @@ export async function readListing(file: File) {
   const quarterReference = sourceText.match(/(?:мкр\.?|микрорайон|квартал|кв-?л\.?|массив|мавзе)\s*(?:№\s*)?\d{1,3}(?:[- ]?(?:й|ый))?/i)?.[0].trim()
     || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
     || "";
+  const namedPlace = address ? "" : description.match(/(?:^|[\s,])([А-ЯЁ][\p{L}-]{2,})\s+\d{1,3}\s+(?:дом|д\.?|квартира|кв\.?|этаж)/u)?.[1] ?? "";
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
-  const titleAnchor = complex ? "ЖК " + complex : landmark && landmark !== rawDistrict ? landmark : quarterReference;
+  const titleAnchor = complex ? "ЖК " + complex : landmark && landmark !== rawDistrict ? landmark : namedPlace || quarterReference;
   const titleBase = [rawDistrict, titleAnchor]
     .filter((part, index, all) => Boolean(part) && all.indexOf(part) === index)
     .join(" · ")
