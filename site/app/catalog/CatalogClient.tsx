@@ -195,7 +195,7 @@ export default function CatalogClientPage({
                     </p>
                     {property.urgency && property.urgency !== "urgent" && (
                       <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
-                        {getUrgencyOption(property.urgency).label}
+                        Срочность: {getUrgencyOption(property.urgency).label}
                       </span>
                     )}
                     </div>

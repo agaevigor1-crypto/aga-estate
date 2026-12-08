@@ -1506,7 +1506,7 @@ export default function AdminPage() {
                 </button>
                 {urgencyOption && (
                   <span className={"mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + urgencyOption.badgeClasses}>
-                    {urgencyOption.label}
+                    Срочность: {urgencyOption.label}
                   </span>
                 )}
 

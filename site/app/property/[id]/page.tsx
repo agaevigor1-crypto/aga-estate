@@ -121,7 +121,7 @@ export default async function PropertyPage({ params }: PageProps) {
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
           {property.urgency && (
             <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
-              {getUrgencyOption(property.urgency).label}
+              Срочность: {getUrgencyOption(property.urgency).label}
             </span>
           )}
           <h1 className="mt-3 text-3xl font-bold md:text-4xl">{property.title}</h1>
