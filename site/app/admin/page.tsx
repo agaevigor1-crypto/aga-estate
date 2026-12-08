@@ -427,6 +427,15 @@ export default function AdminPage() {
     });
   }
 
+  function makeExistingPhotoCover(index: number) {
+    setExistingPhotos((current) => {
+      if (index <= 0 || index >= current.length) return current;
+      const next = [...current];
+      next.unshift(...next.splice(index, 1));
+      return next;
+    });
+  }
+
   async function startEditing(item: Listing) {
     setBusy(true);
     setNotice("");
@@ -575,6 +584,15 @@ export default function AdminPage() {
         next[index],
       ];
 
+      return next;
+    });
+  }
+
+  function makePhotoCover(index: number) {
+    setFiles((current) => {
+      if (index <= 0 || index >= current.length) return current;
+      const next = [...current];
+      next.unshift(...next.splice(index, 1));
       return next;
     });
   }
@@ -1338,6 +1356,7 @@ export default function AdminPage() {
                   <div key={photo.storage_path} className="overflow-hidden rounded-xl border border-[#eadde1] bg-white">
                     <img src={photo.url} alt={`Сохранённое фото ${index + 1}`} className="h-28 w-full object-cover" />
                     <div className="flex items-center gap-1 p-2 text-xs">
+                      {index > 0 && <button type="button" disabled={busy} onClick={() => makeExistingPhotoCover(index)} className="rounded border border-[#8b304c] px-2 py-1 text-[#781e38] disabled:opacity-50">Сделать главным</button>}
                       <button type="button" disabled={busy || index === 0} onClick={() => moveExistingPhoto(index, -1)} className="rounded border px-2 py-1 disabled:opacity-30">←</button>
                       <button type="button" disabled={busy || index === existingPhotos.length - 1} onClick={() => moveExistingPhoto(index, 1)} className="rounded border px-2 py-1 disabled:opacity-30">→</button>
                       <span className="flex-1">{index === 0 ? "Обложка" : "Фото " + (index + 1)}</span>
@@ -1365,6 +1384,7 @@ export default function AdminPage() {
                     {imported && <div className="px-2 pb-1 text-xs font-medium text-green-800">✓ Обработано</div>}
 
                     <div className="flex gap-1 px-2 pb-2">
+                      {index > 0 && <button type="button" disabled={busy} onClick={() => makePhotoCover(index)} className="rounded border border-[#8b304c] px-2 py-1 text-xs text-[#781e38] disabled:opacity-50">Сделать главным</button>}
                       <button
                         type="button"
                         disabled={index === 0 || busy}
