@@ -52,6 +52,16 @@ export default function CatalogClientPage({
   const [minArea, setMinArea] = useState("");
   const [maxFloor, setMaxFloor] = useState("");
 
+  function updateDistrict(value: string) {
+    setDistrict(value);
+    const params = new URLSearchParams(window.location.search);
+    if (value) params.set("district", value);
+    else params.delete("district");
+    const query = params.toString();
+    const nextUrl = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
   const availableDistricts = useMemo(() => {
     const fromData = properties.map((property) => property.district).filter(Boolean);
     return Array.from(new Set([...districts, ...fromData])).sort((a, b) =>
@@ -122,7 +132,7 @@ export default function CatalogClientPage({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">Район</span>
-              <select value={district} onChange={(event) => setDistrict(event.target.value)} className={fieldClass}>
+              <select value={district} onChange={(event) => updateDistrict(event.target.value)} className={fieldClass}>
                 <option value="">Все районы</option>
                 {availableDistricts.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
