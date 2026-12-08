@@ -46,11 +46,12 @@ export async function readListing(file: File) {
     return sourceText.match(pattern)?.[1].trim() ?? "";
   };
   const marketingNoise = /новостройки\s+ташкента|отдел\s+продаж|выбирайте\s+квартир|остальное\s+мы|возьм[её]м\s+на\s+себя|в\s+одном\s+месте\s+собран|предложен\w*\s+(?:от\s+)?ведущ\w*|оставьте\s+заявк|оставьте\s+контакт/i;
+  const editorialNoise = /расхождени\w*|проверки?\s+(?:объекта|информации|данных)|(?:в\s+описании\s+)?продавец\s+(?:пишет|указывает|сообщает|отмечает|уточняет|заявляет)|по\s+словам\s+продавца/i;
   const descriptionStart = sourceText.search(/(?:^|\n)\s*Описание\s*\n/i);
   const descriptionSource = descriptionStart < 0
     ? sourceText
     : sourceText.slice(descriptionStart).replace(/^\s*Описание\s*/i, "");
-  const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)/i)[0]
+  const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)|\bКонтакт\s*:/i)[0]
     .replace(/(?<![\p{L}\p{N}_])(?:тел(?:ефон)?|моб(?:ильный)?|tel(?:ephone)?|phone)\.?\s*[:\-]?\s*(?:\+?\d[\d\s()\-]{6,}\d)?/giu, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -109,11 +110,15 @@ export async function readListing(file: File) {
   const landmarkText = field("Ориентир", "Ор-р", "Ор-р.")
     || description.match(/(?:ориентир|ор-р\.?|рядом с|возле)\s*[:\-]?\s*([^\n,.]+(?:,\s*(?:ул\.?|улица|улича)\s*[^\n,.]+)?)/i)?.[1].trim()
     || "";
-  const street = field("Адрес", "Улица")
-    || description.match(/(?:улица|улича|ул\.?)\s*([^,\.\n]+)/i)?.[0].trim().replace(/^улича/i, "улица")
+  const addressCandidate = field("Адрес", "Улица");
+  const street = addressCandidate.match(/(?:улица|улича|ул\.?|проспект|пр-т|шоссе|проезд|квартал|массив|дом|д\.)\s*[^;\n]+/i)?.[0].trim()
+    || description.match(/(?:улица|улича|ул\.?|проспект|пр-т|шоссе|проезд|квартал|массив|дом|д\.)\s*[^,\.\n]+/i)?.[0].trim()
     || "";
   const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict;
-  const address = street || landmarkText.match(/(?:улица|улича|ул\.?)\s*[^,\.\n]+/i)?.[0].trim() || "";
+  const address = street
+    .replace(/\([^)]*район[^)]*\)/ig, "")
+    .replace(/\b(?:ориентир|ор-р|рядом с|возле)\b.*$/i, "")
+    .replace(/\s+/g, " ").replace(/[,\s]+$/, "").trim();
   const quarterReference = sourceText.match(/(?:мкр\.?|микрорайон|квартал|кв-?л\.?|массив|мавзе)\s*(?:№\s*)?\d{1,3}(?:[- ]?(?:й|ый))?/i)?.[0].trim()
     || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
     || "";
@@ -137,7 +142,7 @@ export async function readListing(file: File) {
   const cleanDescription = description
     .split(/(?<=[.!?])\s+|\n+/)
     .map(sentence => sentence.trim())
-    .filter(sentence => sentence.length >= 18 && !marketingNoise.test(sentence))
+    .filter(sentence => sentence.length >= 18 && !marketingNoise.test(sentence) && !editorialNoise.test(sentence))
     .filter(sentence => !/^(?:срочно\s+)?(?:продаю|продается|продаётся|продам|срочная продажа)(?=\s|$|[.,!])/i.test(sentence))
     .filter(sentence => !/^(?:НОВОСТРОЙКИ|ПРОДАЖА|ОТДЕЛ ПРОДАЖ|СООБЩЕНИЕ|ПОЛЬЗОВАТЕЛЬ)(?=\s|$|[.,!])/i.test(sentence))
     .filter(sentence => !/[•·].*[•·]/.test(sentence))
@@ -153,6 +158,7 @@ export async function readListing(file: File) {
   const detectedAmenities = propertyAmenities
     .filter((amenity) => amenity.terms.test(cleanDescription + "\n" + description))
     .map((amenity) => amenity.id);
+  const isRent = /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
   const generatedDescription = [
     complex && `ЖК ${complex}.`,
     rawDistrict && rawDistrict + ".",
@@ -190,7 +196,7 @@ export async function readListing(file: File) {
     sellerName: field("Имя продавца", "Продавец", "Контактное лицо"),
     condition,
     address, landmark,
-    rent: /сда[её]тся|в аренду/i.test(description),
+    rent: isRent,
     changedRooms: description.match(/переделан\S*\s+в\s+(\d+)/i)?.[1] ?? "",
   };
 }

@@ -601,11 +601,32 @@ export default function AdminPage() {
     event.preventDefault();
     setNotice("");
 
-    if (!title.trim() || !price || Number(price) <= 0) {
-      setNotice("Укажи название объекта и корректную цену.");
+    if (!title.trim()) {
+      setNotice("Укажи название объекта.");
       return;
     }
 
+    if (editingId && (!price || Number(price) <= 0)) {
+      setNotice("Укажи корректную цену.");
+      return;
+    }
+
+    if (!editingId) {
+      const missing = [
+        !area || Number(area) <= 0 ? "площадь" : "",
+        !floor || Number(floor) < 0 ? "этаж" : "",
+        !totalFloors || Number(totalFloors) <= 0 ? "этажность дома" : "",
+        !price || Number(price) <= 0 ? "подтверждённую цену" : "",
+      ].filter(Boolean);
+      if (floor && totalFloors && Number(floor) > Number(totalFloors)) {
+        setNotice("Этаж не может быть выше этажности дома.");
+        return;
+      }
+      if (missing.length) {
+        setNotice("Нельзя сохранить объявление без данных: " + missing.join(", ") + ". Проверь Word или заполни поля вручную.");
+        return;
+      }
+    }
     if (files.length + existingPhotos.length === 0) {
       setNotice("Добавь хотя бы одну фотографию объекта.");
       return;
@@ -1185,34 +1206,37 @@ export default function AdminPage() {
             </label>
 
             <label className="text-sm">
-              Площадь, м²
+              Площадь, м² *
               <input
                 className={fieldClass}
                 type="number"
                 min="0"
                 step="0.1"
+                required
                 value={area}
                 onChange={(event) => setArea(event.target.value)}
               />
             </label>
 
             <label className="text-sm">
-              Этаж
+              Этаж *
               <input
                 className={fieldClass}
                 type="number"
                 min="0"
+                required
                 value={floor}
                 onChange={(event) => setFloor(event.target.value)}
               />
             </label>
 
             <label className="text-sm">
-              Этажность дома
+              Этажность дома *
               <input
                 className={fieldClass}
                 type="number"
-                min="0"
+                min="1"
+                required
                 value={totalFloors}
                 onChange={(event) => setTotalFloors(event.target.value)}
               />
