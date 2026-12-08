@@ -1029,7 +1029,7 @@ export default function AdminPage() {
         <div>
           <h1 className="flex items-baseline gap-2 text-xl font-bold tracking-wider">
             <span>A.G.A. ESTATE</span>
-            <span className="text-sm font-medium tracking-normal text-white/70">/ Этажи</span>
+            <span className="text-sm font-semibold tracking-normal text-[#ff6b73]">/ Этажи</span>
           </h1>
           <p className="text-xs text-white/60">
             Кабинет администратора

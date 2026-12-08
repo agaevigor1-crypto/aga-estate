@@ -83,7 +83,7 @@ export default function Home() {
               <span className="block text-3xl font-black tracking-[0.12em] text-[#651b2d]">A.G.A.</span>
               <span className="mt-1 block text-[10px] tracking-[0.42em] text-[#76646a]">ESTATE</span>
             </span>
-            <span className="border-l border-[#eadfdf] pl-3 text-sm font-medium text-[#76646a]">/ Этажи</span>
+            <span className="border-l border-[#eadfdf] pl-3 text-sm font-semibold text-[#d3222a]">/ Этажи</span>
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
