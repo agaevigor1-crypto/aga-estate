@@ -1,4 +1,5 @@
 import { unzipSync, strFromU8 } from "fflate";
+import { propertyAmenities } from "../lib/property-amenities";
 
 const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const nodes = (root: Element | Document, name: string) => Array.from(root.getElementsByTagNameNS("*", name));
@@ -29,7 +30,7 @@ export async function readListing(file: File) {
     if (!target) continue;
     const path = new URL(target, "https://word.local/word/document.xml").pathname.slice(1);
     const bytes = parts[path];
-    if (!bytes || !/\.(jpe?g|png|webp|gif)$/i.test(path)) throw new Error("В документе есть неподдерживаемое изображение.");
+    if (!bytes || !/\.(jpe?g|png|webp|gif)$/i.test(path)) continue;
     images.push(new File([new Uint8Array(bytes)], path.split("/").pop()!));
   }
   if (images.length > 20) throw new Error("В документе больше 20 фотографий.");
@@ -44,6 +45,7 @@ export async function readListing(file: File) {
     const pattern = new RegExp("(?:^|\\n)\\s*(?:" + label + ")\\s*:\\s*([^\\n]+)", "i");
     return sourceText.match(pattern)?.[1].trim() ?? "";
   };
+  const marketingNoise = /новостройки\s+ташкента|отдел\s+продаж|выбирайте\s+квартир|остальное\s+мы|возьм[её]м\s+на\s+себя|в\s+одном\s+месте\s+собран|предложен\w*\s+(?:от\s+)?ведущ\w*|оставьте\s+заявк|оставьте\s+контакт/i;
   const descriptionStart = sourceText.search(/(?:^|\n)\s*Описание\s*\n/i);
   const descriptionSource = descriptionStart < 0
     ? sourceText
@@ -66,13 +68,21 @@ export async function readListing(file: File) {
     })
     .filter((value): value is {amount: string; context: string} => value !== null)
     .at(-1);
-  const explicitPrice = field("Цена", "Стоимость").match(/\d+(?:[\s\u00a0.,]\d{3})+|\d+(?:[.,]\d+)?/)?.[0] ?? "";
-  const currencyPrice = sourceText.match(/(?:цена\s*:?\s*)?([\d\s.,]+?\s*(?:у\.?\s?е\.?|USD|\$|сум))/i);
-  const priceLine = layoutPrice?.amount || explicitPrice || currencyPrice?.[1]?.trim() || "";
-  const priceContext = layoutPrice?.context || (explicitPrice ? sourceText : currencyPrice?.[0] || "");
-  const complex = field("ЖК", "Жилой комплекс", "Комплекс")
+  const priceNumberPattern = String.raw`(?:\d{1,3}(?:[\s\u00a0.,]\d{3})+|\d+)(?:[.,]\d+)?(?:\s*(?:тыс(?:яч)?|к))?`;
+  const labeledPrice = sourceText.match(new RegExp(String.raw`(?:цена|стоимость)(?:\s+объекта)?\s*[:\-]?\s*(?:у\.?\s?е\.?|USD|\$|сум)?\s*(${priceNumberPattern})`, "i"));
+  const explicitPrice = field("Цена", "Стоимость").match(new RegExp(priceNumberPattern, "i"))?.[0] ?? "";
+  const currencyPrice = sourceText.match(new RegExp(String.raw`(${priceNumberPattern})\s*(?:у\.?\s?е\.?|USD|\$|сум)|(?:у\.?\s?е\.?|USD|\$)\s*(${priceNumberPattern})`, "i"));
+  const priceLine = labeledPrice?.[1] || explicitPrice || layoutPrice?.amount || currencyPrice?.[1] || currencyPrice?.[2] || "";
+  const priceContext = labeledPrice?.[0] || (explicitPrice ? sourceText : layoutPrice?.context || currencyPrice?.[0] || "");
+  const mortgageAmountText = sourceText.match(/(?:сумма\s+под\s+ипотеку|под\s+ипотеку|ипотека\s+до)\s*[:\-]?\s*(\d{1,3}(?:[\s\u00a0.,]\d{3})+|\d{4,8})/i)?.[1]?.trim() ?? "";
+  const mortgageAmountValue = Number(mortgageAmountText.replace(/\D/g, ""));
+  const mortgageAmount = Number.isFinite(mortgageAmountValue) && mortgageAmountValue > 0 ? String(Math.round(mortgageAmountValue)) : "";
+  const mortgageExplicitNo = /ипотек\w*\s*[:\-]\s*(?:нет|не доступна|не предусмотрена)/i.test(sourceText);
+  const mortgageAvailable = !mortgageExplicitNo && Boolean(mortgageAmount || /ипотека\s*[:\-]\s*(?:да|доступна|есть)/i.test(sourceText));
+  const complexCandidate = field("ЖК", "Жилой комплекс", "Комплекс")
     || sourceText.match(/(?:^|[\s:])ЖК\s+([^,;\n.]+?)(?=\s+(?:узбум|ор-р|ориентир|м[\s-]*р|район|улица|улича|ул\.?|кирпич|\d{1,2}\s*\/)|[,;\.\n]|$)/i)?.[1].trim()
     || "";
+  const complex = complexCandidate.length <= 60 && !marketingNoise.test(complexCandidate) ? complexCandidate : "";
   const phoneText = sourceText.replace(/(?:цена|стоимость)\s*[:\-]?\s*\d+(?:[\s\u00a0.,]\d{3})+/gi, " ");
   const phonePattern = /(?<!\d)\+?\d[\d \t\u00a0()-]{6,}\d(?!\d)/g;
   const phoneLabelText = field("Телефон", "Мобильный", "Номер телефона");
@@ -102,7 +112,8 @@ export async function readListing(file: File) {
   const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict;
   const address = street || landmarkText.match(/(?:улица|улича|ул\.?)\s*[^,\.\n]+/i)?.[0].trim() || "";
   const titleSeed = field("Название", "Заголовок");
-  const titleBase = complex ? "ЖК " + complex : rawDistrict || titleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
+  const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
+  const titleBase = complex ? "ЖК " + complex : rawDistrict || usableTitleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
   const urgentTitle = /срочн/i.test(description) ? "Срочно" : "";
   const area = field("Общая площадь", "Площадь").match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", ".")
     ?? description.match(/площад[ьи][^\d]*(\d+(?:[.,]\d+)?)/i)?.[1].replace(",", ".")
@@ -113,33 +124,24 @@ export async function readListing(file: File) {
     || description.match(/(?:состояние|ремонт)\s*[:\-]?\s*(.+?)(?=\s*(?:укомплект|мебел|срочно|телефон|$))/i)?.[1].trim()
     || "";
   const cleanDescription = description
-    .replace(/срочно\s+\d+\s+квартир[\s\S]*$/i, " ")
-    .replace(/\b(?:ЖК\s+)?[A-ZА-ЯЁ][\w -]{1,35}\b(?=\s+(?:3?\s*\/\s*\d{1,2}\/\d{1,2}))/g, "")
-    .replace(/\bЖК\s+.+?(?=\s+(?:узбум|м[\s-]*р|район|улица|ул\.?|\d{1,2}\s*\/))/i, "")
-    .replace(/(?:ориентир|ор-р\.?)\s*[:\-]?\s*[^.\n]+/gi, "")
-    .replace(/\([^)]*район[^)]*\)/gi, "")
-    .replace(/(?:улица|улича|ул\.?)\s*[^,.\n]+/gi, "")
-    .replace(/площад[ьи]\s*[:\-]?\s*\d+(?:[.,]\d+)?\s*(?:м2|м²)?/gi, "")
-    .replace(/(?:состояние|ремонт)\s*[:\-]?\s*[^.\n]+?(?=\s*(?:укомплект|мебел|срочно|телефон|$))/gi, "")
-    .replace(/дом\s+кирпичный/gi, "")
-    .replace(/(?:укомплект|мебел|техник)[^.\n]*/gi, "")
-    .replace(/срочно\s*\d+\s*квартир\S*:?/gi, "Срочная продажа.")
-    .replace(/\b\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{1,2}\b/g, "")
-    .replace(/(?:\+?\d{1,3}[\s()-]*)?(?:\d{2,3}[-\s()]){2,4}\d{2,4}/g, "")
-    .replace(/(?:цена|стоимость)\s*[:\-]?\s*[\d\s.,]+/gi, "")
-    .replace(/[\d\s.,]+\s*(?:у\.?\s?е\.?|USD|\$|сум)/gi, "")
-    .replace(/срочно\s*/gi, "")
-    .replace(/\d+\s*х?\s*комнатн\w*\s*(?:квартир\w*)?/gi, "")
-    .replace(/\d+(?:[.,]\d+)?\s*(?:кв\.?\s*м|м2|м²)/gi, "")
-    .replace(/(?:продам|продать|продаю|прода[её]тся)\s*/gi, "")
-    .replace(/свою\s*/gi, "")
-    .replace(/новые окна\s+акфа/gi, "Новые окна Акфа. ")
-    .replace(/новые батареи/gi, "Новые батареи. ")
-    .replace(/входная дверь\s+новая/gi, "Новая входная дверь. ")
-    .replace(/красивый двор/gi, "Красивый двор. ")
-    .replace(/\s+/g, " ")
-    .replace(/\s*([,.;])\s*/g, "$1 ")
-    .trim();
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(sentence => sentence.trim())
+    .filter(sentence => sentence.length >= 18 && !marketingNoise.test(sentence))
+    .filter(sentence => !/^(?:срочно\s+)?(?:продаю|продается|продаётся|продам|срочная продажа)(?=\s|$|[.,!])/i.test(sentence))
+    .filter(sentence => !/^(?:НОВОСТРОЙКИ|ПРОДАЖА|ОТДЕЛ ПРОДАЖ|СООБЩЕНИЕ|ПОЛЬЗОВАТЕЛЬ)(?=\s|$|[.,!])/i.test(sentence))
+    .filter(sentence => !/[•·].*[•·]/.test(sentence))
+    .filter(sentence => !/^(?:ID|Телефон|Цена|Стоимость|Этаж|Этажность|Площадь|Комнат|Район)\s*:/i.test(sentence))
+    .map(sentence => sentence
+      .replace(/(?:\+?\d{1,3}[\s()-]*)?(?:\d{2,3}[-\s()]){2,4}\d{2,4}/g, "")
+      .replace(/(?:цена|стоимость)\s*[:\-]?\s*[\d\s.,]+/gi, "")
+      .replace(/[\d\s.,]+\s*(?:у\.?\s?е\.?|USD|\$|сум)/gi, "")
+      .replace(/\s+/g, " ")
+      .trim())
+    .filter(sentence => sentence.length >= 18)
+    .join(" ");
+  const detectedAmenities = propertyAmenities
+    .filter((amenity) => amenity.terms.test(cleanDescription + "\n" + description))
+    .map((amenity) => amenity.id);
   const generatedDescription = [
     complex && `ЖК ${complex}.`,
     rawDistrict && rawDistrict + ".",
@@ -156,10 +158,11 @@ export async function readListing(file: File) {
     /срочно/i.test(description) && "Срочная продажа.",
     cleanDescription,
   ].filter(Boolean).join(" ").replace(/\s+/g, " ").replace(/(?:\.\s*){2,}/g, ". ").trim();
-  const amountText = priceLine.replace(/[^\d.,]/g, "").trim();
+  const amountText = priceLine.replace(/\s*(?:тыс(?:яч)?|к)\s*$/i, "").replace(/[^\d.,]/g, "").trim();
+  const priceMultiplier = /(?:тыс(?:яч)?|к)\s*$/i.test(priceLine) ? 1000 : 1;
   const priceNumber = Number(/[.,]\d{3}$/.test(amountText)
     ? amountText.replace(/[.,]/g, "")
-    : amountText.replace(/,/g, "."));
+    : amountText.replace(/,/g, ".")) * priceMultiplier;
   const amount = Number.isFinite(priceNumber) && priceNumber > 0
     ? String(Math.round(priceNumber / 1000) * 1000)
     : "";
@@ -168,7 +171,10 @@ export async function readListing(file: File) {
     urgency: /срочн/i.test(description) ? "urgent" as const : "standard" as const,
     districtText: rawDistrict,
     description: generatedDescription, price: amount,
-    currencyConfirmed: /USD|\$/.test(priceContext),
+    currencyConfirmed: !/(?:^|\s)сум(?:\s|$|[.,])/i.test(priceContext),
+    mortgageAvailable,
+    mortgageAmount,
+    amenities: detectedAmenities,
     rooms, area, floor, floors, phone,
     sellerName: field("Имя продавца", "Продавец", "Контактное лицо"),
     condition,

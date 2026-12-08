@@ -11,14 +11,36 @@ import {
 } from "react";
 import { supabase } from "../lib/supabase";
 import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
+import { isListingExpired } from "../lib/listing-expiry";
+import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
 
 type Listing = {
   id: string;
   title: string;
+  category: string;
+  deal_type: string;
+  district: string | null;
+  address: string | null;
+  landmark: string | null;
+  residential_complex: string | null;
+  rooms: number | null;
+  area: number | null;
+  floor: number | null;
+  total_floors: number | null;
+  price: number | null;
+  currency: string | null;
+  condition: string | null;
+  description: string | null;
+  seller_name: string | null;
+  seller_phone: string | null;
   is_published: boolean;
   status: string;
   created_at: string;
+  published_at: string | null;
   features: Record<string, unknown> | null;
+  coverUrl: string;
+  galleryUrls: string[];
+  property_images?: { storage_path: string; sort_order: number | null }[] | null;
 };
 
 type ExistingPhoto = {
@@ -66,6 +88,7 @@ const layouts = [
 
 const fieldClass =
   "mt-2 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#8b304c] focus:ring-2 focus:ring-[#8b304c]/10";
+const AGENCY_PHONE = "+998887519999";
 
 async function compressPhoto(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) {
@@ -139,7 +162,13 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showResetForm, setShowResetForm] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [items, setItems] = useState<Listing[]>([]);
+  const [previewItem, setPreviewItem] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -162,24 +191,30 @@ export default function AdminPage() {
   const [layout, setLayout] = useState("");
   const [description, setDescription] = useState("");
   const [sellerName, setSellerName] = useState("");
-  const [sellerPhone, setSellerPhone] = useState("");
+  const [sellerPhone, setSellerPhone] = useState(AGENCY_PHONE);
+  const [contactMode, setContactMode] = useState<"agency" | "owner">("agency");
+  const [sourceSellerPhone, setSourceSellerPhone] = useState("");
+  const [mortgageAvailable, setMortgageAvailable] = useState(false);
+  const [mortgageAmount, setMortgageAmount] = useState("");
+  const [amenities, setAmenities] = useState<PropertyAmenityId[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [imported, setImported] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [currencyChecked, setCurrencyChecked] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
+  const [currencyChecked, setCurrencyChecked] = useState(true);
   const [roomReview, setRoomReview] = useState("");
   const [originals, setOriginals] = useState<File[]>([]);
 
   async function importWord(file: File) {
     if (!window.confirm("Заполнить форму данными из Word и заменить выбранные фотографии?")) return;
     setImporting(true);
-    setNotice("Читаем Word…");
+    setImportNotice("Читаем Word…");
     try {
       const {readListing, preparePhoto} = await import("./word-import");
       const draft = await readListing(file);
       const photos: File[] = [];
       for (const [i, image] of draft.images.entries()) {
-        setNotice("Обработка фото " + (i + 1) + " из " + draft.images.length);
+        setImportNotice("Обработка фото " + (i + 1) + " из " + draft.images.length);
         photos.push(await preparePhoto(image, i));
       }
       resetEditor();
@@ -191,14 +226,19 @@ export default function AdminPage() {
       setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
       const normalizedCondition = draft.condition.replace(/\s+/g, "").toLocaleLowerCase("ru");
       setCondition(conditions.find(value => value.replace(/\s+/g, "").toLocaleLowerCase("ru") === normalizedCondition) ?? "");
-      setSellerName(draft.sellerName); setSellerPhone(draft.phone);
+      setSellerName(draft.sellerName);
+      setContactMode("agency"); setSourceSellerPhone(draft.phone);
+      setSellerPhone(AGENCY_PHONE);
+      setMortgageAvailable(draft.mortgageAvailable);
+      setMortgageAmount(draft.mortgageAmount);
+      setAmenities(draft.amenities);
       setRoomReview(draft.changedRooms && draft.rooms !== draft.changedRooms
         ? "Комнат по характеристикам " + draft.rooms + ", после перепланировки по описанию " + draft.changedRooms + ". Проверьте поле «Комнаты»." : "");
       setCurrencyChecked(draft.currencyConfirmed);
       setOriginals(draft.images); setFiles(photos); setImported(true);
-      setNotice("Предпросмотр готов. Обработано фотографий: " + photos.length + ".");
+      setImportNotice("Импорт завершён. Обработано фотографий: " + photos.length + ".");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Не удалось прочитать Word.");
+      setImportNotice(error instanceof Error ? error.message : "Не удалось прочитать Word.");
     } finally { setImporting(false); }
   }
 
@@ -213,15 +253,16 @@ export default function AdminPage() {
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
-  const [publish, setPublish] = useState(false);
+  const [publish, setPublish] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingPublishedAt, setEditingPublishedAt] = useState<string | null>(null);
   const [existingPhotos, setExistingPhotos] = useState<ExistingPhoto[]>([]);
   const [removedPhotoPaths, setRemovedPhotoPaths] = useState<string[]>([]);
 
   const loadItems = useCallback(async () => {
     const { data, error } = await supabase
       .from("properties")
-      .select("id,title,is_published,status,created_at,features")
+      .select("id,title,category,deal_type,district,address,landmark,residential_complex,rooms,area,floor,total_floors,price,currency,condition,description,seller_name,seller_phone,is_published,status,created_at,published_at,features,property_images(storage_path,sort_order)")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -229,7 +270,17 @@ export default function AdminPage() {
       return;
     }
 
-    setItems((data ?? []) as Listing[]);
+    setItems(((data ?? []) as unknown as Omit<Listing, "coverUrl" | "galleryUrls">[]).map((item) => {
+      const photos = [...(item.property_images ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      const cover = photos[0];
+      return {
+        ...item,
+        galleryUrls: photos.map((photo) => supabase.storage.from("property-photos").getPublicUrl(photo.storage_path).data.publicUrl),
+        coverUrl: cover
+          ? supabase.storage.from("property-photos").getPublicUrl(cover.storage_path).data.publicUrl
+          : "",
+      };
+    }));
   }, []);
 
   useEffect(() => {
@@ -246,7 +297,12 @@ export default function AdminPage() {
     });
 
     const { data: authListener } =
-      supabase.auth.onAuthStateChange((_event, session) => {
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY") {
+          setRecoveryMode(true);
+          setNotice("");
+        }
+
         setLoggedIn(Boolean(session));
 
         if (session) void loadItems();
@@ -275,6 +331,53 @@ export default function AdminPage() {
       setLoggedIn(true);
       await loadItems();
       setNotice("Вход выполнен.");
+    }
+
+    setBusy(false);
+  }
+
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    setResetEmailSent(false);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin + "/admin",
+    });
+
+    if (error) {
+      setNotice("Не удалось отправить ссылку: " + error.message);
+    } else {
+      setResetEmailSent(true);
+    }
+
+    setBusy(false);
+  }
+
+  async function saveRecoveredPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (newPassword !== confirmNewPassword) {
+      setNotice("Пароли не совпадают.");
+      return;
+    }
+
+    setBusy(true);
+    setNotice("");
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+    if (error) {
+      setNotice("Не удалось изменить пароль: " + error.message);
+    } else {
+      setPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setRecoveryMode(false);
+      setLoggedIn(true);
+      setNotice("Пароль обновлён.");
+      await loadItems();
     }
 
     setBusy(false);
@@ -330,7 +433,7 @@ export default function AdminPage() {
     try {
       const { data, error } = await supabase
         .from("properties")
-        .select("id,title,category,deal_type,district,address,landmark,residential_complex,rooms,area,floor,total_floors,price,currency,condition,description,features,seller_name,seller_phone,is_published,property_images(storage_path,sort_order)")
+        .select("id,title,category,deal_type,district,address,landmark,residential_complex,rooms,area,floor,total_floors,price,currency,condition,description,features,seller_name,seller_phone,is_published,created_at,published_at,property_images(storage_path,sort_order)")
         .eq("id", item.id)
         .single();
       if (error) throw error;
@@ -359,7 +462,22 @@ export default function AdminPage() {
       setLayout(typeof featureData.layout === "string" ? featureData.layout : "");
       setDescription(data.description ?? "");
       setSellerName(data.seller_name ?? "");
-      setSellerPhone(data.seller_phone ?? "");
+      const savedContactMode = featureData.contact_mode === "owner"
+        ? "owner"
+        : featureData.contact_mode === "agency"
+          ? "agency"
+          : data.seller_phone && data.seller_phone.replace(/\D/g, "") !== AGENCY_PHONE.replace(/\D/g, "")
+            ? "owner"
+            : "agency";
+      setContactMode(savedContactMode);
+      setSourceSellerPhone(typeof featureData.source_seller_phone === "string"
+        ? featureData.source_seller_phone
+        : savedContactMode === "owner" ? data.seller_phone ?? "" : "");
+      setSellerPhone(data.seller_phone || AGENCY_PHONE);
+      setMortgageAvailable(featureData.mortgage_available === true);
+      setMortgageAmount(featureData.mortgage_amount == null ? "" : String(featureData.mortgage_amount));
+      setAmenities(normalizeAmenities(featureData.amenities));
+      setEditingPublishedAt(data.is_published ? data.published_at ?? data.created_at ?? null : null);
     setImported(false); setOriginals([]); setRoomReview("");
       setPublish(Boolean(data.is_published));
       const photos = [...(data.property_images ?? [])]
@@ -385,15 +503,19 @@ export default function AdminPage() {
 
   function resetEditor() {
     setImported(false); setOriginals([]); setRoomReview("");
+    setImportNotice("");
     setEditingId(null);
+    setEditingPublishedAt(null);
     setExistingPhotos([]);
     setRemovedPhotoPaths([]);
     setFiles([]);
     setTitle(""); setUrgency("standard"); setCategory("sale"); setDistrict(""); setAddress("");
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
-    setLayout(""); setDescription(""); setSellerName(""); setSellerPhone("");
-    setPublish(false);
+    setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
+    setContactMode("agency"); setSourceSellerPhone("");
+    setMortgageAvailable(false); setMortgageAmount(""); setAmenities([]); setCurrencyChecked(true);
+    setPublish(true);
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
@@ -510,11 +632,21 @@ export default function AdminPage() {
           currency: "USD",
           condition: condition || null,
           description: description || null,
-          features: { layout: layout || null, urgency },
+          features: {
+            layout: layout || null,
+            urgency,
+            contact_mode: contactMode,
+            source_seller_phone: sourceSellerPhone || null,
+            mortgage_available: mortgageAvailable,
+            mortgage_amount: mortgageAvailable && mortgageAmount ? Math.round(Number(mortgageAmount)) : null,
+            amenities,
+          },
           seller_name: sellerName || null,
           seller_phone: sellerPhone || null,
           is_published: publish,
-          published_at: publish ? new Date().toISOString() : null,
+          published_at: publish
+            ? (editingId ? editingPublishedAt : null) ?? new Date().toISOString()
+            : null,
         };
 
       const { error: insertError } = editingId
@@ -628,6 +760,7 @@ export default function AdminPage() {
       );
 
       setTitle("");
+      setUrgency("standard");
       setCategory("sale");
       setDistrict("");
       setAddress("");
@@ -642,11 +775,18 @@ export default function AdminPage() {
       setLayout("");
       setDescription("");
       setSellerName("");
-      setSellerPhone("");
+      setSellerPhone(AGENCY_PHONE);
+      setContactMode("agency");
+      setSourceSellerPhone("");
+      setMortgageAvailable(false);
+      setMortgageAmount("");
+      setAmenities([]);
+      setCurrencyChecked(true);
       setFiles([]);
     setImported(false); setOriginals([]); setRoomReview("");
-      setPublish(false);
+      setPublish(true);
       setEditingId(null);
+      setEditingPublishedAt(null);
       setExistingPhotos([]);
       setRemovedPhotoPaths([]);
 
@@ -708,6 +848,18 @@ export default function AdminPage() {
     setBusy(false);
   }
 
+  async function renewListing(item: Listing) {
+    setBusy(true);
+    const { error } = await supabase.from("properties").update({
+      is_published: true,
+      status: "published",
+      published_at: new Date().toISOString(),
+    }).eq("id", item.id);
+    if (error) setNotice("Не удалось возобновить объявление: " + error.message);
+    else { setNotice("Объявление снова опубликовано на следующие 2 месяца."); await loadItems(); }
+    setBusy(false);
+  }
+
   async function logout() {
     await supabase.auth.signOut();
     setLoggedIn(false);
@@ -718,11 +870,54 @@ export default function AdminPage() {
     return <div className="p-10">Проверка авторизации...</div>;
   }
 
+  if (recoveryMode) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#28171e] p-6">
+        <form
+          onSubmit={saveRecoveredPassword}
+          className="w-full max-w-md space-y-4 rounded-3xl bg-white p-8"
+        >
+          <h1 className="text-2xl font-bold text-[#781e38]">A.G.A. ESTATE</h1>
+          <p className="text-sm text-gray-500">Создайте новый пароль для входа.</p>
+          <label className="block text-sm">Новый пароль
+            <input
+              className={fieldClass}
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+          </label>
+          <label className="block text-sm">Повторите новый пароль
+            <input
+              className={fieldClass}
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={confirmNewPassword}
+              onChange={(event) => setConfirmNewPassword(event.target.value)}
+            />
+          </label>
+          {notice && <p className="rounded-xl bg-[#f8edf0] p-3 text-sm" role="status">{notice}</p>}
+          <button
+            disabled={busy}
+            className="w-full rounded-xl bg-[#781e38] py-4 font-semibold text-white disabled:opacity-50"
+          >
+            {busy ? "Сохраняем..." : "Сохранить новый пароль"}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   if (!loggedIn) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#28171e] p-6">
         <form
-          onSubmit={login}
+          onSubmit={showResetForm ? requestPasswordReset : login}
           className="w-full max-w-md rounded-3xl bg-white p-8"
         >
           <h1 className="text-2xl font-bold text-[#781e38]">
@@ -730,39 +925,76 @@ export default function AdminPage() {
           </h1>
 
           <p className="mb-7 mt-2 text-sm text-gray-500">
-            Вход в кабинет администратора
+            {showResetForm ? "Восстановление доступа" : "Вход в кабинет администратора"}
           </p>
 
           <label className="mb-2 block text-sm">Email</label>
           <input
             className={fieldClass + " mb-5"}
             type="email"
+            name="email"
             autoComplete="username"
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
 
-          <label className="mb-2 block text-sm">Пароль</label>
-          <input
-            className={fieldClass + " mb-5"}
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
+          {!showResetForm && (
+            <>
+              <label className="mb-2 block text-sm">Пароль</label>
+              <input
+                className={fieldClass + " mb-2"}
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button
+                type="button"
+                className="mb-5 text-sm text-[#781e38] underline"
+                onClick={() => { setShowResetForm(true); setNotice(""); setResetEmailSent(false); }}
+              >
+                Забыли пароль?
+              </button>
+            </>
+          )}
+
+          {showResetForm && (
+            <p className="mb-5 text-sm text-gray-500">
+              Введите email. Если он зарегистрирован, мы отправим ссылку для сброса пароля.
+            </p>
+          )}
 
           {notice && (
-            <p className="mb-4 text-sm text-red-700">{notice}</p>
+            <p className={(resetEmailSent ? "text-green-700 " : "text-red-700 ") + "mb-4 text-sm"} role="status">
+              {resetEmailSent
+                ? "Если аккаунт с таким email существует, письмо для сброса отправлено. Проверьте входящие и папку «Спам»."
+                : notice}
+            </p>
           )}
 
           <button
             disabled={busy}
             className="w-full rounded-xl bg-[#781e38] py-4 font-semibold text-white disabled:opacity-50"
           >
-            {busy ? "Выполняется..." : "Войти"}
+            {busy
+              ? "Выполняется..."
+              : showResetForm
+                ? resetEmailSent ? "Отправить ещё раз" : "Отправить ссылку"
+                : "Войти"}
           </button>
+
+          {showResetForm && (
+            <button
+              type="button"
+              className="mt-4 w-full text-sm text-[#781e38] underline"
+              onClick={() => { setShowResetForm(false); setResetEmailSent(false); setNotice(""); }}
+            >
+              Назад ко входу
+            </button>
+          )}
         </form>
       </main>
     );
@@ -777,8 +1009,9 @@ export default function AdminPage() {
     <main className="min-h-screen bg-[#faf7f7] text-[#28171e]">
       <header className="flex items-center justify-between bg-[#28171e] px-6 py-5 text-white">
         <div>
-          <h1 className="text-xl font-bold tracking-wider">
-            A.G.A. ESTATE
+          <h1 className="flex items-baseline gap-2 text-xl font-bold tracking-wider">
+            <span>A.G.A. ESTATE</span>
+            <span className="text-sm font-medium tracking-normal text-white/70">/ Этажи</span>
           </h1>
           <p className="text-xs text-white/60">
             Кабинет администратора
@@ -801,17 +1034,30 @@ export default function AdminPage() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">{editingId ? "Редактировать объект" : "Добавить объект"}</h2>
             {editingId && <button type="button" onClick={resetEditor} disabled={busy} className="rounded-lg border px-3 py-2 text-sm">Отменить</button>}
+            <button
+              type="button"
+              disabled={busy || importing}
+              onClick={() => {
+                if (!window.confirm("Сбросить поля и выбранные фотографии? Сохранённые объявления останутся без изменений.")) return;
+                resetEditor();
+                setNotice("");
+              }}
+              className="rounded-lg border border-[#8b304c] px-3 py-2 text-sm text-[#781e38] disabled:opacity-50"
+            >
+              {editingId ? "Сбросить форму" : "Очистить форму"}
+            </button>
           </div>
 
           {!editingId && <section className="space-y-2 rounded-xl border p-3">
             <label className="block text-sm font-semibold">Импорт из Word
               <input className="mt-2 block" type="file" accept=".docx" disabled={busy || importing}
-                onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importWord(file); }} />
+                onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { setImportNotice(""); void importWord(file); } }} />
             </label>
+            {importNotice && <p className="rounded-lg bg-[#f8edf0] p-2 text-sm" role="status" aria-live="polite">{importNotice}</p>}
             {imported && <>
               {roomReview && <p>{roomReview}</p>}
-              <label className="block"><input type="checkbox" required checked={currencyChecked}
-                onChange={event=>setCurrencyChecked(event.target.checked)} /> Подтверждаю цену в USD</label>
+              <label className="block"><input type="checkbox" className="h-5 w-5 accent-[#781e38]" required checked={currencyChecked}
+                onChange={event=>setCurrencyChecked(event.target.checked)} /> Подтверждаю цену в у.е.</label>
               <p className="text-sm text-green-800">Обработано фотографий: {files.length}. Оригиналы сохранены отдельно.</p>
               {originals.length > 0 && <button type="button" onClick={downloadOriginals}>Скачать оригиналы фото (ZIP)</button>}
             </>}
@@ -955,7 +1201,7 @@ export default function AdminPage() {
             </label>
 
             <label className="text-sm">
-              Цена, USD *
+              Цена, у.е. *
               <input
                 className={fieldClass}
                 type="number"
@@ -966,6 +1212,32 @@ export default function AdminPage() {
                 required
               />
             </label>
+
+            <div className="rounded-xl border-2 border-[#781e38] bg-[#fff9fb] p-4 sm:col-span-2">
+              <label className="flex items-center gap-3 text-base font-bold text-[#421222]">
+                <input type="checkbox" className="h-5 w-5 accent-[#781e38]" checked={mortgageAvailable}
+                  onChange={(event) => { setMortgageAvailable(event.target.checked); if (!event.target.checked) setMortgageAmount(""); }} />
+                ИПОТЕКА ДОСТУПНА
+              </label>
+              <p className="mt-1 text-xs text-[#806b74]">Полная цена квартиры и сумма, проходящая под ипотеку, — разные значения.</p>
+              {mortgageAvailable && <label className="mt-3 block text-sm font-semibold">
+                Сумма под ипотеку, у.е.
+                <input className={fieldClass} type="number" min="1" max={price || undefined} required value={mortgageAmount}
+                  onChange={(event) => setMortgageAmount(event.target.value)} placeholder="Например, 50000" />
+              </label>}
+            </div>
+
+            <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
+              <legend className="px-1 text-sm font-semibold">Удобства объекта</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {propertyAmenities.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={amenities.includes(item.id)} onChange={() => setAmenities((current) => current.includes(item.id)
+                    ? current.filter((value) => value !== item.id)
+                    : [...current, item.id])} />
+                  {item.label}
+                </label>)}
+              </div>
+            </fieldset>
 
             <label className="text-sm">
               Состояние / ремонт
@@ -1019,14 +1291,21 @@ export default function AdminPage() {
               />
             </label>
 
-            <label className="text-sm">
-              Телефон продавца
-              <input
-                className={fieldClass}
-                value={sellerPhone}
-                onChange={(event) => setSellerPhone(event.target.value)}
-              />
-            </label>
+            <div className="rounded-xl border border-[#eadde1] bg-[#fffafb] p-4 sm:col-span-2">
+              <p className="mb-3 text-sm font-semibold">Кто принимает звонки?</p>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2"><input type="radio" name="contactMode" checked={contactMode === "agency"} onChange={() => { setContactMode("agency"); setSellerPhone(AGENCY_PHONE); }} />Агентство A.G.A. Estate</label>
+                <label className="flex items-center gap-2"><input type="radio" name="contactMode" checked={contactMode === "owner"} onChange={() => { setContactMode("owner"); setSellerPhone(sourceSellerPhone); }} />Собственник</label>
+              </div>
+              {sourceSellerPhone && <p className="mt-3 text-xs text-[#806b74]">Из Word извлечён контакт собственника: <strong>{sourceSellerPhone}</strong>. Он не будет опубликован, пока не выбран контакт собственника.
+                {contactMode === "agency" && <button type="button" className="ml-2 text-[#781e38] underline" onClick={() => { setContactMode("owner"); setSellerPhone(sourceSellerPhone); }}>Использовать этот номер</button>}
+              </p>}
+              <label className="mt-3 block text-sm">
+                {contactMode === "agency" ? "Телефон агентства" : "Телефон собственника"}
+                <input className={fieldClass} value={sellerPhone}
+                  onChange={(event) => { setSellerPhone(event.target.value); if (contactMode === "owner") setSourceSellerPhone(event.target.value); }} required />
+              </label>
+            </div>
           </div>
 
           <div>
@@ -1122,7 +1401,7 @@ export default function AdminPage() {
           <label className="flex items-center gap-3 text-sm">
             <input
               type="checkbox"
-              disabled={imported}
+              className="h-5 w-5 accent-[#781e38]"
               checked={publish}
               onChange={(event) => setPublish(event.target.checked)}
             />
@@ -1165,7 +1444,7 @@ export default function AdminPage() {
           >
             {busy
               ? "Сохраняем объект и фотографии..."
-              : editingId ? "Сохранить изменения" : imported ? "Сохранить черновик" : "Сохранить объект"}
+              : editingId ? "Сохранить изменения" : publish ? "Сохранить и опубликовать" : imported ? "Сохранить черновик" : "Сохранить объект"}
           </button>
         </form>
 
@@ -1193,12 +1472,18 @@ export default function AdminPage() {
               const urgencyOption = isUrgencyLevel(item.features?.urgency)
                 ? getUrgencyOption(item.features.urgency)
                 : null;
+              const expired = item.is_published && isListingExpired(item.published_at, item.created_at);
               return (
               <article
                 key={item.id}
                 className="rounded-xl border border-[#eadde1] p-4"
               >
-                <p className="font-semibold">{item.title}</p>
+                <button type="button" onClick={() => setPreviewItem(item)} className="grid w-full grid-cols-[96px_1fr] items-center gap-3 rounded-lg text-left hover:bg-[#fff9fb]">
+                  {item.coverUrl
+                    ? <img src={item.coverUrl} alt={"Главное фото: " + item.title} className="h-20 w-24 rounded-lg object-cover" />
+                    : <span className="flex h-20 w-24 items-center justify-center rounded-lg bg-[#f7eef1] text-center text-[11px] text-[#806b74]">Фото не загружено</span>}
+                  <span className="font-semibold">{item.title}<span className="mt-1 block text-xs font-normal text-[#781e38]">Нажми, чтобы посмотреть</span></span>
+                </button>
                 {urgencyOption && (
                   <span className={"mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + urgencyOption.badgeClasses}>
                     {urgencyOption.label}
@@ -1206,24 +1491,27 @@ export default function AdminPage() {
                 )}
 
                 <p className="my-2 text-xs text-gray-500">
-                  {item.is_published ? "Опубликовано" : "Черновик"}
-                  {" · "}
-                  {item.status}
+                  {expired ? "В архиве · срок 2 месяца истёк" : item.is_published ? "Опубликовано" : `Черновик · ${item.status}`}
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => startEditing(item)} className="rounded-lg border px-3 py-2 text-xs">Редактировать</button>
                 <button type="button" disabled={busy} onClick={() => deleteProperty(item)} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Удалить</button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => togglePublish(item)}
-                  className="rounded-lg border border-[#8b304c] px-3 py-2 text-xs text-[#781e38] disabled:opacity-50"
-                >
-                  {item.is_published
-                    ? "Снять с публикации"
-                    : "Опубликовать"}
-                </button>
+                {expired ? (
+                  <label className="flex items-center gap-2 rounded-lg border border-green-300 px-3 py-2 text-xs font-semibold text-green-800">
+                    <input type="checkbox" disabled={busy} onChange={(event) => { if (event.target.checked) void renewListing(item); }} />
+                    Возобновить на 2 месяца
+                  </label>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => togglePublish(item)}
+                    className="rounded-lg border border-[#8b304c] px-3 py-2 text-xs text-[#781e38] disabled:opacity-50"
+                  >
+                    {item.is_published ? "Снять с публикации" : "Опубликовать"}
+                  </button>
+                )}
                 </div>
               </article>
               );
@@ -1231,6 +1519,39 @@ export default function AdminPage() {
           </div>
         </section>
       </div>
+
+      {previewItem && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewItem(null)} role="presentation">
+        <section role="dialog" aria-modal="true" aria-label={"Предпросмотр: " + previewItem.title} onClick={(event) => event.stopPropagation()} className="relative max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <button type="button" onClick={() => setPreviewItem(null)} aria-label="Закрыть предпросмотр" className="absolute right-4 top-3 rounded-full bg-white/90 px-3 py-1 text-2xl">×</button>
+          {previewItem.coverUrl
+            ? <img src={previewItem.coverUrl} alt={"Главное фото: " + previewItem.title} className="h-64 w-full rounded-xl object-cover" />
+            : <div className="flex h-48 items-center justify-center rounded-xl bg-[#f7eef1] text-sm text-[#806b74]">Фото не загружено</div>}
+          {previewItem.galleryUrls.length > 1 && <div className="mt-2 grid grid-cols-4 gap-2">{previewItem.galleryUrls.slice(1).map((url, index) => <img key={url + index} src={url} alt={`Фото объявления ${index + 2}`} className="h-20 w-full rounded-lg object-cover" />)}</div>}
+          <h2 className="mt-4 text-xl font-bold">{previewItem.title}</h2>
+          <p className="mt-2 text-sm text-[#806b74]">{isListingExpired(previewItem.published_at, previewItem.created_at) ? "В архиве · срок размещения 2 месяца истёк" : previewItem.is_published ? "Опубликовано" : "Черновик"}</p>
+          {isUrgencyLevel(previewItem.features?.urgency) && <p className="mt-2 text-sm font-semibold">Срочность: {getUrgencyOption(previewItem.features.urgency).label}</p>}
+          <p className="mt-3 text-lg font-bold text-[#781e38]">{previewItem.price == null ? "Цена не указана" : `${Number(previewItem.price).toLocaleString("ru-RU")} ${previewItem.currency === "UZS" ? "сум" : "у.е."}`}</p>
+          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm">
+            <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{previewItem.deal_type || previewItem.category || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">ЖК</dt><dd className="mt-1 font-medium">{previewItem.residential_complex || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Район</dt><dd className="mt-1 font-medium">{previewItem.district || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 font-medium">{previewItem.address || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Ориентир</dt><dd className="mt-1 font-medium">{previewItem.landmark || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Комнаты · площадь</dt><dd className="mt-1 font-medium">{previewItem.rooms ?? "—"} · {previewItem.area == null ? "—" : `${previewItem.area} м²`}</dd></div>
+            <div><dt className="text-[#806b74]">Этаж</dt><dd className="mt-1 font-medium">{previewItem.floor == null ? "—" : `${previewItem.floor}/${previewItem.total_floors ?? "—"}`}</dd></div>
+            <div><dt className="text-[#806b74]">Состояние</dt><dd className="mt-1 font-medium">{previewItem.condition || "—"}</dd></div>
+            {previewItem.seller_name && <div><dt className="text-[#806b74]">Продавец</dt><dd className="mt-1 font-medium">{previewItem.seller_name}</dd></div>}
+            {previewItem.seller_phone && <div><dt className="text-[#806b74]">Телефон</dt><dd className="mt-1 font-medium">{previewItem.seller_phone}</dd></div>}
+          </dl>
+          {previewItem.description && <div className="mt-4"><h3 className="font-semibold">Описание</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#44353b]">{previewItem.description}</p></div>}
+          {Array.isArray(previewItem.features?.amenities) && previewItem.features.amenities.length > 0 && <div className="mt-4"><h3 className="font-semibold">Дополнительно</h3><p className="mt-2 text-sm">{(previewItem.features.amenities as string[]).join(" · ")}</p></div>}
+          {previewItem.features?.mortgage_available === true && <p className="mt-3 text-sm font-semibold">Ипотека доступна{previewItem.features.mortgage_amount ? ` до ${Number(previewItem.features.mortgage_amount).toLocaleString("ru-RU")} у.е.` : ""}</p>}
+          <div className="mt-5 flex justify-end gap-3">
+            <button type="button" onClick={() => setPreviewItem(null)} className="rounded-lg border px-4 py-2 text-sm">Закрыть</button>
+            <button type="button" disabled={busy} onClick={() => { const selected = previewItem; setPreviewItem(null); void startEditing(selected); }} className="rounded-lg bg-[#781e38] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Редактировать</button>
+          </div>
+        </section>
+      </div>}
     </main>
   );
 }
