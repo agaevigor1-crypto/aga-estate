@@ -78,9 +78,12 @@ export default function Home() {
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
       <header className="border-b border-[#eadfdf] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link href="/" className="leading-none">
-            <div className="text-3xl font-black tracking-[0.12em] text-[#651b2d]">A.G.A.</div>
-            <div className="mt-1 text-[10px] tracking-[0.42em] text-[#76646a]">ESTATE</div>
+          <Link href="/" className="flex items-center gap-3 leading-none">
+            <span>
+              <span className="block text-3xl font-black tracking-[0.12em] text-[#651b2d]">A.G.A.</span>
+              <span className="mt-1 block text-[10px] tracking-[0.42em] text-[#76646a]">ESTATE</span>
+            </span>
+            <span className="border-l border-[#eadfdf] pl-3 text-sm font-medium text-[#76646a]">/ Этажи</span>
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">

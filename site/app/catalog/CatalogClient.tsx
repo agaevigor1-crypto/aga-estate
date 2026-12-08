@@ -78,8 +78,9 @@ export default function CatalogClientPage({
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
       <header className="border-b border-[#eadde1] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Link href="/" className="text-2xl font-bold tracking-[0.18em] text-[#781e38]">
-            A.G.A.<span className="block text-[9px] tracking-[0.55em]">ESTATE</span>
+          <Link href="/" className="flex items-center gap-2 text-2xl font-bold tracking-[0.18em] text-[#781e38]">
+            <span>A.G.A.<span className="block text-[9px] tracking-[0.55em]">ESTATE</span></span>
+            <span className="border-l border-[#eadde1] pl-2 text-xs font-medium tracking-normal text-[#806b74]">/ Этажи</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-5 text-sm">
             <Link href="/" className="hover:text-[#a34d68]">Главная</Link>

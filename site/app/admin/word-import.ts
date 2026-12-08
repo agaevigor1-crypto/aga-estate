@@ -50,7 +50,10 @@ export async function readListing(file: File) {
   const descriptionSource = descriptionStart < 0
     ? sourceText
     : sourceText.slice(descriptionStart).replace(/^\s*Описание\s*/i, "");
-  const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)/i)[0].trim();
+  const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)/i)[0]
+    .replace(/(?<![\p{L}\p{N}_])(?:тел(?:ефон)?|моб(?:ильный)?|tel(?:ephone)?|phone)\.?\s*[:\-]?\s*(?:\+?\d[\d\s()\-]{6,}\d)?/giu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const roomLayout = sourceText.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
   const rooms = field("Количество комнат", "Комнат") || roomLayout?.[1] || "";
   const floor = field("Этаж") || roomLayout?.[2] || "";
@@ -111,9 +114,17 @@ export async function readListing(file: File) {
     || "";
   const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict;
   const address = street || landmarkText.match(/(?:улица|улича|ул\.?)\s*[^,\.\n]+/i)?.[0].trim() || "";
+  const quarterReference = sourceText.match(/(?:мкр\.?|микрорайон|квартал|кв-?л\.?|массив|мавзе)\s*(?:№\s*)?\d{1,3}(?:[- ]?(?:й|ый))?/i)?.[0].trim()
+    || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
+    || "";
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
-  const titleBase = complex ? "ЖК " + complex : rawDistrict || usableTitleSeed || (rooms ? rooms + "-комнатная квартира" : "Квартира");
+  const titleAnchor = complex ? "ЖК " + complex : landmark && landmark !== rawDistrict ? landmark : quarterReference;
+  const titleBase = [rawDistrict, titleAnchor]
+    .filter((part, index, all) => Boolean(part) && all.indexOf(part) === index)
+    .join(" · ")
+    || usableTitleSeed
+    || (rooms ? rooms + "-комнатная квартира" : "Квартира");
   const urgentTitle = /срочн/i.test(description) ? "Срочно" : "";
   const area = field("Общая площадь", "Площадь").match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", ".")
     ?? description.match(/площад[ьи][^\d]*(\d+(?:[.,]\d+)?)/i)?.[1].replace(",", ".")
