@@ -401,10 +401,10 @@ export default function AdminPage() {
         setSourceSellerPhone("");
         setMortgageAvailable(/^(?:да|есть|доступна|доступно|ипотека|рассрочка)/i.test(value("mortgage")));
         setMortgageAmount(value("mortgageAmount"));
-        setCurrencyChecked(true);
+        setCurrencyChecked(value("currencyConfirmed") === "true");
         setPublish(true);
         setFiles(photos);
-        setImported(false);
+        setImported(true);
         setOriginals([]);
         setJoymeeSourceKey(draft.sourceKey);
         setNotice("Joymee: объявление и фото перенесены в кабинет. Проверяю обязательные поля перед публикацией…");
@@ -1224,8 +1224,8 @@ export default function AdminPage() {
             {imported && <>
               {roomReview && <p>{roomReview}</p>}
               <label className="block"><input type="checkbox" className="h-5 w-5 accent-[#781e38]" required checked={currencyChecked}
-                onChange={event=>setCurrencyChecked(event.target.checked)} /> Подтверждаю цену в у.е.</label>
-              <p className="text-sm text-green-800">Обработано фотографий: {files.length}. Оригиналы сохранены отдельно.</p>
+                onChange={event=>{ setCurrencyChecked(event.target.checked); if (event.target.checked && joymeeSourceKey) setAutoSubmitJoymee(true); }} /> Подтверждаю цену в у.е.</label>
+              <p className="text-sm text-green-800">{joymeeSourceKey ? `Из Joymee передано и обработано фото: ${files.length}.` : `Обработано фотографий: ${files.length}. Оригиналы сохранены отдельно.`}</p>
               {originals.length > 0 && <button type="button" onClick={downloadOriginals}>Скачать оригиналы фото (ZIP)</button>}
             </>}
           </section>}
