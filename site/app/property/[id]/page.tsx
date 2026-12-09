@@ -6,6 +6,7 @@ import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
+import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 export const dynamic = 'force-dynamic';
 
 const siteUrl = "https://www.agaestate.uz";
@@ -61,8 +62,8 @@ export default async function PropertyPage({ params }: PageProps) {
     ["Состояние", property.renovation || "Не указано"],
     ["Жилой комплекс", property.complex || "Не указано"],
     ["Район", property.district || "Не указано"],
-    ["Адрес", property.address || "Не указано"],
-    ["Ориентир", property.landmark || "Не указано"],
+    ["Адрес", cleanListingAddress(property.address) || "Не указано"],
+    ["Ориентир", cleanListingLandmark(property.landmark) || "Не указано"],
   ];
 
   const structuredData = {
@@ -115,8 +116,8 @@ export default async function PropertyPage({ params }: PageProps) {
               Срочность: {getUrgencyOption(property.urgency).label}
             </span>
           )}
-          <h1 className="mt-3 text-3xl font-bold md:text-4xl">{property.title}</h1>
-          {property.landmark && <p className="mt-4 text-white/75">{property.landmark}</p>}
+          <h1 className="mt-3 break-words text-3xl font-bold md:text-4xl">{listingDisplayTitle(property)}</h1>
+          {property.landmark && <p className="mt-4 break-words text-white/75">{cleanListingLandmark(property.landmark)}</p>}
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}
           </p>

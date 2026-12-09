@@ -13,6 +13,7 @@ import { supabase } from "../lib/supabase";
 import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
+import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
 
 type Listing = {
   id: string;
@@ -50,6 +51,12 @@ type ExistingPhoto = {
 };
 
 type Category = "sale" | "rent" | "newbuild" | "houses";
+
+type JoymeeImportDraft = {
+  data: Record<string, unknown>;
+  images: string[];
+  sourceKey: string;
+};
 
 const districts = [
   "Алмазарский",
@@ -168,12 +175,14 @@ export default function AdminPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [items, setItems] = useState<Listing[]>([]);
+  const [itemsLoaded, setItemsLoaded] = useState(false);
   const [previewItem, setPreviewItem] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
 
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const propertyFormRef = useRef<HTMLFormElement>(null);
 
   const [title, setTitle] = useState("");
   const [urgency, setUrgency] = useState<UrgencyLevel>("standard");
@@ -204,6 +213,9 @@ export default function AdminPage() {
   const [currencyChecked, setCurrencyChecked] = useState(true);
   const [roomReview, setRoomReview] = useState("");
   const [originals, setOriginals] = useState<File[]>([]);
+  const [pendingJoymeeDraft, setPendingJoymeeDraft] = useState<{key:string; draft:JoymeeImportDraft} | null>(null);
+  const [joymeeSourceKey, setJoymeeSourceKey] = useState("");
+  const [autoSubmitJoymee, setAutoSubmitJoymee] = useState(false);
 
   async function importWord(file: File) {
     if (!window.confirm("Заполнить форму данными из Word и заменить выбранные фотографии?")) return;
@@ -260,6 +272,7 @@ export default function AdminPage() {
   const [removedPhotoPaths, setRemovedPhotoPaths] = useState<string[]>([]);
 
   const loadItems = useCallback(async () => {
+    setItemsLoaded(false);
     const { data, error } = await supabase
       .from("properties")
       .select("id,title,category,deal_type,district,address,landmark,residential_complex,rooms,area,floor,total_floors,price,currency,condition,description,seller_name,seller_phone,is_published,status,created_at,published_at,features,property_images(storage_path,sort_order)")
@@ -281,6 +294,7 @@ export default function AdminPage() {
           : "",
       };
     }));
+    setItemsLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -314,6 +328,115 @@ export default function AdminPage() {
       authListener.subscription.unsubscribe();
     };
   }, [loadItems]);
+
+  useEffect(() => {
+    const receiveJoymeeDraft = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin || event.data?.type !== "AGA_JOYMEE_IMPORT") return;
+      const key = event.data.key;
+      const draft = event.data.draft as JoymeeImportDraft | undefined;
+      if (typeof key !== "string" || !draft || !draft.data || !Array.isArray(draft.images) ||
+          draft.images.length < 1 || draft.images.length > 10 || typeof draft.sourceKey !== "string") return;
+      setPendingJoymeeDraft({key, draft});
+    };
+    window.addEventListener("message", receiveJoymeeDraft);
+    return () => window.removeEventListener("message", receiveJoymeeDraft);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingJoymeeDraft || !loggedIn || !itemsLoaded || busy || importing) return;
+    const {key, draft} = pendingJoymeeDraft;
+    const value = (name:string) => String(draft.data[name] ?? "").trim();
+    const importedTitle = value("title");
+    const importedArea = value("area");
+    const importedFloor = value("floor");
+    const importedFloors = value("floors");
+    const importedPrice = value("price");
+    const duplicate = items.some(item =>
+      item.features?.joymee_source_key === draft.sourceKey ||
+      (item.title.trim().toLocaleLowerCase("ru") === importedTitle.toLocaleLowerCase("ru") &&
+       Number(item.price) === Number(importedPrice) && Number(item.area) === Number(importedArea))
+    );
+    if (duplicate) {
+      setNotice("Joymee: такое объявление уже есть в каталоге. Повторная публикация отменена.");
+      setPendingJoymeeDraft(null);
+      window.postMessage({type:"AGA_JOYMEE_DRAFT_ACCEPTED", key}, window.location.origin);
+      return;
+    }
+    (async () => {
+      setImporting(true);
+      setImportNotice("Joymee: проверяю и обрабатываю фотографии…");
+      try {
+        const {preparePhoto} = await import("./word-import");
+        const photos: File[] = [];
+        for (const [index, source] of draft.images.entries()) {
+          if (typeof source !== "string" || !source.startsWith("data:image/jpeg;base64,")) throw new Error("В переданном альбоме есть неподдерживаемое фото.");
+          const response = await fetch(source);
+          const blob = await response.blob();
+          const original = new File([blob], `joymee-${index + 1}.jpg`, {type:"image/jpeg"});
+          photos.push(await preparePhoto(original, index));
+        }
+        const categoryText = value("category");
+        const nextCategory: Category = categoryText === "rent" ? "rent" : categoryText === "newbuild" ? "newbuild" : categoryText === "houses" ? "houses" : "sale";
+        const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
+        const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
+        resetEditor();
+        setTitle(importedTitle);
+        setCategory(nextCategory);
+        setUrgency("standard");
+        setDistrict(nextDistrict);
+        setComplex(value("jk"));
+        setAddress(value("address"));
+        setLandmark(value("landmark"));
+        setRooms(value("rooms"));
+        setArea(importedArea);
+        setFloor(importedFloor);
+        setTotalFloors(importedFloors);
+        setPrice(importedPrice);
+        const repairText = value("repair").replace(/\s+/g, "").toLocaleLowerCase("ru");
+        setCondition(conditions.find(item => item.replace(/\s+/g, "").toLocaleLowerCase("ru") === repairText) ?? "");
+        setDescription(value("description"));
+        setSellerName("");
+        setContactMode("agency");
+        setSellerPhone(AGENCY_PHONE);
+        setSourceSellerPhone("");
+        setMortgageAvailable(/^(?:да|есть|доступна|доступно|ипотека|рассрочка)/i.test(value("mortgage")));
+        setMortgageAmount(value("mortgageAmount"));
+        setCurrencyChecked(true);
+        setPublish(true);
+        setFiles(photos);
+        setImported(false);
+        setOriginals([]);
+        setJoymeeSourceKey(draft.sourceKey);
+        setNotice("Joymee: объявление и фото перенесены в кабинет. Проверяю обязательные поля перед публикацией…");
+        setAutoSubmitJoymee(true);
+        setPendingJoymeeDraft(null);
+        window.postMessage({type:"AGA_JOYMEE_DRAFT_ACCEPTED", key}, window.location.origin);
+      } catch (error) {
+        setNotice("Joymee: не удалось обработать импорт. " + (error instanceof Error ? error.message : "Повторите передачу из Joymee."));
+      } finally {
+        setImporting(false); setImportNotice("");
+      }
+    })();
+  }, [pendingJoymeeDraft, loggedIn, itemsLoaded, busy, importing, items]);
+
+  useEffect(() => {
+    if (!autoSubmitJoymee) return;
+    setAutoSubmitJoymee(false);
+    const missing = [
+      !title.trim() ? "название" : "",
+      !area || Number(area) <= 0 ? "площадь" : "",
+      !floor || Number(floor) < 0 ? "этаж" : "",
+      !totalFloors || Number(totalFloors) <= 0 ? "этажность дома" : "",
+      !price || Number(price) <= 0 ? "подтверждённую цену" : "",
+      files.length === 0 ? "фотографии" : "",
+      !currencyChecked ? "подтверждение цены в у.е." : "",
+    ].filter(Boolean);
+    if (missing.length) {
+      setNotice("Joymee: форма заполнена, публикация остановлена — проверь/дополни: " + missing.join(", ") + ".");
+      return;
+    }
+    requestAnimationFrame(() => propertyFormRef.current?.requestSubmit());
+  }, [autoSubmitJoymee, title, area, floor, totalFloors, price, files, currencyChecked]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -524,6 +647,7 @@ export default function AdminPage() {
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
     setContactMode("agency"); setSourceSellerPhone("");
     setMortgageAvailable(false); setMortgageAmount(""); setAmenities([]); setCurrencyChecked(true);
+    setJoymeeSourceKey("");
     setPublish(true);
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
@@ -674,6 +798,7 @@ export default function AdminPage() {
           features: {
             layout: layout || null,
             urgency,
+            joymee_source_key: joymeeSourceKey || null,
             contact_mode: contactMode,
             source_seller_phone: sourceSellerPhone || null,
             mortgage_available: mortgageAvailable,
@@ -822,6 +947,7 @@ export default function AdminPage() {
       setAmenities([]);
       setCurrencyChecked(true);
       setFiles([]);
+      setJoymeeSourceKey("");
     setImported(false); setOriginals([]); setRoomReview("");
       setPublish(true);
       setEditingId(null);
@@ -1067,6 +1193,8 @@ export default function AdminPage() {
 
       <div inert={importing} aria-busy={importing} className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">
         <form
+          ref={propertyFormRef}
+          data-aga-admin-ready={itemsLoaded ? "true" : "false"}
           onSubmit={createProperty}
           className="space-y-5 rounded-2xl border bg-white p-6 shadow-sm"
         >
@@ -1565,22 +1693,22 @@ export default function AdminPage() {
       </div>
 
       {previewItem && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewItem(null)} role="presentation">
-        <section role="dialog" aria-modal="true" aria-label={"Предпросмотр: " + previewItem.title} onClick={(event) => event.stopPropagation()} className="relative max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-5 shadow-2xl">
+        <section role="dialog" aria-modal="true" aria-label={"Предпросмотр: " + listingDisplayTitle(previewItem)} onClick={(event) => event.stopPropagation()} className="relative max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-5 shadow-2xl">
           <button type="button" onClick={() => setPreviewItem(null)} aria-label="Закрыть предпросмотр" className="absolute right-4 top-3 rounded-full bg-white/90 px-3 py-1 text-2xl">×</button>
           {previewItem.coverUrl
             ? <img src={previewItem.coverUrl} alt={"Главное фото: " + previewItem.title} className="h-64 w-full rounded-xl object-cover" />
             : <div className="flex h-48 items-center justify-center rounded-xl bg-[#f7eef1] text-sm text-[#806b74]">Фото не загружено</div>}
           {previewItem.galleryUrls.length > 1 && <div className="mt-2 grid grid-cols-4 gap-2">{previewItem.galleryUrls.slice(1).map((url, index) => <img key={url + index} src={url} alt={`Фото объявления ${index + 2}`} className="h-20 w-full rounded-lg object-cover" />)}</div>}
-          <h2 className="mt-4 text-xl font-bold">{previewItem.title}</h2>
+          <h2 className="mt-4 break-words text-xl font-bold">{listingDisplayTitle(previewItem)}</h2>
           <p className="mt-2 text-sm text-[#806b74]">{isListingExpired(previewItem.published_at, previewItem.created_at) ? "В архиве · срок размещения 2 месяца истёк" : previewItem.is_published ? "Опубликовано" : "Черновик"}</p>
           {isUrgencyLevel(previewItem.features?.urgency) && <p className="mt-2 text-sm font-semibold">Срочность: {getUrgencyOption(previewItem.features.urgency).label}</p>}
           <p className="mt-3 text-lg font-bold text-[#781e38]">{previewItem.price == null ? "Цена не указана" : `${Number(previewItem.price).toLocaleString("ru-RU")} ${previewItem.currency === "UZS" ? "сум" : "у.е."}`}</p>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm">
+          <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm sm:grid-cols-2">
             <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{previewItem.deal_type || previewItem.category || "—"}</dd></div>
             <div><dt className="text-[#806b74]">ЖК</dt><dd className="mt-1 font-medium">{previewItem.residential_complex || "—"}</dd></div>
             <div><dt className="text-[#806b74]">Район</dt><dd className="mt-1 font-medium">{previewItem.district || "—"}</dd></div>
-            <div><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 font-medium">{previewItem.address || "—"}</dd></div>
-            <div><dt className="text-[#806b74]">Ориентир</dt><dd className="mt-1 font-medium">{previewItem.landmark || "—"}</dd></div>
+            <div className="min-w-0"><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 break-words font-medium">{cleanListingAddress(previewItem.address) || "—"}</dd></div>
+            <div className="min-w-0"><dt className="text-[#806b74]">Ориентир</dt><dd className="mt-1 break-words font-medium">{cleanListingLandmark(previewItem.landmark) || "—"}</dd></div>
             <div><dt className="text-[#806b74]">Комнаты · площадь</dt><dd className="mt-1 font-medium">{previewItem.rooms ?? "—"} · {previewItem.area == null ? "—" : `${previewItem.area} м²`}</dd></div>
             <div><dt className="text-[#806b74]">Этаж</dt><dd className="mt-1 font-medium">{previewItem.floor == null ? "—" : `${previewItem.floor}/${previewItem.total_floors ?? "—"}`}</dd></div>
             <div><dt className="text-[#806b74]">Состояние</dt><dd className="mt-1 font-medium">{previewItem.condition || "—"}</dd></div>

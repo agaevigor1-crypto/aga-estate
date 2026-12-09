@@ -114,11 +114,16 @@ export async function readListing(file: File) {
   const street = addressCandidate.match(/(?:улица|улича|ул\.?|проспект|пр-т|шоссе|проезд|квартал|массив|дом|д\.)\s*[^;\n]+/i)?.[0].trim()
     || description.match(/(?:улица|улича|ул\.?|проспект|пр-т|шоссе|проезд|квартал|массив|дом|д\.)\s*[^,\.\n]+/i)?.[0].trim()
     || "";
-  const landmark = landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict;
+  const landmark = (landmarkText.split(/,\s*(?=(?:улица|улича|ул\.?))/i)[0].trim() || rawDistrict)
+    .replace(/^\s*(?:ориентир|ор-р|ориентиры)\s*[:—–-]?\s*/i, "")
+    .replace(/\s*[([]?\s*$/, "")
+    .replace(/^[\s()[\]]+|[\s()[\]]+$/g, "")
+    .replace(/\s+/g, " ").trim();
   const address = street
     .replace(/\([^)]*район[^)]*\)/ig, "")
-    .replace(/\b(?:ориентир|ор-р|рядом с|возле)\b.*$/i, "")
-    .replace(/\s+/g, " ").replace(/[,\s]+$/, "").trim();
+    .replace(/\s*[([]?\s*(?:ориентир|ор-р|рядом с|возле)\b.*$/i, "")
+    .replace(/[()[\]]/g, " ")
+    .replace(/\s+/g, " ").replace(/[\s,;.-]+$/, "").trim();
   const quarterReference = sourceText.match(/(?:мкр\.?|микрорайон|квартал|кв-?л\.?|массив|мавзе)\s*(?:№\s*)?\d{1,3}(?:[- ]?(?:й|ый))?/i)?.[0].trim()
     || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
     || "";

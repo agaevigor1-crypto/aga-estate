@@ -1,0 +1,35 @@
+type ListingLocation = {
+  title: string;
+  district?: string | null;
+  complex?: string | null;
+  residential_complex?: string | null;
+  landmark?: string | null;
+};
+
+export function cleanListingAddress(value: string | null | undefined) {
+  return String(value ?? "")
+    .replace(/\s*[([]?\s*(?:ориентир|ор-р|рядом с|возле)\b.*$/i, "")
+    .replace(/[()[\]]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[\s,;.-]+$/, "")
+    .trim();
+}
+
+export function cleanListingLandmark(value: string | null | undefined) {
+  return String(value ?? "")
+    .replace(/^\s*(?:ориентир|ор-р|ориентиры)\s*[:—–-]?\s*/i, "")
+    .replace(/\s*[([]?\s*$/, "")
+    .replace(/^[\s()[\]]+|[\s()[\]]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function listingDisplayTitle(listing: ListingLocation) {
+  const title = listing.title.trim();
+  const complex = String(listing.complex ?? listing.residential_complex ?? "").replace(/^\s*ЖК\s*/i, "").trim();
+  const landmark = cleanListingLandmark(listing.landmark);
+  const district = String(listing.district ?? "").trim();
+  const location = complex || landmark || district;
+  if (!location || title.toLocaleLowerCase("ru").includes(location.toLocaleLowerCase("ru"))) return title;
+  return `${title} · ${complex ? "ЖК " : ""}${location}`;
+}

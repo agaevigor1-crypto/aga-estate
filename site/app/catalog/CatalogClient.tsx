@@ -7,6 +7,7 @@ import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
+import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -178,7 +179,7 @@ export default function CatalogClientPage({
                       <p className="text-xl font-bold drop-shadow">
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
                       </p>
-                      <h3 className="mt-1 line-clamp-2 text-base font-semibold drop-shadow">{property.title}</h3>
+                      <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold drop-shadow">{listingDisplayTitle(property)}</h3>
                       <p className="mt-1 text-xs text-white/90">
                         {[
                           property.rooms > 0 ? property.rooms + " комн." : "",
@@ -204,7 +205,7 @@ export default function CatalogClientPage({
                         Создано: {property.createdDateLabel}
                       </p>
                     )}
-                    {property.landmark && <p className="mt-2 text-sm text-[#806b74]">{property.landmark}</p>}
+                    {property.landmark && <p className="mt-2 break-words text-sm text-[#806b74]">{cleanListingLandmark(property.landmark)}</p>}
                     <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">Подробнее об объекте →</span>
                   </div>
                 </Link>
