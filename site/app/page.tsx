@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HeroSkyline from "./components/HeroSkyline";
 import SiteHeader from "./components/SiteHeader";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -96,8 +97,7 @@ export default function Home() {
       />
 
       <section className="relative overflow-hidden bg-[#28171e]">
-        <div className="absolute -right-32 -top-40 h-[550px] w-[550px] rounded-full border border-white/10" />
-        <div className="absolute -right-12 -top-20 h-[400px] w-[400px] rounded-full border border-white/10" />
+        <HeroSkyline label={lang === "RU" ? "Оживить здания" : "Binolarni jonlantirish"} />
 
         <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-2 lg:items-center lg:py-32">
           <div>
