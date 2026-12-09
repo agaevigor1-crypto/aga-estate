@@ -3,3 +3,13 @@ day.webp: TashkentCity.jpg — Solijonovm1996. https://commons.wikimedia.org/wik
 night.webp: Tashkent City at Night.jpg — Drksll. https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg — https://creativecommons.org/licenses/by-sa/4.0/
 tower.webp: Tungi teleminora.jpg — Ruhshona ozodova. https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg — https://creativecommons.org/licenses/by/4.0/
 registan.webp: Registan, Samarkand at night.jpg — SpeedOfLight. https://commons.wikimedia.org/wiki/File:Registan,_Samarkand_at_night.jpg — https://creativecommons.org/licenses/by/4.0/
+new-tashkent.webp: AI-generated architectural concept for A.G.A. Estate. It is an illustration, not a photograph of the city.
+park.webp: AI-generated interpretation of the Yangi O‘zbekiston park and Independence Monument for A.G.A. Estate.
+
+Facts and references:
+Nest One: https://www.skyscrapercenter.com/building/b/40870
+Tashkent City: https://tcibc.uz/o-tashkent-city/cel/
+Tashkent TV Tower: https://www.dkm.gov.uz/ru/pamatnik-arhitektury-i-gradostroitelstva-uzbekistana-taskentskaa-telebasna
+Registan: https://whc.unesco.org/en/list/603/
+New Tashkent: https://www.president.uz/en/lists/view/7793 and https://www.president.uz/en/lists/view/8845
+New Uzbekistan Park: https://president.uz/en/lists/view/4593 and https://uzbekistan.travel/en/o/new-uzbekistan-park/

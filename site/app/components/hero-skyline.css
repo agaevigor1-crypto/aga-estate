@@ -50,6 +50,24 @@
     linear-gradient(0deg, #170f1be8 0%, transparent 52%, #241b2b38 100%);
 }
 .estate-city-registan img { object-position: center 53%; }
+.estate-city-new-tashkent img { object-position: 64% 47%; }
+.estate-city-park img { object-position: 66% 40%; }
+.estate-city-new-tashkent[data-active="true"] img { animation-name: estate-city-horizon; }
+.estate-city-park[data-active="true"] img { animation-name: estate-city-monument; transform-origin: 65% 34%; }
+@keyframes estate-city-horizon {
+  from { transform: scale(1.025) translateX(.6%); }
+  to { transform: scale(1.11) translateX(-1.4%); }
+}
+@keyframes estate-city-monument {
+  from { transform: scale(1); }
+  to { transform: scale(1.095) translateY(.8%); }
+}
+.estate-city-new-tashkent .estate-city-glow {
+  background: radial-gradient(ellipse 53% 60% at 77% 55%, #ffc77756, transparent 85%);
+}
+.estate-city-park .estate-city-glow {
+  background: radial-gradient(ellipse 48% 65% at 72% 40%, #ffd86c55, transparent 82%);
+}
 .estate-city-controls {
   position: absolute;
   z-index: 3;
@@ -84,29 +102,6 @@
 }
 .estate-city-caption strong { font-size: 1.05rem; font-weight: 650; }
 .estate-city-caption p { margin: .2rem 0 0; color: #fff0f0; font-size: .84rem; line-height: 1.35; }
-.estate-city-credit {
-  position: relative;
-  width: max-content;
-  margin-top: .3rem;
-  color: #f3d8d9;
-  font-size: .68rem;
-  pointer-events: auto;
-}
-.estate-city-credit summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.estate-city-credit div {
-  position: absolute;
-  bottom: calc(100% + .35rem);
-  left: 0;
-  width: max-content;
-  max-width: min(18rem, 82vw);
-  display: grid;
-  gap: .4rem;
-  border: 1px solid #efb4ad52;
-  border-radius: .65rem;
-  padding: .75rem;
-  background: #241724fa;
-}
-.estate-city-credit a { text-decoration: underline; }
 .estate-city-buttons {
   position: absolute;
   bottom: 1.25rem;
@@ -126,7 +121,7 @@
   cursor: pointer;
   background: #2117219c;
 }
-.estate-city-controls :is(a, button, summary):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
+.estate-city-controls :is(button):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
 .estate-city-buttons .estate-city-dot { width: 1.2rem; background: transparent; }
 .estate-city-dot::before {
   content: "";

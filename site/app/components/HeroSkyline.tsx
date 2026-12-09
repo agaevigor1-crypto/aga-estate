@@ -4,26 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
 const scenes = [
-  { id: "day", ru: "Nest One", uz: "Nest One", author: "Solijonovm1996", shareAlike: true,
-    photo: "https://commons.wikimedia.org/wiki/File:TashkentCity.jpg",
+  { id: "day", ru: "Nest One", uz: "Nest One",
     factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
-    factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi.",
-    reference: "https://www.skyscrapercenter.com/building/b/40870" },
-  { id: "night", ru: "Tashkent City ночью", uz: "Tungi Tashkent City", author: "Drksll", shareAlike: true,
-    photo: "https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg",
+    factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi." },
+  { id: "night", ru: "Tashkent City ночью", uz: "Tungi Tashkent City",
     factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
-    factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi.",
-    reference: "https://tcibc.uz/o-tashkent-city/cel/" },
-  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi", author: "Ruhshona ozodova", shareAlike: false,
-    photo: "https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg",
+    factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi." },
+  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi",
     factRu: "375 м. Башню ввели в эксплуатацию 15 января 1985 года.",
-    factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan.",
-    reference: "https://www.dkm.gov.uz/ru/pamatnik-arhitektury-i-gradostroitelstva-uzbekistana-taskentskaa-telebasna" },
-  { id: "registan", ru: "Регистан, Самарканд", uz: "Registon, Samarqand", author: "SpeedOfLight", shareAlike: false,
-    photo: "https://commons.wikimedia.org/wiki/File:Registan,_Samarkand_at_night.jpg",
+    factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan." },
+  { id: "registan", ru: "Регистан, Самарканд", uz: "Registon, Samarqand",
     factRu: "Медресе Улугбека построили в 1417–1420 годах. Шердор и Тилля-Кари появились в XVII веке.",
-    factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan.",
-    reference: "https://whc.unesco.org/en/list/603/" },
+    factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan." },
+  { id: "new-tashkent", ru: "Новый Ташкент", uz: "Yangi Toshkent",
+    factRu: "Первый камень заложили 18 марта 2023 года. Первый этап рассчитан на 6 000 га. Архитектурная визуализация.",
+    factUz: "Ilk tamal toshi 2023-yil 18-martda qo‘yilgan. Birinchi bosqich 6 000 gektarni qamrab oladi. Me’moriy tasvir." },
+  { id: "park", ru: "Парк «Янги Ўзбекистон»", uz: "«Yangi O‘zbekiston» bog‘i",
+    factRu: "Парк площадью 104 га открыли 31 августа 2021 года. Птица Хумо венчает 60-метровый монумент Независимости. Иллюстрация.",
+    factUz: "104 gektarlik bog‘ 2021-yil 31-avgustda ochilgan. Xumo qushi 60 metrlik Mustaqillik monumentini bezab turibdi. Illyustratsiya." },
 ] as const;
 
 function step(index: number, amount: number) {
@@ -141,15 +139,6 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
           <strong>{russian ? scene.ru : scene.uz}</strong>
           <p>{russian ? scene.factRu : scene.factUz}</p>
         </div>
-        <details className="estate-city-credit" key={scene.id}>
-          <summary>{russian ? "Об источниках" : "Manbalar"}</summary>
-          <div>
-            <a href={scene.reference} target="_blank" rel="noreferrer">{russian ? "Источник факта" : "Ma’lumot manbasi"}</a>
-            <a href={scene.photo} target="_blank" rel="noreferrer">{russian ? "Фото" : "Surat"} · {scene.author}</a>
-            <a href={scene.shareAlike ? "https://creativecommons.org/licenses/by-sa/4.0/" : "https://creativecommons.org/licenses/by/4.0/"}
-              target="_blank" rel="noreferrer">{scene.shareAlike ? "CC BY-SA 4.0" : "CC BY 4.0"}</a>
-          </div>
-        </details>
       </div>
       <div className="estate-city-buttons">
         {scenes.map((item, position) => <button key={item.id} type="button" className="estate-city-dot"

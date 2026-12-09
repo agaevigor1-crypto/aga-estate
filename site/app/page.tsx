@@ -190,6 +190,9 @@ export default function Home() {
           <div>
             <div className="text-2xl font-black tracking-widest">A.G.A ESTATE</div>
             <p className="mt-2 text-sm text-white/55">{t.footer}</p>
+            <a href="/hero-tashkent/credits.txt" className="mt-3 inline-block text-xs text-white/60 underline underline-offset-4">
+              {lang === "RU" ? "Фотографии и лицензии" : "Suratlar va litsenziyalar"}
+            </a>
           </div>
           <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
             {t.contact}: +998 88 751 99 99
