@@ -3,49 +3,140 @@
 import { useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
-const buildings = ["left", "middle", "main", "right", "edge"] as const;
+const scenes = [
+  { id: "day", ru: "Современный Ташкент", uz: "Zamonaviy Toshkent", author: "Solijonovm1996",
+    source: "https://commons.wikimedia.org/wiki/File:TashkentCity.jpg" },
+  { id: "night", ru: "Ташкент ночью", uz: "Tungi Toshkent", author: "Drksll",
+    source: "https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg" },
+  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi", author: "Ruhshona ozodova",
+    source: "https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg" },
+] as const;
 
-export default function HeroSkyline({ label }: { label: string }) {
-  const skyline = useRef<HTMLDivElement>(null);
-  const [animation, setAnimation] = useState(0);
+const license = "https://creativecommons.org/licenses/by-sa/4.0/";
+
+function step(index: number, amount: number) {
+  return (index + amount + scenes.length) % scenes.length;
+}
+
+export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [reduced, setReduced] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const scene = scenes[index];
+  const russian = lang === "RU";
 
   useEffect(() => {
-    const scene = skyline.current;
-    const hero = scene?.parentElement;
-    if (!scene || !hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    function move(event: PointerEvent) {
-      if (event.pointerType !== "mouse" || !scene || !hero) return;
-      const bounds = hero.getBoundingClientRect();
-      if (!bounds.width || !bounds.height) return;
-      const x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
-      const y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
-      scene.style.setProperty("--scene-x", x.toFixed(3));
-      scene.style.setProperty("--scene-y", y.toFixed(3));
-    }
-
-    function center() {
-      scene?.style.removeProperty("--scene-x");
-      scene?.style.removeProperty("--scene-y");
-    }
-
-    hero.addEventListener("pointermove", move, { passive: true });
-    hero.addEventListener("pointerleave", center);
-    return () => {
-      hero.removeEventListener("pointermove", move);
-      hero.removeEventListener("pointerleave", center);
-    };
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
 
-  return <div ref={skyline} className="estate-skyline-scene">
-    <div className="estate-skyline-city" aria-hidden="true">
-      {buildings.map(name => <div key={name} className={`estate-skyline-layer estate-skyline-${name}`}>
-        <div key={animation} className={`estate-skyline-tower ${animation ? "estate-skyline-pulse" : ""}`} />
-      </div>)}
+  useEffect(() => {
+    const root = rootRef.current;
+    const hero = root?.parentElement;
+    if (!root || !hero) return;
+    let start: { x: number; y: number; id: number } | null = null;
+
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || reduced) return;
+      const bounds = hero.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      root.style.setProperty("--city-x", ((event.clientX - bounds.left) / bounds.width - .5).toFixed(3));
+      root.style.setProperty("--city-y", ((event.clientY - bounds.top) / bounds.height - .5).toFixed(3));
+    };
+    const leave = () => {
+      root.style.removeProperty("--city-x");
+      root.style.removeProperty("--city-y");
+    };
+    const down = (event: PointerEvent) => {
+      const interactive = event.target instanceof Element && event.target.closest("button, a, select, input, textarea");
+      if (event.pointerType === "touch" && !interactive) {
+        start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      }
+    };
+    const cancel = () => { start = null; };
+    const up = (event: PointerEvent) => {
+      if (!start || start.id !== event.pointerId) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      setPlaying(false);
+      setIndex(current => step(current, dx < 0 ? 1 : -1));
+    };
+
+    hero.addEventListener("pointermove", move, { passive: true });
+    hero.addEventListener("pointerleave", leave);
+    hero.addEventListener("pointerdown", down, { passive: true });
+    hero.addEventListener("pointerup", up, { passive: true });
+    hero.addEventListener("pointercancel", cancel);
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", leave);
+      hero.removeEventListener("pointerdown", down);
+      hero.removeEventListener("pointerup", up);
+      hero.removeEventListener("pointercancel", cancel);
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    if (!playing || reduced || hovered || focused) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setIndex(current => step(current, 1));
+    }, 9000);
+    return () => window.clearInterval(timer);
+  }, [playing, reduced, hovered, focused, index]);
+
+  function show(next: number) {
+    setPlaying(false);
+    setIndex(next);
+  }
+
+  return <div ref={rootRef} className="estate-city-scenes">
+    <div className="estate-city-images" aria-hidden="true">
+      {scenes.map((item, position) => (
+        <div key={item.id} className={`estate-city-frame estate-city-${item.id}`} data-active={position === index}>
+          <div className="estate-city-parallax">
+            {/* Decorative local photographs, with attribution shown beside the scene controls. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/hero-tashkent/${item.id}.webp`} alt="" loading={position === 0 ? "eager" : "lazy"}
+              fetchPriority={position === 0 ? "high" : "low"} draggable={false} />
+          </div>
+          <div className="estate-city-glow" />
+        </div>
+      ))}
     </div>
-    <button type="button" className="estate-skyline-interact" aria-label={label}
-      onClick={() => setAnimation(current => current + 1)}>
-      <span aria-hidden="true">✦</span> {label}
-    </button>
+    <nav aria-label={russian ? "Виды Ташкента" : "Toshkent manzaralari"} className="estate-city-controls"
+      onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+      onKeyDown={event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        show(step(index, event.key === "ArrowLeft" ? -1 : 1));
+      }}>
+      <div className="estate-city-caption">
+        <span aria-live={playing && !reduced ? "off" : "polite"}>{russian ? scene.ru : scene.uz}</span>
+        <small>
+          <a href={scene.source} target="_blank" rel="noreferrer">{scene.author}</a>
+          {" · "}<a href={scene.id === "tower" ? "https://creativecommons.org/licenses/by/4.0/" : license} target="_blank" rel="noreferrer">{scene.id === "tower" ? "CC BY 4.0" : "CC BY-SA 4.0"}</a>
+        </small>
+      </div>
+      <div className="estate-city-buttons">
+        <button type="button" onClick={() => show(step(index, -1))} aria-label={russian ? "Предыдущая сцена" : "Oldingi manzara"}>←</button>
+        {scenes.map((item, position) => <button key={item.id} type="button" className="estate-city-dot"
+          onClick={() => show(position)} aria-label={russian ? item.ru : item.uz} aria-current={position === index ? "true" : undefined} />)}
+        <button type="button" onClick={() => show(step(index, 1))} aria-label={russian ? "Следующая сцена" : "Keyingi manzara"}>→</button>
+        {!reduced && <button type="button" onClick={() => setPlaying(current => !current)}
+          aria-label={playing ? russian ? "Пауза показа" : "Namoyishni to‘xtatish" : russian ? "Продолжить показ" : "Namoyishni davom ettirish"}>
+          {playing ? "Ⅱ" : "▷"}
+        </button>}
+      </div>
+    </nav>
   </div>;
 }

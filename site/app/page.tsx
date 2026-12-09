@@ -96,8 +96,8 @@ export default function Home() {
         }
       />
 
-      <section className="relative overflow-hidden bg-[#28171e]">
-        <HeroSkyline label={lang === "RU" ? "Оживить здания" : "Binolarni jonlantirish"} />
+      <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
+        <HeroSkyline lang={lang} />
 
         <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-2 lg:items-center lg:py-32">
           <div>
@@ -115,7 +115,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-white/[0.07] p-7 shadow-2xl backdrop-blur-sm">
+          <div className="rounded-3xl border border-white/20 bg-[#221621]/80 p-7 shadow-2xl backdrop-blur-sm">
             <div className="mb-6 text-xl font-medium text-white">{t.search}</div>
 
             <div className="grid grid-cols-2 gap-3">

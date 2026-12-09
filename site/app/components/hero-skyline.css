@@ -1,91 +1,128 @@
-.estate-skyline-scene {
-  --scene-x: 0;
-  --scene-y: 0;
+.estate-city-hero { touch-action: pan-y pinch-zoom; }
+.estate-city-scenes {
+  --city-x: 0;
+  --city-y: 0;
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 75% 96%, #754250 0%, transparent 58%);
-}
-.estate-skyline-city {
-  position: absolute;
-  inset: 5% 0 0 20%;
-  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
   pointer-events: none;
-  mask-image: linear-gradient(to right, transparent, black 28%);
-  opacity: .72;
 }
-.estate-skyline-layer {
+.estate-city-images, .estate-city-frame, .estate-city-parallax, .estate-city-glow {
   position: absolute;
-  bottom: -8%;
-  width: var(--width);
-  height: var(--height);
-  left: var(--left);
-  transform: translate(calc(var(--scene-x) * var(--travel)), calc(var(--scene-y) * var(--travel) * .65));
-  transition: transform .25s ease-out;
+  inset: 0;
 }
-.estate-skyline-tower {
-  position: relative;
-  width: 100%;
+.estate-city-images { overflow: hidden; background: #1a1421; }
+.estate-city-frame {
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+.estate-city-frame[data-active="true"] { opacity: 1; }
+.estate-city-parallax {
+  inset: -3%;
+  transform: translate3d(calc(var(--city-x) * -22px), calc(var(--city-y) * -15px), 0);
+  transition: transform .32s ease-out;
+}
+.estate-city-frame img {
   height: 100%;
-  border: 1px solid #edb4a563;
-  border-radius: 3px 3px 0 0;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+}
+.estate-city-night img { object-position: center 56%; }
+.estate-city-tower .estate-city-parallax {
+  left: 40%;
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+}
+.estate-city-tower img { object-position: 58% 27%; }
+.estate-city-frame[data-active="true"] img { animation: estate-city-drift 11s ease-out both; }
+.estate-city-glow {
+  background: radial-gradient(ellipse 48% 65% at 82% 62%, #ffa36c25, transparent 85%);
+  mix-blend-mode: screen;
+}
+.estate-city-frame[data-active="true"] .estate-city-glow { animation: estate-city-lights 7s ease-in-out infinite alternate; }
+.estate-city-tower { background: linear-gradient(120deg, #161220, #382137 70%, #201728); }
+.estate-city-images::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background:
-    linear-gradient(100deg, #151017a6, transparent 64%, #1a111da6),
-    linear-gradient(160deg, #a76b73, #472a40 68%, #2b1a26);
-  box-shadow: 12px 14px 30px #21101b70;
-  transform-origin: center bottom;
+    linear-gradient(90deg, #16111aee 0%, #211523e0 27%, #22142496 57%, #21142428 100%),
+    linear-gradient(0deg, #170f1be8 0%, transparent 52%, #241b2b38 100%);
 }
-.estate-skyline-tower::before {
+.estate-city-controls {
   position: absolute;
-  inset: 6% 9% 0;
-  content: "";
-  background: repeating-linear-gradient(90deg, #e4b89b75 0 3px, transparent 3px 14px);
-  mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 18px);
+  z-index: 3;
+  inset: auto max(1.5rem, calc((100% - 77rem) / 2)) 1.15rem;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .9rem;
+  pointer-events: none;
+  color: #fff3ee;
 }
-.estate-skyline-tower::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0 auto;
-  height: 6px;
-  border: 1px solid #f4c0aa80;
-  background: #90586c;
+.estate-city-caption {
+  display: grid;
+  gap: .15rem;
+  text-align: right;
+  font-size: .83rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.estate-skyline-left { --left: 7%; --width: 23%; --height: 41%; --travel: 13px; }
-.estate-skyline-middle { --left: 24%; --width: 15%; --height: 62%; --travel: 23px; }
-.estate-skyline-main { --left: 42%; --width: 22%; --height: 81%; --travel: 31px; }
-.estate-skyline-right { --left: 66%; --width: 15%; --height: 68%; --travel: 22px; }
-.estate-skyline-edge { --left: 84%; --width: 19%; --height: 47%; --travel: 16px; }
-.estate-skyline-pulse { animation: estate-skyline-rise .64s cubic-bezier(.2,.75,.3,1) both; }
-.estate-skyline-middle .estate-skyline-pulse { animation-delay: 65ms; }
-.estate-skyline-main .estate-skyline-pulse { animation-delay: 110ms; }
-.estate-skyline-right .estate-skyline-pulse { animation-delay: 150ms; }
-.estate-skyline-edge .estate-skyline-pulse { animation-delay: 200ms; }
-.estate-skyline-interact {
-  position: absolute;
-  z-index: 2;
-  bottom: 1rem;
-  right: max(1.5rem, calc((100% - 77rem) / 2));
+.estate-city-caption small { color: #f3d8d9; font-size: .67rem; font-weight: 400; }
+.estate-city-caption a { text-decoration: underline; text-underline-offset: 2px; pointer-events: auto; }
+.estate-city-buttons {
   display: flex;
   align-items: center;
-  gap: .45rem;
-  border: 1px solid #edb4a572;
+  gap: .2rem;
+  padding: .22rem;
+  border: 1px solid #efb4ad52;
   border-radius: 999px;
-  padding: .55rem .8rem;
-  background: #28171ef2;
-  color: #fff1e9;
-  font-size: .75rem;
-  cursor: pointer;
+  background: #211721ed;
+  pointer-events: auto;
 }
-.estate-skyline-interact:focus-visible { outline: 2px solid #f1c4a7; outline-offset: 3px; }
-.estate-skyline-interact::before { content: ""; position: absolute; inset: -.35rem; border-radius: inherit; }
-@keyframes estate-skyline-rise {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  44% { transform: translateY(-18px) scaleY(1.07); }
+.estate-city-buttons button {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  color: #fff1ed;
+  cursor: pointer;
+  transition: background-color .2s;
+}
+.estate-city-buttons button:hover { background: #744351; }
+.estate-city-controls :is(a, button):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
+.estate-city-buttons .estate-city-dot { width: 1.55rem; }
+.estate-city-dot::before {
+  content: "";
+  width: .36rem;
+  height: .36rem;
+  border-radius: 50%;
+  background: #c398a7;
+  transition: transform .2s, background-color .2s;
+}
+.estate-city-dot[aria-current="true"]::before { transform: scale(1.45); background: #ffcfad; }
+@keyframes estate-city-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+@keyframes estate-city-lights {
+  from { opacity: .22; }
+  to { opacity: .82; }
 }
 @media (max-width: 640px) {
-  .estate-skyline-city { inset: 35% -8% 0 0; opacity: .5; }
+  .estate-city-images::after {
+    background: linear-gradient(180deg, #1b1222c7, #261929a8 76%, #160e19f5);
+  }
+  .estate-city-frame img { object-position: 62% center; }
+  .estate-city-tower .estate-city-parallax { left: -3%; mask-image: none; }
+  .estate-city-tower img { object-position: 57% center; }
+  .estate-city-controls { inset-inline: 1.25rem; gap: .45rem; }
+  .estate-city-caption span { font-size: .72rem; }
+  .estate-city-buttons button { width: 2.15rem; height: 2.15rem; }
+  .estate-city-buttons .estate-city-dot { width: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .estate-skyline-layer { transform: none; transition: none; }
-  .estate-skyline-pulse { animation: none; }
-  .estate-skyline-interact { display: none; }
+  .estate-city-frame, .estate-city-parallax, .estate-city-dot::before { transition: none; }
+  .estate-city-frame[data-active="true"] :is(img, .estate-city-glow) { animation: none; }
 }
