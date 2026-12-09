@@ -136,7 +136,8 @@ export async function readListing(file: File) {
       : /новострой\w*|первичн\w*\s+рынок/i.test(sourceText)
         ? "newbuild"
         : "apartment";
-  const listingCategory = propertyType + "-" + (isRent ? "rent" : "sale");
+  const categoryType = propertyType === "newbuild" ? "apartment" : propertyType;
+  const listingCategory = categoryType + "-" + (isRent ? "rent" : "sale");
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
   const titleAnchor = complex ? "ЖК " + complex : landmark && landmark !== rawDistrict ? landmark : namedPlace || quarterReference;

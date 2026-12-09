@@ -50,13 +50,13 @@ type ExistingPhoto = {
   url: string;
 };
 
-type Category = "apartment-sale" | "apartment-rent" | "newbuild-sale" | "newbuild-rent" | "houses-sale" | "houses-rent" | "commercial-sale" | "commercial-rent";
+type Category = "apartment-sale" | "apartment-rent" | "newbuild-sale" | "houses-sale" | "houses-rent" | "commercial-sale" | "commercial-rent";
 
 function categoryFromDatabase(propertyCategory: string, dealType: string): Category {
   const deal = dealType === "rent" ? "rent" : "sale";
   if (propertyCategory === "commercial") return "commercial-" + deal as Category;
   if (propertyCategory === "house" || propertyCategory === "houses") return "houses-" + deal as Category;
-  if (propertyCategory === "newbuild") return "newbuild-" + deal as Category;
+  if (propertyCategory === "newbuild") return "newbuild-sale";
   return "apartment-" + deal as Category;
 }
 
@@ -386,7 +386,7 @@ export default function AdminPage() {
         const categoryText = value("category");
         const rentDetected = /аренд|сда[её]тся|сдам|сдаю|посуточно/i.test(value("description") + " " + String(draft.data.deal_type ?? ""));
         const nextCategory: Category = categoryText === "commercial" ? (rentDetected ? "commercial-rent" : "commercial-sale")
-          : categoryText === "newbuild" ? (rentDetected ? "newbuild-rent" : "newbuild-sale")
+          : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
               : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
         const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
@@ -1262,7 +1262,6 @@ export default function AdminPage() {
               <option value="apartment-sale">Квартира / продажа</option>
               <option value="apartment-rent">Квартира / аренда</option>
               <option value="newbuild-sale">Новостройка / продажа</option>
-              <option value="newbuild-rent">Новостройка / аренда</option>
               <option value="houses-sale">Дом / продажа</option>
               <option value="houses-rent">Дом / аренда</option>
               <option value="commercial-sale">Коммерческое помещение / продажа</option>
