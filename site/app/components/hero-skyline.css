@@ -29,11 +29,27 @@
   object-position: center 55%;
 }
 .estate-city-night img { object-position: center 56%; }
-.estate-city-tower .estate-city-parallax {
-  left: 40%;
-  mask-image: linear-gradient(90deg, transparent, #000 24%);
+.estate-city-tower { --landmark-photo: url('/hero-tashkent/tower.webp'); }
+.estate-city-new-tashkent { --landmark-photo: url('/hero-tashkent/new-tashkent.webp'); }
+.estate-city-park { --landmark-photo: url('/hero-tashkent/park.webp'); }
+:is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park)::before {
+  content: "";
+  position: absolute;
+  inset: -2rem;
+  background: var(--landmark-photo) center / cover no-repeat;
+  filter: blur(26px) brightness(.66);
 }
-.estate-city-tower img { object-position: 58% 27%; }
+:is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
+  inset: 7% 2.5% 6% 30%;
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+  transform: translate3d(calc(var(--city-x) * -12px), calc(var(--city-y) * -8px), 0);
+}
+:is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
+  display: block;
+  object-fit: contain;
+  object-position: right top;
+  transform-origin: right center;
+}
 .estate-city-frame[data-active="true"] img { animation: estate-city-drift 11s ease-out both; }
 .estate-city-glow {
   background: radial-gradient(ellipse 48% 65% at 82% 62%, #ffa36c25, transparent 85%);
@@ -50,17 +66,12 @@
     linear-gradient(0deg, #170f1be8 0%, transparent 52%, #241b2b38 100%);
 }
 .estate-city-registan img { object-position: center 53%; }
-.estate-city-new-tashkent img { object-position: 64% 47%; }
-.estate-city-park img { object-position: 66% 40%; }
-.estate-city-new-tashkent[data-active="true"] img { animation-name: estate-city-horizon; }
-.estate-city-park[data-active="true"] img { animation-name: estate-city-monument; transform-origin: 65% 34%; }
-@keyframes estate-city-horizon {
-  from { transform: scale(1.025) translateX(.6%); }
-  to { transform: scale(1.11) translateX(-1.4%); }
+:is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park)[data-active="true"] img {
+  animation-name: estate-city-landmark-drift;
 }
-@keyframes estate-city-monument {
+@keyframes estate-city-landmark-drift {
   from { transform: scale(1); }
-  to { transform: scale(1.095) translateY(.8%); }
+  to { transform: scale(1.035); }
 }
 .estate-city-new-tashkent .estate-city-glow {
   background: radial-gradient(ellipse 53% 60% at 77% 55%, #ffc77756, transparent 85%);
@@ -140,13 +151,32 @@
   from { opacity: .22; }
   to { opacity: .82; }
 }
+@media (min-width: 1024px) {
+  .estate-city-hero h1 { font-size: clamp(2.6rem, 4.6vw, 4.15rem); }
+  .estate-city-hero > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 380px);
+    width: min(74%, 70rem);
+    margin-left: max(0px, calc((100% - 90rem) / 2));
+    margin-right: auto;
+    column-gap: clamp(1.4rem, 3vw, 3rem);
+    padding-inline: clamp(2.8rem, 4.1vw, 4rem);
+  }
+}
 @media (max-width: 640px) {
   .estate-city-images::after {
     background: linear-gradient(180deg, #1b1222c7, #261929a8 76%, #160e19f5);
   }
   .estate-city-frame img { object-position: 62% center; }
-  .estate-city-tower .estate-city-parallax { left: -3%; mask-image: none; }
-  .estate-city-tower img { object-position: 57% center; }
+  :is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
+    inset: 1.5rem .9rem auto;
+    height: clamp(11rem, 49vw, 16rem);
+    mask-image: none;
+  }
+  :is(.estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
+    object-position: center top;
+    transform-origin: center top;
+  }
+  .estate-city-hero > div:last-child { padding-top: clamp(13rem, 57vw, 18rem); }
   .estate-city-registan img { object-position: 45% center; }
   .estate-city-arrow { top: 40%; width: 2rem; height: 2.4rem; }
   .estate-city-prev { left: .22rem; }
