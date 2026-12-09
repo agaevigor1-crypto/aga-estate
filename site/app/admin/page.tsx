@@ -1406,8 +1406,8 @@ export default function AdminPage() {
               <p className="mt-1 text-xs text-[#806b74]">Полная цена квартиры и сумма, проходящая под ипотеку, — разные значения.</p>
               {mortgageAvailable && <label className="mt-3 block text-sm font-semibold">
                 Сумма под ипотеку, у.е.
-                <input className={fieldClass} type="number" min="1" max={price || undefined} required value={mortgageAmount}
-                  onChange={(event) => setMortgageAmount(event.target.value)} placeholder="Например, 50000" />
+                <input className={fieldClass} type="number" min="1" max={price || undefined} value={mortgageAmount}
+                  onChange={(event) => setMortgageAmount(event.target.value)} placeholder="Необязательно" />
               </label>}
             </div>
 
