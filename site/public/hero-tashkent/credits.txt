@@ -2,3 +2,4 @@ Photo credits for the home page. Images resized and converted to WebP.
 day.webp: TashkentCity.jpg — Solijonovm1996. https://commons.wikimedia.org/wiki/File:TashkentCity.jpg — https://creativecommons.org/licenses/by-sa/4.0/
 night.webp: Tashkent City at Night.jpg — Drksll. https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg — https://creativecommons.org/licenses/by-sa/4.0/
 tower.webp: Tungi teleminora.jpg — Ruhshona ozodova. https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg — https://creativecommons.org/licenses/by/4.0/
+registan.webp: Registan, Samarkand at night.jpg — SpeedOfLight. https://commons.wikimedia.org/wiki/File:Registan,_Samarkand_at_night.jpg — https://creativecommons.org/licenses/by/4.0/

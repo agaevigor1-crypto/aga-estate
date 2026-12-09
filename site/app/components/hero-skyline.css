@@ -49,59 +49,94 @@
     linear-gradient(90deg, #16111aee 0%, #211523e0 27%, #22142496 57%, #21142428 100%),
     linear-gradient(0deg, #170f1be8 0%, transparent 52%, #241b2b38 100%);
 }
+.estate-city-registan img { object-position: center 53%; }
 .estate-city-controls {
   position: absolute;
   z-index: 3;
-  inset: auto max(1.5rem, calc((100% - 77rem) / 2)) 1.15rem;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: .9rem;
-  pointer-events: none;
+  inset: 0;
   color: #fff3ee;
+  pointer-events: none;
 }
-.estate-city-caption {
+.estate-city-arrow {
+  position: absolute;
+  top: 48%;
   display: grid;
-  gap: .15rem;
-  text-align: right;
-  font-size: .83rem;
-  font-weight: 600;
-  line-height: 1.3;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid #fff2e369;
+  border-radius: 50%;
+  background: #2017239c;
+  color: #fff1e9;
+  font: 300 1.9rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color .2s;
 }
-.estate-city-caption small { color: #f3d8d9; font-size: .67rem; font-weight: 400; }
-.estate-city-caption a { text-decoration: underline; text-underline-offset: 2px; pointer-events: auto; }
+.estate-city-prev { left: .65rem; }
+.estate-city-next { right: .65rem; }
+.estate-city-arrow:hover, .estate-city-buttons button:hover { background: #744351; }
+.estate-city-caption {
+  position: absolute;
+  inset: auto auto 1.25rem max(1.5rem, calc((100% - 77rem) / 2));
+  max-width: min(32rem, 58%);
+  text-shadow: 0 1px 8px #150b16;
+}
+.estate-city-caption strong { font-size: 1.05rem; font-weight: 650; }
+.estate-city-caption p { margin: .2rem 0 0; color: #fff0f0; font-size: .84rem; line-height: 1.35; }
+.estate-city-credit {
+  position: relative;
+  width: max-content;
+  margin-top: .3rem;
+  color: #f3d8d9;
+  font-size: .68rem;
+  pointer-events: auto;
+}
+.estate-city-credit summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.estate-city-credit div {
+  position: absolute;
+  bottom: calc(100% + .35rem);
+  left: 0;
+  width: max-content;
+  max-width: min(18rem, 82vw);
+  display: grid;
+  gap: .4rem;
+  border: 1px solid #efb4ad52;
+  border-radius: .65rem;
+  padding: .75rem;
+  background: #241724fa;
+}
+.estate-city-credit a { text-decoration: underline; }
 .estate-city-buttons {
+  position: absolute;
+  bottom: 1.25rem;
+  right: max(1.5rem, calc((100% - 77rem) / 2));
   display: flex;
   align-items: center;
-  gap: .2rem;
-  padding: .22rem;
-  border: 1px solid #efb4ad52;
-  border-radius: 999px;
-  background: #211721ed;
+  gap: .1rem;
   pointer-events: auto;
 }
 .estate-city-buttons button {
   display: grid;
   place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.3rem;
+  height: 2.3rem;
   border-radius: 50%;
   color: #fff1ed;
   cursor: pointer;
-  transition: background-color .2s;
+  background: #2117219c;
 }
-.estate-city-buttons button:hover { background: #744351; }
-.estate-city-controls :is(a, button):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
-.estate-city-buttons .estate-city-dot { width: 1.55rem; }
+.estate-city-controls :is(a, button, summary):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
+.estate-city-buttons .estate-city-dot { width: 1.2rem; background: transparent; }
 .estate-city-dot::before {
   content: "";
-  width: .36rem;
-  height: .36rem;
+  width: .33rem;
+  height: .33rem;
   border-radius: 50%;
-  background: #c398a7;
+  background: #e2bcc7;
   transition: transform .2s, background-color .2s;
 }
-.estate-city-dot[aria-current="true"]::before { transform: scale(1.45); background: #ffcfad; }
+.estate-city-dot[aria-current="true"]::before { transform: scale(1.5); background: #ffcfad; }
 @keyframes estate-city-drift {
   from { transform: scale(1); }
   to { transform: scale(1.09); }
@@ -117,10 +152,14 @@
   .estate-city-frame img { object-position: 62% center; }
   .estate-city-tower .estate-city-parallax { left: -3%; mask-image: none; }
   .estate-city-tower img { object-position: 57% center; }
-  .estate-city-controls { inset-inline: 1.25rem; gap: .45rem; }
-  .estate-city-caption span { font-size: .72rem; }
-  .estate-city-buttons button { width: 2.15rem; height: 2.15rem; }
-  .estate-city-buttons .estate-city-dot { width: 1.2rem; }
+  .estate-city-registan img { object-position: 45% center; }
+  .estate-city-arrow { top: 40%; width: 2rem; height: 2.4rem; }
+  .estate-city-prev { left: .22rem; }
+  .estate-city-next { right: .22rem; }
+  .estate-city-caption { inset: auto 1.25rem 2.9rem; max-width: none; }
+  .estate-city-caption strong { font-size: .92rem; }
+  .estate-city-caption p { font-size: .77rem; }
+  .estate-city-buttons { right: 1.25rem; bottom: .4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .estate-city-frame, .estate-city-parallax, .estate-city-dot::before { transition: none; }

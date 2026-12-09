@@ -4,15 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
 const scenes = [
-  { id: "day", ru: "Современный Ташкент", uz: "Zamonaviy Toshkent", author: "Solijonovm1996",
-    source: "https://commons.wikimedia.org/wiki/File:TashkentCity.jpg" },
-  { id: "night", ru: "Ташкент ночью", uz: "Tungi Toshkent", author: "Drksll",
-    source: "https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg" },
-  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi", author: "Ruhshona ozodova",
-    source: "https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg" },
+  { id: "day", ru: "Nest One", uz: "Nest One", author: "Solijonovm1996", shareAlike: true,
+    photo: "https://commons.wikimedia.org/wiki/File:TashkentCity.jpg",
+    factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
+    factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi.",
+    reference: "https://www.skyscrapercenter.com/building/b/40870" },
+  { id: "night", ru: "Tashkent City ночью", uz: "Tungi Tashkent City", author: "Drksll", shareAlike: true,
+    photo: "https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg",
+    factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
+    factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi.",
+    reference: "https://tcibc.uz/o-tashkent-city/cel/" },
+  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi", author: "Ruhshona ozodova", shareAlike: false,
+    photo: "https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg",
+    factRu: "375 м. Башню ввели в эксплуатацию 15 января 1985 года.",
+    factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan.",
+    reference: "https://www.dkm.gov.uz/ru/pamatnik-arhitektury-i-gradostroitelstva-uzbekistana-taskentskaa-telebasna" },
+  { id: "registan", ru: "Регистан, Самарканд", uz: "Registon, Samarqand", author: "SpeedOfLight", shareAlike: false,
+    photo: "https://commons.wikimedia.org/wiki/File:Registan,_Samarkand_at_night.jpg",
+    factRu: "Медресе Улугбека построили в 1417–1420 годах. Шердор и Тилля-Кари появились в XVII веке.",
+    factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan.",
+    reference: "https://whc.unesco.org/en/list/603/" },
 ] as const;
-
-const license = "https://creativecommons.org/licenses/by-sa/4.0/";
 
 function step(index: number, amount: number) {
   return (index + amount + scenes.length) % scenes.length;
@@ -88,7 +100,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
     if (!playing || reduced || hovered || focused) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") setIndex(current => step(current, 1));
-    }, 9000);
+    }, 12000);
     return () => window.clearInterval(timer);
   }, [playing, reduced, hovered, focused, index]);
 
@@ -111,7 +123,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
         </div>
       ))}
     </div>
-    <nav aria-label={russian ? "Виды Ташкента" : "Toshkent manzaralari"} className="estate-city-controls"
+    <nav aria-label={russian ? "Виды Узбекистана" : "O‘zbekiston manzaralari"} className="estate-city-controls"
       onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
@@ -120,18 +132,28 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
         event.preventDefault();
         show(step(index, event.key === "ArrowLeft" ? -1 : 1));
       }}>
+      <button type="button" className="estate-city-arrow estate-city-prev" onClick={() => show(step(index, -1))}
+        aria-label={russian ? "Предыдущая сцена" : "Oldingi manzara"}>‹</button>
+      <button type="button" className="estate-city-arrow estate-city-next" onClick={() => show(step(index, 1))}
+        aria-label={russian ? "Следующая сцена" : "Keyingi manzara"}>›</button>
       <div className="estate-city-caption">
-        <span aria-live={playing && !reduced ? "off" : "polite"}>{russian ? scene.ru : scene.uz}</span>
-        <small>
-          <a href={scene.source} target="_blank" rel="noreferrer">{scene.author}</a>
-          {" · "}<a href={scene.id === "tower" ? "https://creativecommons.org/licenses/by/4.0/" : license} target="_blank" rel="noreferrer">{scene.id === "tower" ? "CC BY 4.0" : "CC BY-SA 4.0"}</a>
-        </small>
+        <div aria-live={playing && !reduced ? "off" : "polite"}>
+          <strong>{russian ? scene.ru : scene.uz}</strong>
+          <p>{russian ? scene.factRu : scene.factUz}</p>
+        </div>
+        <details className="estate-city-credit" key={scene.id}>
+          <summary>{russian ? "Об источниках" : "Manbalar"}</summary>
+          <div>
+            <a href={scene.reference} target="_blank" rel="noreferrer">{russian ? "Источник факта" : "Ma’lumot manbasi"}</a>
+            <a href={scene.photo} target="_blank" rel="noreferrer">{russian ? "Фото" : "Surat"} · {scene.author}</a>
+            <a href={scene.shareAlike ? "https://creativecommons.org/licenses/by-sa/4.0/" : "https://creativecommons.org/licenses/by/4.0/"}
+              target="_blank" rel="noreferrer">{scene.shareAlike ? "CC BY-SA 4.0" : "CC BY 4.0"}</a>
+          </div>
+        </details>
       </div>
       <div className="estate-city-buttons">
-        <button type="button" onClick={() => show(step(index, -1))} aria-label={russian ? "Предыдущая сцена" : "Oldingi manzara"}>←</button>
         {scenes.map((item, position) => <button key={item.id} type="button" className="estate-city-dot"
           onClick={() => show(position)} aria-label={russian ? item.ru : item.uz} aria-current={position === index ? "true" : undefined} />)}
-        <button type="button" onClick={() => show(step(index, 1))} aria-label={russian ? "Следующая сцена" : "Keyingi manzara"}>→</button>
         {!reduced && <button type="button" onClick={() => setPlaying(current => !current)}
           aria-label={playing ? russian ? "Пауза показа" : "Namoyishni to‘xtatish" : russian ? "Продолжить показ" : "Namoyishni davom ettirish"}>
           {playing ? "Ⅱ" : "▷"}

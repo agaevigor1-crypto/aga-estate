@@ -99,7 +99,7 @@ export default function Home() {
       <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
 
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-2 lg:items-center lg:py-32">
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-8 pb-40 pt-20 sm:px-12 sm:pb-32 lg:grid-cols-2 lg:items-center lg:px-16 lg:pb-36 lg:pt-32">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
