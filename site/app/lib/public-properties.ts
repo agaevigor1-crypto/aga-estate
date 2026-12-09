@@ -3,12 +3,15 @@ import { supabase } from "./supabase";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
 
-export type PublicCategory = "sale" | "rent" | "newbuild" | "houses";
+export type PublicCategory = "sale" | "rent" | "newbuild" | "houses" | "commercial";
+export type PublicPropertyType = "apartment" | "newbuild" | "houses" | "commercial";
 
 export type PublicProperty = {
   id: string;
   title: string;
   category: PublicCategory;
+  propertyType: PublicPropertyType;
+  dealType: "sale" | "rent";
   district: string;
   address: string;
   landmark: string;
@@ -59,17 +62,24 @@ type DbProperty = {
 };
 
 export const categoryLabels: Record<PublicCategory, string> = {
-  sale: "Продажа",
-  rent: "Аренда",
+  sale: "Продажа квартир",
+  rent: "Аренда квартир",
   newbuild: "Новостройки",
   houses: "Дома",
+  commercial: "Коммерческие помещения",
 };
 
-function mapCategory(row: DbProperty): PublicCategory {
-  if (row.deal_type === "rent") return "rent";
+function mapPropertyType(row: DbProperty): PublicPropertyType {
+  if (row.category === "commercial") return "commercial";
   if (row.category === "newbuild") return "newbuild";
   if (row.category === "house" || row.category === "houses") return "houses";
-  return "sale";
+  return "apartment";
+}
+
+function mapCategory(row: DbProperty): PublicCategory {
+  const type = mapPropertyType(row);
+  if (type !== "apartment") return type;
+  return row.deal_type === "rent" ? "rent" : "sale";
 }
 
 function mapProperty(row: DbProperty): PublicProperty {
@@ -98,6 +108,8 @@ function mapProperty(row: DbProperty): PublicProperty {
     id: row.id,
     title: row.title,
     category: mapCategory(row),
+    propertyType: mapPropertyType(row),
+    dealType: row.deal_type === "rent" ? "rent" : "sale",
     district: row.district ?? "",
     address: row.address ?? "",
     landmark: row.landmark ?? "",

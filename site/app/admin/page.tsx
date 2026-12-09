@@ -50,7 +50,15 @@ type ExistingPhoto = {
   url: string;
 };
 
-type Category = "sale" | "rent" | "newbuild" | "houses";
+type Category = "apartment-sale" | "apartment-rent" | "newbuild-sale" | "newbuild-rent" | "houses-sale" | "houses-rent" | "commercial-sale" | "commercial-rent";
+
+function categoryFromDatabase(propertyCategory: string, dealType: string): Category {
+  const deal = dealType === "rent" ? "rent" : "sale";
+  if (propertyCategory === "commercial") return "commercial-" + deal as Category;
+  if (propertyCategory === "house" || propertyCategory === "houses") return "houses-" + deal as Category;
+  if (propertyCategory === "newbuild") return "newbuild-" + deal as Category;
+  return "apartment-" + deal as Category;
+}
 
 type JoymeeImportDraft = {
   data: Record<string, unknown>;
@@ -186,7 +194,7 @@ export default function AdminPage() {
 
   const [title, setTitle] = useState("");
   const [urgency, setUrgency] = useState<UrgencyLevel>("standard");
-  const [category, setCategory] = useState<Category>("sale");
+  const [category, setCategory] = useState<Category>("apartment-sale");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
@@ -230,7 +238,7 @@ export default function AdminPage() {
         photos.push(await preparePhoto(image, i));
       }
       resetEditor();
-      setTitle(draft.title); setCategory(draft.rent ? "rent" : "sale");
+      setTitle(draft.title); setCategory(draft.category as Category);
       setUrgency(draft.urgency);
       setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
       setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
@@ -376,7 +384,11 @@ export default function AdminPage() {
           photos.push(await preparePhoto(original, index));
         }
         const categoryText = value("category");
-        const nextCategory: Category = categoryText === "rent" ? "rent" : categoryText === "newbuild" ? "newbuild" : categoryText === "houses" ? "houses" : "sale";
+        const rentDetected = /аренд|сда[её]тся|сдам|сдаю|посуточно/i.test(value("description") + " " + String(draft.data.deal_type ?? ""));
+        const nextCategory: Category = categoryText === "commercial" ? (rentDetected ? "commercial-rent" : "commercial-sale")
+          : categoryText === "newbuild" ? (rentDetected ? "newbuild-rent" : "newbuild-sale")
+            : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
+              : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
         const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
         const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
         resetEditor();
@@ -570,9 +582,7 @@ export default function AdminPage() {
         .single();
       if (error) throw error;
 
-      const dbCategory: Category = data.category === "house" || data.category === "houses"
-        ? "houses"
-        : data.category === "newbuild" ? "newbuild" : data.deal_type === "rent" ? "rent" : "sale";
+      const dbCategory = categoryFromDatabase(data.category, data.deal_type);
       const featureData = (data.features ?? {}) as Record<string, unknown>;
       setTitle(data.title ?? "");
       setUrgency(
@@ -641,7 +651,7 @@ export default function AdminPage() {
     setExistingPhotos([]);
     setRemovedPhotoPaths([]);
     setFiles([]);
-    setTitle(""); setUrgency("standard"); setCategory("sale"); setDistrict(""); setAddress("");
+    setTitle(""); setUrgency("standard"); setCategory("apartment-sale"); setDistrict(""); setAddress("");
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
@@ -770,18 +780,19 @@ export default function AdminPage() {
     let saveStage = "записи карточки";
 
     try {
-      const dbCategory =
-        category === "houses"
-          ? "house"
-          : category === "newbuild"
-            ? "newbuild"
+      const dbCategory = category.startsWith("houses-")
+        ? "house"
+        : category.startsWith("newbuild-")
+          ? "newbuild"
+          : category.startsWith("commercial-")
+            ? "commercial"
             : "apartment";
 
 
       const propertyPayload = {
           title: title.trim(),
           category: dbCategory,
-          deal_type: category === "rent" ? "rent" : "sale",
+          deal_type: category.endsWith("-rent") ? "rent" : "sale",
           status: publish ? "published" : "draft",
           district: district || null,
           address: address || null,
@@ -925,7 +936,7 @@ export default function AdminPage() {
 
       setTitle("");
       setUrgency("standard");
-      setCategory("sale");
+      setCategory("apartment-sale");
       setDistrict("");
       setAddress("");
       setLandmark("");
@@ -1248,10 +1259,14 @@ export default function AdminPage() {
                 setCategory(event.target.value as Category)
               }
             >
-              <option value="sale">Продажа</option>
-              <option value="rent">Аренда</option>
-              <option value="newbuild">Новостройки</option>
-              <option value="houses">Дома</option>
+              <option value="apartment-sale">Квартира / продажа</option>
+              <option value="apartment-rent">Квартира / аренда</option>
+              <option value="newbuild-sale">Новостройка / продажа</option>
+              <option value="newbuild-rent">Новостройка / аренда</option>
+              <option value="houses-sale">Дом / продажа</option>
+              <option value="houses-rent">Дом / аренда</option>
+              <option value="commercial-sale">Коммерческое помещение / продажа</option>
+              <option value="commercial-rent">Коммерческое помещение / аренда</option>
             </select>
           </label>
 

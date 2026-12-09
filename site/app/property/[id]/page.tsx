@@ -54,7 +54,7 @@ export default async function PropertyPage({ params }: PageProps) {
   const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
 
   const facts: [string, string][] = [
-    ["Категория", property.category === "rent" ? "Аренда" : property.category === "newbuild" ? "Новостройка" : property.category === "houses" ? "Дом" : "Продажа"],
+    ["Категория", (property.dealType === "rent" ? "Аренда" : "Продажа") + " · " + (property.propertyType === "commercial" ? "Коммерческое помещение" : property.propertyType === "newbuild" ? "Новостройка" : property.propertyType === "houses" ? "Дом" : "Квартира")],
     ["Комнаты", property.rooms ? String(property.rooms) : "Не указано"],
     ["Планировка", property.layout || "Не указано"],
     ["Площадь", property.area ? `${property.area} м²` : "Не указано"],
@@ -68,7 +68,7 @@ export default async function PropertyPage({ params }: PageProps) {
 
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": property.category === "houses" ? "House" : "Apartment",
+    "@type": property.propertyType === "commercial" ? "RealEstateListing" : property.propertyType === "houses" ? "House" : "Apartment",
     "@id": `${canonicalUrl}#property`,
     name: property.title,
     description: property.description,

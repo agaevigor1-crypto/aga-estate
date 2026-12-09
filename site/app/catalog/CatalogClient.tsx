@@ -15,6 +15,7 @@ const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "rent", label: "Аренда" },
   { id: "newbuild", label: "Новостройки" },
   { id: "houses", label: "Дома" },
+  { id: "commercial", label: "Коммерческие помещения" },
 ];
 
 const districts = [
@@ -75,7 +76,10 @@ export default function CatalogClientPage({
     () =>
       properties.filter((property) => {
         return (
-          (category === "all" || property.category === category) &&
+          (category === "all" ||
+            (category === "sale" || category === "rent"
+              ? property.dealType === category
+              : property.propertyType === category)) &&
           (!district || property.district === district) &&
           (rooms === "Любое количество" || property.rooms === Number(rooms)) &&
           (maxPrice === "" || property.price <= Number(maxPrice)) &&
@@ -192,7 +196,10 @@ export default function CatalogClientPage({
                   <div className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs uppercase tracking-wider text-[#a34d68]">
-                      {categoryLabels[property.category] + (property.complex ? " · " + property.complex : "")}
+                      {(property.propertyType === "apartment"
+                        ? categoryLabels[property.category]
+                        : (property.dealType === "rent" ? "Аренда" : "Продажа") + " · " + categoryLabels[property.category]) +
+                        (property.complex ? " · " + property.complex : "")}
                     </p>
                     {property.urgency && property.urgency !== "urgent" && (
                       <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>

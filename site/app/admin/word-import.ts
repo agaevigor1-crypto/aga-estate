@@ -128,6 +128,15 @@ export async function readListing(file: File) {
     || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
     || "";
   const namedPlace = address ? "" : description.match(/(?:^|[\s,])([А-ЯЁ][\p{L}-]{2,})\s+\d{1,3}\s+(?:дом|д\.?|квартира|кв\.?|этаж)/u)?.[1] ?? "";
+  const isRent = /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
+  const propertyType = /коммерческ|нежил\w*\s+помещ|офис|торгов\w*\s+помещ|магазин|склад|бизнес[- ]центр/i.test(sourceText)
+    ? "commercial"
+    : /частн\w*\s+дом|коттедж|таунхаус|домовладение/i.test(sourceText)
+      ? "houses"
+      : /новострой\w*|первичн\w*\s+рынок/i.test(sourceText)
+        ? "newbuild"
+        : "apartment";
+  const listingCategory = propertyType + "-" + (isRent ? "rent" : "sale");
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
   const titleAnchor = complex ? "ЖК " + complex : landmark && landmark !== rawDistrict ? landmark : namedPlace || quarterReference;
@@ -135,7 +144,7 @@ export async function readListing(file: File) {
     .filter((part, index, all) => Boolean(part) && all.indexOf(part) === index)
     .join(" · ")
     || usableTitleSeed
-    || (rooms ? rooms + "-комнатная квартира" : "Квартира");
+    || (rooms ? rooms + "-комнатная " + (propertyType === "houses" ? "дом" : propertyType === "commercial" ? "коммерческое помещение" : "квартира") : propertyType === "houses" ? "Дом" : propertyType === "commercial" ? "Коммерческое помещение" : "Квартира");
   const urgentTitle = /срочн/i.test(description) ? "Срочно" : "";
   const area = field("Общая площадь", "Площадь").match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", ".")
     ?? description.match(/площад[ьи][^\d]*(\d+(?:[.,]\d+)?)/i)?.[1].replace(",", ".")
@@ -164,7 +173,6 @@ export async function readListing(file: File) {
   const detectedAmenities = propertyAmenities
     .filter((amenity) => amenity.terms.test(cleanDescription + "\n" + description))
     .map((amenity) => amenity.id);
-  const isRent = /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
   const generatedDescription = [
     complex && `ЖК ${complex}.`,
     rawDistrict && rawDistrict + ".",
@@ -178,7 +186,7 @@ export async function readListing(file: File) {
     /мебел|укомплект/i.test(description) && /техник/i.test(description)
       ? "С мебелью и бытовой техникой."
       : /мебел|укомплект/i.test(description) ? "С мебелью." : "",
-    /срочно/i.test(description) && "Срочная продажа.",
+    /срочно/i.test(description) && (isRent ? "Срочная аренда." : "Срочная продажа."),
     cleanDescription,
   ].filter(Boolean).join(" ").replace(/\s+/g, " ").replace(/(?:\.\s*){2,}/g, ". ").trim();
   const amountText = priceLine.replace(/\s*(?:тыс(?:яч)?|к)\s*$/i, "").replace(/[^\d.,]/g, "").trim();
@@ -190,7 +198,7 @@ export async function readListing(file: File) {
     ? String(Math.round(priceNumber / 1000) * 1000)
     : "";
   return {
-    images, title: title.join(" · "), complex,
+    images, title: title.join(" · "), complex, category: listingCategory,
     urgency: /срочн/i.test(description) ? "urgent" as const : "standard" as const,
     districtText: rawDistrict,
     description: generatedDescription, price: amount,

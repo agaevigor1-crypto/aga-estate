@@ -1,7 +1,7 @@
 export type Property = {
   id: string;
   title: string;
-  category: "sale" | "rent" | "newbuild" | "houses";
+  category: "sale" | "rent" | "newbuild" | "houses" | "commercial";
   district: string;
   address: string;
   landmark: string;
@@ -58,4 +58,5 @@ export const categoryLabels: Record<Property["category"], string> = {
   rent: "Аренда",
   newbuild: "Новостройки",
   houses: "Дома",
+  commercial: "Коммерческие помещения",
 };

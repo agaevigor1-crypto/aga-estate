@@ -5,9 +5,9 @@ import SiteHeader from "./components/SiteHeader";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Category = "sale" | "rent" | "newbuild" | "houses";
+type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 
-const types: Category[] = ["sale", "rent", "newbuild", "houses"];
+const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
 
 const districts = [
   "Алмазарский",
@@ -27,7 +27,7 @@ const districts = [
 const translations = {
   RU: {
     tagline: "НЕДВИЖИМОСТЬ ТАШКЕНТА",
-    nav: ["Продажа", "Аренда", "Новостройки", "Дома"],
+    nav: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"],
     title: "Найдите пространство",
     accent: "для новой жизни",
     subtitle:
@@ -35,7 +35,7 @@ const translations = {
     search: "Найти недвижимость",
     location: "Район или ориентир",
     all: "Все районы",
-    categories: ["Продажа", "Аренда", "Новостройки", "Дома"],
+    categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"],
     section: "Найдите свой вариант",
     sectionText: "Выберите категорию недвижимости",
     contact: "Связаться с нами",
@@ -44,7 +44,7 @@ const translations = {
   },
   UZ: {
     tagline: "TOSHKENT KO'CHMAS MULKI",
-    nav: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar"],
+    nav: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"],
     title: "Yangi makon toping",
     accent: "yangi hayot uchun",
     subtitle:
@@ -52,7 +52,7 @@ const translations = {
     search: "Ko'chmas mulkni izlash",
     location: "Tuman yoki mo'ljal",
     all: "Barcha tumanlar",
-    categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar"],
+    categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"],
     section: "O'z variantingizni toping",
     sectionText: "Ko'chmas mulk turini tanlang",
     contact: "Biz bilan bog'lanish",

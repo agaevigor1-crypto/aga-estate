@@ -6,6 +6,7 @@ const categories = [
   ["Аренда", "/catalog?category=rent"],
   ["Новостройки", "/catalog?category=newbuild"],
   ["Дома", "/catalog?category=houses"],
+  ["Коммерческие помещения", "/catalog?category=commercial"],
 ] as const;
 
 const districts = [
