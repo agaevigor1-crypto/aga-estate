@@ -88,6 +88,7 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
       <SiteHeader
         newsLabel={newsLabel}
+        contactLabel={lang === "RU" ? "Контакты" : "Aloqa"}
         languageControl={
           <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
             {(["RU", "UZ"] as const).map((language) => (
@@ -167,11 +168,11 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
                 : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
             </p>
           </div>
-          {latestNews.length > 0 && (
-            <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f3dce2] bg-[#fff8fa] p-5 text-[#30212a] shadow-2xl lg:col-span-2 xl:col-span-1 xl:self-center">
-              <h2 id="hero-news-heading" className="text-lg font-semibold text-[#781e38]">
-                {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
-              </h2>
+          <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f3dce2] bg-[#fff8fa] p-5 text-[#30212a] shadow-2xl lg:col-span-2 xl:col-span-1 xl:self-center">
+            <h2 id="hero-news-heading" className="text-lg font-semibold text-[#781e38]">
+              {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
+            </h2>
+            {latestNews.length > 0 && (
               <ul className="mt-2 divide-y divide-[#eadde1]">
                 {latestNews.map((article) => (
                   <li key={article.id}>
@@ -182,16 +183,19 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
                   </li>
                 ))}
               </ul>
-              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[#781e38]">
-                <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                  {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
-                </Link>
-                <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                  {lang === "UZ" ? "Aksiyalar" : "Акции"} <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            </aside>
-          )}
+            )}
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[#781e38]">
+              <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+                {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
+              </Link>
+              <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+                {lang === "UZ" ? "Aksiyalar" : "Акции"} <span aria-hidden="true">→</span>
+              </Link>
+              <a href={socialLinks[0].href} className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+                {lang === "UZ" ? "Telegram kanali" : "Канал в Telegram"} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -219,7 +223,7 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
         </div>
       </section>
 
-      <footer className="bg-[#28171e] px-6 py-10 text-white">
+      <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <div className="text-2xl font-black tracking-widest">A.G.A ESTATE</div>
@@ -228,7 +232,8 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
               {lang === "RU" ? "Фотографии и лицензии" : "Suratlar va litsenziyalar"}
             </a>
           </div>
-          <div className="text-left">
+          <div>
+            <h2 className="mb-2 text-base font-semibold">{lang === "RU" ? "Контакты" : "Aloqa"}</h2>
             <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
               {t.contact}: +998 88 751 99 99
             </a>

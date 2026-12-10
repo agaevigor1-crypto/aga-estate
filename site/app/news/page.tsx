@@ -19,6 +19,7 @@ export default async function NewsPage() {
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold text-[#252020] sm:text-5xl">Новости недвижимости</h1>
+        <a href="https://t.me/orient_luxury_uz" className="mt-4 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">Канал A.G.A. Estate в Telegram</a>
         <section id="promotions" aria-labelledby="promotions-heading" className="mt-8 scroll-mt-40 rounded-2xl border border-[#eadde1] bg-[#fff8fa] p-5 sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="promotions-heading" className="text-xl font-semibold text-[#781e38] sm:text-2xl">Акции застройщиков</h2>
