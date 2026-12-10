@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPropertyNews } from "../lib/property-news-feed";
 import CatalogClient from "./CatalogClient";
 import { getPublishedProperties } from "../lib/public-properties";
 
@@ -36,9 +37,10 @@ export default async function CatalogPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const [properties, query] = await Promise.all([
+  const [properties, query, news] = await Promise.all([
     getPublishedProperties(),
     searchParams,
+    getPropertyNews(),
   ]);
 
   const structuredData = {
@@ -69,6 +71,7 @@ export default async function CatalogPage({
       />
       <CatalogClient
         properties={properties}
+        latestNews={news.slice(0, 3)}
         initialCategory={query.category ?? "all"}
         initialDistrict={query.district ?? ""}
       />

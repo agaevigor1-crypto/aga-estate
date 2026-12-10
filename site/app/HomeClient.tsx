@@ -3,17 +3,12 @@
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SiteHeader from "./components/SiteHeader";
+import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
-
-const socialLinks = [
-  { label: "Telegram", href: "https://t.me/orient_luxury_uz" },
-  { label: "Facebook", href: "https://www.facebook.com/igor.agaev.7/" },
-  { label: "Instagram", href: "https://www.instagram.com/a.g.a_estate/" },
-];
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
 
@@ -191,7 +186,7 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
               <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
                 {lang === "UZ" ? "Aksiyalar" : "Акции"} <span aria-hidden="true">→</span>
               </Link>
-              <a href={socialLinks[0].href} className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+              <a href={telegramChannel} className="py-1 underline-offset-4 hover:underline focus-visible:underline">
                 {lang === "UZ" ? "Telegram kanali" : "Канал в Telegram"} <span aria-hidden="true">→</span>
               </a>
             </div>

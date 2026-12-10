@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import FavoriteButton from "../account/FavoriteButton";
+import { socialLinks, telegramChannel } from "../lib/social-links";
+import type { PropertyNews } from "../lib/property-news";
 import SiteHeader from "../components/SiteHeader";
 import { useMemo, useState } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
@@ -39,10 +41,12 @@ const fieldClass =
 
 export default function CatalogClientPage({
   properties,
+  latestNews,
   initialCategory = "all",
   initialDistrict = "",
 }: {
   properties: PublicProperty[];
+  latestNews: PropertyNews[];
   initialCategory?: string;
   initialDistrict?: string;
 }) {
@@ -96,12 +100,37 @@ export default function CatalogClientPage({
       <SiteHeader />
 
       <section className="bg-[#28171e] px-6 py-14 text-white">
-        <div className="mx-auto max-w-6xl">
-          <p className="mb-3 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
-          <h1 className="text-4xl font-semibold md:text-5xl">Каталог недвижимости в Ташкенте</h1>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-[#dfcbd1]">
-            Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.
-          </p>
+        <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">
+          <div>
+            <p className="mb-3 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
+            <h1 className="text-4xl font-semibold md:text-5xl">Каталог недвижимости в Ташкенте</h1>
+            <p className="mt-4 max-w-xl text-sm leading-7 text-[#dfcbd1]">
+              Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.
+            </p>
+            <nav aria-label="Контакты и социальные сети" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link href="/#contacts" className="font-semibold underline underline-offset-4">Контакты</Link>
+              {socialLinks.map(({ label, href }) => (
+                <a key={label} href={href} className="text-[#e0b3bf] underline underline-offset-4 hover:text-white">{label}</a>
+              ))}
+            </nav>
+          </div>
+
+          <aside aria-labelledby="catalog-news-heading" className="rounded-2xl border border-white/15 bg-white/5 p-5">
+            <h2 id="catalog-news-heading" className="text-lg font-semibold">Новости недвижимости</h2>
+            {latestNews.length > 0 && (
+              <ul className="mt-2 divide-y divide-white/15">
+                {latestNews.map(({ id, title }) => (
+                  <li key={id}>
+                    <Link href={`/news#${id}`} className="block py-2 text-sm leading-snug text-[#dfcbd1] hover:text-white hover:underline">{title}</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
+              <Link href="/news" className="underline underline-offset-4">Все новости</Link>
+              <a href={telegramChannel} className="underline underline-offset-4">Канал в Telegram</a>
+            </div>
+          </aside>
         </div>
       </section>
 
