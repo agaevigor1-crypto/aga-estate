@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { validateUserListing } from "../lib/user-listing-check";
+import { getListingFieldErrors, getListingTextHint } from "../lib/user-listing-check";
 import { compressPhoto } from "../lib/property-photo";
 import type { PublicProperty } from "../lib/public-properties";
 import { categoryLabels } from "../lib/public-properties";
@@ -45,6 +45,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("submit");
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -122,6 +123,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
   }
 
   function editListing(item: UserSubmission | null) {
+    setShowFieldErrors(false);
     draftId.current = null;
     setEditing(item);
     setDraft({ ...emptyDraft, ...item?.payload });
@@ -204,6 +206,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   async function submitListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
+    setNotice("");
+    const errors = getListingFieldErrors(draft, photos.length);
+    const first = Object.keys(errors)[0];
+    setShowFieldErrors(Boolean(first));
+    if (first) {
+      const field = event.currentTarget.elements.namedItem(first);
+      if (field instanceof HTMLElement) field.focus();
+      return;
+    }
     await saveListing("submit");
   }
 
@@ -233,7 +245,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setPassword(""); setNotice("Вы вышли из кабинета.");
   }
 
-  const listingHint = draft.title && draft.description ? validateUserListing(draft.title, draft.description) : null;
+  const fieldErrors = showFieldErrors ? getListingFieldErrors(draft, photos.length) : {};
+  function fieldMessage(field: keyof typeof fieldErrors) {
+    const message = fieldErrors[field];
+    return message && <span id={"listing-error-" + field} className="mt-1 block text-sm text-red-800">{message}</span>;
+  }
+
+  const listingHint = draft.title && draft.description ? getListingTextHint(draft.title, draft.description) : null;
 
   if (checkingAuth) return <main className="flex min-h-screen items-center justify-center bg-[#28171e] text-white">Загружаю кабинет…</main>;
 
@@ -277,22 +295,22 @@ export default function AccountClient({ properties }: { properties: PublicProper
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
         {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold">{editing ? "Редактировать объявление" : "Новое объявление"}</h2><p className="mt-2 text-sm text-[#806b74]">Сначала объявление увидит модератор. После одобрения оно появится в каталоге.</p>
           <form noValidate onSubmit={submitListing} className="mt-6 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm sm:col-span-2">Заголовок *<input className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+            <label className="text-sm sm:col-span-2">Заголовок *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
             <label className="text-sm">Тип объявления<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
-            <label className="text-sm">Цена, у.е. *<input className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} /></label>
+            <label className="text-sm">Цена, у.е. *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
             <label className="text-sm">ЖК<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
-            <label className="text-sm">Район<input className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })} /></label>
+            <label className="text-sm">Район *<input name="district" aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })} />{fieldMessage("district")}</label>
             <label className="text-sm">Комнат<input className={inputClass} type="number" min="0" value={draft.rooms} onChange={(e) => setDraft({ ...draft, rooms: e.target.value })} /></label>
-            <label className="text-sm">Площадь, м² *<input className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} /></label>
-            <label className="text-sm">Этаж *<input className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} /></label>
-            <label className="text-sm">Этажность дома *<input className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} /></label>
+            <label className="text-sm">Площадь, м² *<input name="area" aria-invalid={Boolean(fieldErrors.area)} aria-describedby={fieldErrors.area ? "listing-error-area" : undefined} className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />{fieldMessage("area")}</label>
+            <label className="text-sm">Этаж *<input name="floor" aria-invalid={Boolean(fieldErrors.floor)} aria-describedby={fieldErrors.floor ? "listing-error-floor" : undefined} className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} />{fieldMessage("floor")}</label>
+            <label className="text-sm">Этажность дома *<input name="totalFloors" aria-invalid={Boolean(fieldErrors.totalFloors)} aria-describedby={fieldErrors.totalFloors ? "listing-error-totalFloors" : undefined} className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} />{fieldMessage("totalFloors")}</label>
             <label className="text-sm">Адрес<input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
             <label className="text-sm">Ориентир<input className={inputClass} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} /></label>
             <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">Кто размещает объявление?</legend>
               <div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "owner"} onChange={() => setPosterType("owner")} />Собственник</label>
                 <label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "realtor"} onChange={() => setPosterType("realtor")} />Риелтор</label></div>
             </fieldset>
-            <label className="text-sm">Телефон {posterType === "owner" ? "собственника" : "риелтора"} *<input className={inputClass} type="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} /></label>
+            <label className="text-sm">Телефон {posterType === "owner" ? "собственника" : "риелтора"} *<input name="phone" aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "listing-error-phone" : undefined} className={inputClass} type="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />{fieldMessage("phone")}</label>
             <div className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
               <label className="flex items-center gap-3 font-semibold"><input type="checkbox" checked={mortgageAvailable} onChange={(e) => { setMortgageAvailable(e.target.checked); if (!e.target.checked) setMortgageAmount(""); }} />Объект подходит под ипотеку</label>
               <p className="mt-1 text-xs text-[#806b74]">Цена объекта и сумма, которую можно оформить в ипотеку, указываются отдельно.</p>
@@ -301,19 +319,21 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">Удобства объекта</legend>
               <div className="grid gap-3 sm:grid-cols-2">{propertyAmenities.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={amenities.includes(item.id)} onChange={() => setAmenities((current) => current.includes(item.id) ? current.filter((value) => value !== item.id) : [...current, item.id])} />{item.label}</label>)}</div>
             </fieldset>
-            <label className="text-sm sm:col-span-2">Описание *<textarea className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
+            <label className="text-sm sm:col-span-2">Описание (от 30 символов) *<textarea name="description" aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "listing-error-description" : undefined} className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />{fieldMessage("description")}</label>
             <label className="text-sm">Состояние<input className={inputClass} maxLength={120} value={condition} onChange={e => setCondition(e.target.value)} /></label>
             <label className="text-sm">Планировка<input className={inputClass} maxLength={120} value={layout} onChange={e => setLayout(e.target.value)} /></label>
             {listingHint && <p className="text-sm text-[#806b74] sm:col-span-2">{listingHint}</p>}
             <fieldset disabled={busy} className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
               <legend className="px-1 text-sm font-semibold">Фотографии *</legend>
-              <label className="block text-sm">Добавить фото (до 20)<input type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
+              <label className="block text-sm">Добавить фото (до 20)<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
+              {fieldMessage("photos")}
               {photos.map((photo, index) => <div key={photo.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                 <span className="break-all">{photo.name}{index === 0 && " · Главное фото"}</span>
                 {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>Сделать главным</button>}
                 <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>Убрать</button>
               </div>)}
             </fieldset>
+            {Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">Проверьте выделенные поля, затем отправьте объявление снова.</p>}
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">Сохранить черновик</button>
               <button disabled={busy} className="rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Сохраняю…" : "Отправить на проверку"}</button>
