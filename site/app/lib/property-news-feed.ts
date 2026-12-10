@@ -128,15 +128,10 @@ export const getDeveloperPromotions = cache(async () => {
   const base = "https://nrg-bi.uz";
   const promotions = new Map<string, { title: string; url: string; endsOn: string }>();
   const today = tashkentDate.format(Date.now());
-  let html: string;
-  try {
-    html = await fetchSource(base + "/uz-ru/promotion");
-  } catch {
-    return [];
-  }
+  const html = await fetchSource(base + "/uz-ru/promotion").catch(() => "");
   for (const [, path, title, card] of html.matchAll(/<a\s+href="(\/uz-ru\/promotion\/[^"?#]+)"\s+aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     const date = card.match(/>\s*до\s+(\d{1,2})\s+([а-яё]+)\s+(\d{4})\s*</i);
-    if (!date) continue;
+    if (!date || /^передача\s+ключей/iu.test(decodeText(title))) continue;
     const endsAt = russianDate(date[1], date[2], date[3]);
     if (!Number.isFinite(endsAt)) continue;
     const endsOn = tashkentDate.format(endsAt);
@@ -144,7 +139,15 @@ export const getDeveloperPromotions = cache(async () => {
     const url = new URL(decodeText(path), base).href;
     promotions.set(url, { title: decodeText(title), url, endsOn });
   }
-  return [...promotions.values()];
+  if (promotions.size) return [...promotions.values()];
+  // Проверенные предложения с официальной страницы на случай сбоя источника.
+  return [
+    { title: "BIG Foyda — выгода 15% на квартиры с ремонтом BIG+", path: "big_foyda-15", endsOn: "2027-01-10" },
+    { title: "Biznez Imkoniyat от NRG-BI и Ipak Yuli Bank", path: "biznez-imkoniyat-ot-nrg-bi-i-ipak-yuli-bank", endsOn: "2027-05-20" },
+    { title: "FIX Price — фиксированная цена", path: "fix-price-my-zamorozili-cenu!", endsOn: "2026-12-31" },
+  ].filter(promo => promo.endsOn >= today).map(({ title, path, endsOn }) => ({
+    title, endsOn, url: `${base}/uz-ru/promotion/${path}`,
+  }));
 });
 
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
