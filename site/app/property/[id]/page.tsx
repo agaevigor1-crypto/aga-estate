@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import PropertyComments from "../../components/PropertyComments";
+import FavoriteButton from "../../account/FavoriteButton";
 import SiteHeader from "../../components/SiteHeader";
 import { notFound } from "next/navigation";
 import PropertyGallery from "../PropertyGallery";
@@ -109,7 +111,8 @@ export default async function PropertyPage({ params }: PageProps) {
           ← Вернуться в каталог
         </Link>
 
-        <div className="mt-6 rounded-2xl bg-[#28171e] p-8 text-white">
+        <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
+          <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
           {property.urgency && (
             <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
@@ -153,6 +156,7 @@ export default async function PropertyPage({ params }: PageProps) {
             </p>
           </section>
         )}
+        <PropertyComments key={property.id} propertyId={property.id} />
       </section>
 
       <footer className="mt-16 bg-[#28171e] px-6 py-8 text-center text-white">

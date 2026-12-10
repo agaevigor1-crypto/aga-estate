@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import FavoriteButton from "../account/FavoriteButton";
 import SiteHeader from "../components/SiteHeader";
 import { useMemo, useState } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
@@ -165,7 +166,8 @@ export default function CatalogClientPage({
         {filteredProperties.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProperties.map((property) => (
-              <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
+              <article key={property.id} className="relative overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
+                <FavoriteButton propertyId={property.id} />
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="relative aspect-[5/4] bg-[#f3eaed]">
                     {property.photos[0] ? (

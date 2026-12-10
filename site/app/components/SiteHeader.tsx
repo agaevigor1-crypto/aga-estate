@@ -28,6 +28,7 @@ export default function SiteHeader({ languageControl, newsLabel = "Новост�
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">Главная</Link>
             <Link href="/#contacts" className="text-[#4b3540] hover:text-[#781e38] focus-visible:underline">{contactLabel}</Link>
             {languageControl}
+            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">Кабинет</Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
           </div>
         </div>
