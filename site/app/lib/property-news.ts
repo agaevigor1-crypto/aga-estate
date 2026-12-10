@@ -1,9 +1,9 @@
-type PropertyNews = {
+export type PropertyNews = {
   id: string;
   date: string;
   title: string;
-  titleUz: string;
-  summary: string;
+  titleUz?: string;
+  summary?: string;
   source: { name: string; url: string };
 };
 

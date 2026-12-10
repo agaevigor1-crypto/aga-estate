@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "../components/SiteHeader";
-import { propertyNews } from "../lib/property-news";
+import { getPropertyNews } from "../lib/property-news-feed";
 
 export const metadata: Metadata = {
   title: "Новости недвижимости | A.G.A. Estate",
@@ -12,7 +12,8 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Asia/Tashkent",
 });
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  const propertyNews = await getPropertyNews();
   return (
     <>
       <SiteHeader />
@@ -25,7 +26,7 @@ export default function NewsPage() {
                 {dateFormat.format(new Date(article.date))}
               </time>
               <h2 className="mt-2 text-xl font-semibold text-[#252020] sm:text-2xl">{article.title}</h2>
-              <p className="mt-3 max-w-prose leading-7 text-[#4b3540]">{article.summary}</p>
+              {article.summary && <p className="mt-3 max-w-prose leading-7 text-[#4b3540]">{article.summary}</p>}
               <a href={article.source.url} className="mt-4 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">
                 Источник: {article.source.name}
               </a>
