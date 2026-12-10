@@ -223,9 +223,6 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
           <div>
             <div className="text-2xl font-black tracking-widest">A.G.A ESTATE</div>
             <p className="mt-2 text-sm text-white/55">{t.footer}</p>
-            <a href="/hero-tashkent/credits.txt" className="mt-3 inline-block text-xs text-white/60 underline underline-offset-4">
-              {lang === "RU" ? "Фотографии и лицензии" : "Suratlar va litsenziyalar"}
-            </a>
           </div>
           <div>
             <h2 className="mb-2 text-base font-semibold">{lang === "RU" ? "Контакты" : "Aloqa"}</h2>

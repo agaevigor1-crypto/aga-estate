@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
 const scenes = [
-  { id: "day", ru: "Nest One", uz: "Nest One",
+  { id: "day", photographer: "Jaloliddin Ismailov", ru: "Nest One", uz: "Nest One",
     factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
     factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi." },
-  { id: "night", ru: "Tashkent City ночью", uz: "Tungi Tashkent City",
+  { id: "night", photographer: "Drksll", ru: "Tashkent City ночью", uz: "Tungi Tashkent City",
     factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
     factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi." },
-  { id: "tower", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi",
+  { id: "tower", photographer: "Ruhshona ozodova", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi",
     factRu: "375 м. Башню ввели в эксплуатацию 15 января 1985 года.",
     factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan." },
-  { id: "registan", ru: "Регистан, Самарканд", uz: "Registon, Samarqand",
+  { id: "registan", photographer: "SpeedOfLight", ru: "Регистан, Самарканд", uz: "Registon, Samarqand",
     factRu: "Медресе Улугбека построили в 1417–1420 годах. Шердор и Тилля-Кари появились в XVII веке.",
     factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan." },
   { id: "new-tashkent", ru: "Новый Ташкент", uz: "Yangi Toshkent",
@@ -138,6 +138,14 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
         <div aria-live={playing && !reduced ? "off" : "polite"}>
           <strong>{russian ? scene.ru : scene.uz}</strong>
           <p>{russian ? scene.factRu : scene.factUz}</p>
+          {"photographer" in scene && (
+            <p>
+              {russian ? "Фото" : "Foto"}{" "}
+              <a className="underline underline-offset-2" href="/hero-tashkent/credits.txt">
+                {scene.photographer}
+              </a>
+            </p>
+          )}
         </div>
       </div>
       <div className="estate-city-buttons">
