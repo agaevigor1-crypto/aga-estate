@@ -3,6 +3,7 @@
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SiteHeader from "./components/SiteHeader";
+import { propertyNews } from "./lib/property-news";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -68,6 +69,8 @@ export default function Home() {
   const [category, setCategory] = useState<Category>("sale");
   const [district, setDistrict] = useState("");
   const t = translations[lang];
+  const latestNews = propertyNews[0];
+  const newsLabel = lang === "UZ" ? "Yangiliklar" : "Новости";
 
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
@@ -79,6 +82,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
       <SiteHeader
+        newsLabel={newsLabel}
         languageControl={
           <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
             {(["RU", "UZ"] as const).map((language) => (
@@ -95,6 +99,16 @@ export default function Home() {
           </div>
         }
       />
+
+      {latestNews && (
+        <aside aria-label={newsLabel} className="border-b border-[#eadde1] bg-[#faf2f4] text-[#781e38]">
+          <Link href={`/news#${latestNews.id}`} className="mx-auto flex max-w-7xl items-center gap-x-3 px-4 py-3 text-sm hover:underline focus-visible:underline sm:px-6">
+            <span className="shrink-0 font-semibold">{newsLabel}</span>
+            <span>{lang === "UZ" ? latestNews.titleUz : latestNews.title}</span>
+            <span aria-hidden="true" className="ml-auto shrink-0">→</span>
+          </Link>
+        </aside>
+      )}
 
       <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
