@@ -45,6 +45,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [touchedFields, setTouchedFields] = useState<string[]>([]);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("submit");
@@ -71,6 +72,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     if (ownerRef.current !== (user?.id ?? null)) {
       ownerRef.current = user?.id ?? null;
       draftId.current = null;
+      setTouchedFields([]); setShowFieldErrors(false);
       setFavorites([]); setSubmissions([]); setDraft(emptyDraft);
       setEditing(null); setPhotos([]); setCondition(""); setLayout("");
       setMortgageAvailable(false); setMortgageAmount(""); setPosterType("owner"); setAmenities([]);
@@ -124,6 +126,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   function editListing(item: UserSubmission | null) {
     setShowFieldErrors(false);
+    setTouchedFields([]);
     draftId.current = null;
     setEditing(item);
     setDraft({ ...emptyDraft, ...item?.payload });
@@ -245,10 +248,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setPassword(""); setNotice("Вы вышли из кабинета.");
   }
 
-  const fieldErrors = showFieldErrors ? getListingFieldErrors(draft, photos.length) : {};
+  const allFieldErrors = getListingFieldErrors(draft, photos.length);
+  const fieldErrors = showFieldErrors ? allFieldErrors : Object.fromEntries(
+    Object.entries(allFieldErrors).filter(([field]) => touchedFields.includes(field)),
+  ) as typeof allFieldErrors;
   function fieldMessage(field: keyof typeof fieldErrors) {
     const message = fieldErrors[field];
-    return message && <span id={"listing-error-" + field} className="mt-1 block text-sm text-red-800">{message}</span>;
+    return message && <span id={"listing-error-" + field} aria-live="polite" className="mt-1 block text-sm text-red-800">{message}</span>;
   }
 
   const listingHint = draft.title && draft.description ? getListingTextHint(draft.title, draft.description) : null;
@@ -294,7 +300,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
         <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", "Подать объявление"], ["favorites", `Избранное (${favorites.length})`], ["listings", `Мои объявления (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
         {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold">{editing ? "Редактировать объявление" : "Новое объявление"}</h2><p className="mt-2 text-sm text-[#806b74]">Сначала объявление увидит модератор. После одобрения оно появится в каталоге.</p>
-          <form noValidate onSubmit={submitListing} className="mt-6 grid gap-4 sm:grid-cols-2">
+          <form noValidate onSubmit={submitListing} onBlur={(event) => {
+            const field = event.target;
+            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.name || field.type === "file") return;
+            setTouchedFields((current) => current.includes(field.name) ? current : [...current, field.name]);
+          }} className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="text-sm sm:col-span-2">Заголовок *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
             <label className="text-sm">Тип объявления<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
             <label className="text-sm">Цена, у.е. *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
@@ -333,7 +343,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
                 <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>Убрать</button>
               </div>)}
             </fieldset>
-            {Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">Проверьте выделенные поля, затем отправьте объявление снова.</p>}
+            {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">Проверьте выделенные поля, затем отправьте объявление снова.</p>}
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">Сохранить черновик</button>
               <button disabled={busy} className="rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Сохраняю…" : "Отправить на проверку"}</button>
