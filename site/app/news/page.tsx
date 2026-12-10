@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import SiteHeader from "../components/SiteHeader";
-import { getPropertyNews } from "../lib/property-news-feed";
+import { getDeveloperPromotions, getPropertyNews } from "../lib/property-news-feed";
 
 export const metadata: Metadata = {
   title: "Новости недвижимости | A.G.A. Estate",
@@ -13,12 +13,32 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 });
 
 export default async function NewsPage() {
-  const propertyNews = await getPropertyNews();
+  const [propertyNews, promotions] = await Promise.all([getPropertyNews(), getDeveloperPromotions()]);
   return (
     <>
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold text-[#252020] sm:text-5xl">Новости недвижимости</h1>
+        <section id="promotions" aria-labelledby="promotions-heading" className="mt-8 scroll-mt-40 rounded-2xl border border-[#eadde1] bg-[#fff8fa] p-5 sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <h2 id="promotions-heading" className="text-xl font-semibold text-[#781e38] sm:text-2xl">Акции застройщиков</h2>
+            <a href="https://nrg-bi.uz/uz-ru/promotion" className="text-sm text-[#781e38] underline underline-offset-4">Все акции NRG‑BI</a>
+          </div>
+          {promotions.length > 0 ? (
+            <ul className="mt-2 divide-y divide-[#eadde1]">
+              {promotions.map((promo) => (
+                <li key={promo.url} className="py-3">
+                  <a href={promo.url} className="font-medium text-[#30212a] hover:underline focus-visible:underline">
+                    {promo.title}
+                  </a>
+                  <p className="mt-1 text-sm text-[#66525a]">NRG‑BI · до <time dateTime={promo.endsOn}>{dateFormat.format(new Date(promo.endsOn))}</time></p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-[#66525a]">Действующие предложения можно проверить на сайте NRG‑BI.</p>
+          )}
+        </section>
         <div className="mt-8 divide-y divide-[#eadde1] border-y border-[#eadde1]">
           {propertyNews.map((article) => (
             <article key={article.id} id={article.id} className="scroll-mt-40 py-7 sm:py-9">

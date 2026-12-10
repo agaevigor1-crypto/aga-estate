@@ -176,9 +176,14 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
                   </li>
                 ))}
               </ul>
-              <Link href="/news" className="mt-1 inline-block rounded-md py-1 text-sm font-semibold text-[#781e38] underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
-              </Link>
+              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[#781e38]">
+                <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+                  {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
+                </Link>
+                <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
+                  {lang === "UZ" ? "Aksiyalar" : "Акции"} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
             </aside>
           )}
         </div>

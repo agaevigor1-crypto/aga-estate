@@ -124,6 +124,29 @@ async function loadMillennium(): Promise<PropertyNews[]> {
   return articles;
 }
 
+export const getDeveloperPromotions = cache(async () => {
+  const base = "https://nrg-bi.uz";
+  const promotions = new Map<string, { title: string; url: string; endsOn: string }>();
+  const today = tashkentDate.format(Date.now());
+  let html: string;
+  try {
+    html = await fetchSource(base + "/uz-ru/promotion");
+  } catch {
+    return [];
+  }
+  for (const [, path, title, card] of html.matchAll(/<a\s+href="(\/uz-ru\/promotion\/[^"?#]+)"\s+aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const date = card.match(/>\s*до\s+(\d{1,2})\s+([а-яё]+)\s+(\d{4})\s*</i);
+    if (!date) continue;
+    const endsAt = russianDate(date[1], date[2], date[3]);
+    if (!Number.isFinite(endsAt)) continue;
+    const endsOn = tashkentDate.format(endsAt);
+    if (endsOn < today) continue;
+    const url = new URL(decodeText(path), base).href;
+    promotions.set(url, { title: decodeText(title), url, endsOn });
+  }
+  return [...promotions.values()];
+});
+
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
   const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
