@@ -12,6 +12,7 @@ const topic = /недвижимост|ипотек|кадастр|новостр
 const maxAge = 60 * 24 * 60 * 60 * 1000;
 const localContext = /узбекистан|ташкент|самарканд|бухар[аеы]|андижан|ферган|наманган|кашкадар|сурхандар|хорезм|каракалпак|нукус|навои|джизак|сырдар/iu;
 const unrelated = /fashion week|турнир|марафон|олимпиад|эстафет|футбол|концерт|благотворительности/iu;
+const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const tashkentDate = new Intl.DateTimeFormat("en-CA", {
   year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tashkent",
 });
@@ -30,14 +31,14 @@ function readField(item: string, tag: string) {
   return decodeText(item.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "i"))?.[1] ?? "");
 }
 
-function toNews(rawTitle: string, publishedAt: number, url: URL, name: string): PropertyNews | null {
+function toNews(rawTitle: string, publishedAt: number, url: URL, name: string, ageLimit = maxAge): PropertyNews | null {
   const title = rawTitle.replace(/\s+/g, " ").trim();
-  if (!topic.test(title) || unrelated.test(title) || title.length > 220 ||
-      !Number.isFinite(publishedAt) || publishedAt > Date.now() || Date.now() - publishedAt > maxAge) return null;
+  if (!title || unrelated.test(title) || title.length > 220 ||
+      !Number.isFinite(publishedAt) || publishedAt > Date.now() || Date.now() - publishedAt > ageLimit) return null;
   url.search = "";
-  url.hash = "";
+  const identity = url.hash ? `${url.href}|${publishedAt}|${title}` : url.href;
   return {
-    id: "news-" + createHash("sha256").update(url.href).digest("hex").slice(0, 16),
+    id: "news-" + createHash("sha256").update(identity).digest("hex").slice(0, 16),
     date: tashkentDate.format(publishedAt),
     title,
     source: { name, url: url.href },
@@ -63,7 +64,7 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
     if (url.protocol !== "https:" || url.hostname.replace(/^www\./, "") !== feed.host ||
         !/^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/.test(url.pathname)) continue;
     const title = readField(item, "title");
-    if (!localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "))) continue;
+    if (!topic.test(title) || !localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "))) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
     if (article) output.push(article);
   }
@@ -78,7 +79,7 @@ async function loadMurad(): Promise<PropertyNews[]> {
     const date = card.match(/class="news-item__date">\s*(\d{2})\.(\d{2})\.(\d{4})\s*</);
     const heading = card.match(/class="news-item__name">\s*([^<]+)</)?.[1];
     const link = card.match(/href="(https:\/\/mbc\.uz\/news\/(?:company|cooperation)\/[^"?#]+)"/)?.[1];
-    if (!date || !heading || !link) continue;
+    if (!date || !heading || !link || !topic.test(decodeText(heading))) continue;
     const article = toNews(decodeText(heading), Date.parse(`${date[3]}-${date[2]}-${date[1]}T00:00:00+05:00`), new URL(link), "Murad Buildings");
     if (article) articles.push(article);
   }
@@ -88,23 +89,43 @@ async function loadMurad(): Promise<PropertyNews[]> {
 async function loadNrg(): Promise<PropertyNews[]> {
   const base = "https://nrg-bi.uz";
   const html = await fetchSource(base + "/uz-ru/news");
-  const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   const articles: PropertyNews[] = [];
   for (const [, path, card] of html.matchAll(/<a href="(\/uz-ru\/news\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     const date = card.match(/>(\d{1,2})\s+([а-яё]+)\s+(\d{4})</i);
     const heading = card.match(/class="[^"]*variant-text1Medium[^"]*">([^<]+)</)?.[1];
-    if (!date || !heading) continue;
-    const month = months.indexOf(date[2].toLowerCase()) + 1;
-    if (!month) continue;
-    const publishedAt = Date.parse(`${date[3]}-${String(month).padStart(2, "0")}-${date[1].padStart(2, "0")}T00:00:00+05:00`);
+    if (!date || !heading || !topic.test(decodeText(heading))) continue;
+    const publishedAt = russianDate(date[1], date[2], date[3]);
     const article = toNews(decodeText(heading), publishedAt, new URL(decodeText(path), base), "NRG-BI");
     if (article) articles.push(article);
   }
   return articles;
 }
 
+function russianDate(day: string, monthName: string, year: string) {
+  const month = months.indexOf(monthName.toLowerCase()) + 1;
+  return month ? Date.parse(`${year}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}T00:00:00+05:00`) : NaN;
+}
+
+async function loadMillennium(): Promise<PropertyNews[]> {
+  const source = "https://millenniumhouse.uz/#news";
+  const html = await fetchSource("https://millenniumhouse.uz/");
+  const section = html.match(/<section\b[^>]*\bid="news"[^>]*>([\s\S]*?)<\/section>/i)?.[1] ?? "";
+  const articles: PropertyNews[] = [];
+  for (const [, card] of section.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)) {
+    if (!/class="nc-tag">\s*Новость\s*</i.test(card)) continue;
+    const date = card.match(/class="nc-d"><b>(\d{1,2})<\/b><span>([а-яё]+)<br\s*\/?>(\d{4})/i);
+    const heading = card.match(/class="nc-h">([^<]+)</)?.[1];
+    if (!date || !heading) continue;
+    const title = decodeText(heading);
+    if (!topic.test(title) && !/строительств|старт\s+продаж|сдач[аи]|ход\s+работ|ввод\s+в\s+эксплуатацию/iu.test(title)) continue;
+    const article = toNews(title, russianDate(date[1], date[2], date[3]), new URL(source), "Millennium House", 2 * maxAge);
+    if (article) articles.push(article);
+  }
+  return articles;
+}
+
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
-  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg()]);
+  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
   return [...unique.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 16);
