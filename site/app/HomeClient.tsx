@@ -9,6 +9,12 @@ import { useState } from "react";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 
+const socialLinks = [
+  { label: "Telegram", href: "https://t.me/orient_luxury_uz" },
+  { label: "Facebook", href: "https://www.facebook.com/igor.agaev.7/" },
+  { label: "Instagram", href: "https://www.instagram.com/a.g.a_estate/" },
+];
+
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
 
 const districts = [
@@ -222,9 +228,21 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
               {lang === "RU" ? "Фотографии и лицензии" : "Suratlar va litsenziyalar"}
             </a>
           </div>
-          <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
-            {t.contact}: +998 88 751 99 99
-          </a>
+          <div className="text-left">
+            <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
+              {t.contact}: +998 88 751 99 99
+            </a>
+            <nav
+              aria-label={lang === "RU" ? "Социальные сети" : "Ijtimoiy tarmoqlar"}
+              className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm"
+            >
+              {socialLinks.map(({ label, href }) => (
+                <a key={label} href={href} className="text-[#e0b3bf] underline-offset-4 hover:text-white hover:underline focus-visible:underline">
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
         <div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-5 text-xs text-white/40">
           © 2026 A.G.A Estate. Tashkent, Uzbekistan.

@@ -167,9 +167,9 @@ export default function CatalogClientPage({
             {filteredProperties.map((property) => (
               <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
                 <Link href={`/property/${property.id}`} className="block">
-                  <div className="relative h-72">
+                  <div className="relative aspect-[5/4] bg-[#f3eaed]">
                     {property.photos[0] ? (
-                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-cover" loading="lazy" />
+                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-contain" loading="lazy" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">Фотографии пока не добавлены</div>
                     )}
@@ -178,13 +178,14 @@ export default function CatalogClientPage({
                         Срочно
                       </span>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                    <div className="absolute inset-x-4 bottom-4 text-white">
-                      <p className="text-xl font-bold drop-shadow">
+                  </div>
+                  <div className="p-4">
+                    <div className="mb-3 border-b border-[#eadde1] pb-3">
+                      <p className="text-xl font-bold text-[#28171e]">
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
                       </p>
-                      <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold drop-shadow">{listingDisplayTitle(property)}</h3>
-                      <p className="mt-1 text-xs text-white/90">
+                      <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
+                      <p className="mt-1 text-xs text-[#806b74]">
                         {[
                           property.rooms > 0 ? property.rooms + " комн." : "",
                           property.area > 0 ? property.area + " м²" : "",
@@ -192,8 +193,6 @@ export default function CatalogClientPage({
                         ].filter(Boolean).join(" · ")}
                       </p>
                     </div>
-                  </div>
-                  <div className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs uppercase tracking-wider text-[#a34d68]">
                       {(property.propertyType === "apartment"

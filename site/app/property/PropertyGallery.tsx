@@ -45,13 +45,13 @@ export default function PropertyGallery({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="block w-full overflow-hidden rounded-2xl bg-gray-100"
+        className="block w-full overflow-hidden rounded-2xl bg-[#f3eaed]"
         aria-label="��������� ����������"
       >
         <img
           src={photos[active]}
           alt={`${title} � ���� ${active + 1}`}
-          className="h-[420px] w-full object-cover"
+          className="h-[clamp(16rem,56vw,26.25rem)] w-full object-contain"
         />
       </button>
 
@@ -69,7 +69,7 @@ export default function PropertyGallery({
             <img
               src={photo}
               alt={`${title} � ��������� ${index + 1}`}
-              className="h-20 w-full object-cover"
+              className="h-20 w-full bg-[#f3eaed] object-contain"
               loading="lazy"
             />
           </button>
