@@ -63,7 +63,7 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews }: { latestNews?: PropertyNews }) {
+export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] }) {
   const router = useRouter();
   const [lang, setLang] = useState<"RU" | "UZ">("RU");
   const [category, setCategory] = useState<Category>("sale");
@@ -99,20 +99,10 @@ export default function HomeClient({ latestNews }: { latestNews?: PropertyNews }
         }
       />
 
-      {latestNews && (
-        <aside aria-label={newsLabel} className="border-b border-[#eadde1] bg-[#faf2f4] text-[#781e38]">
-          <Link href={`/news#${latestNews.id}`} className="mx-auto flex max-w-7xl items-center gap-x-3 px-4 py-3 text-sm hover:underline focus-visible:underline sm:px-6">
-            <span className="shrink-0 font-semibold">{newsLabel}</span>
-            <span>{lang === "UZ" ? latestNews.titleUz ?? latestNews.title : latestNews.title}</span>
-            <span aria-hidden="true" className="ml-auto shrink-0">→</span>
-          </Link>
-        </aside>
-      )}
-
       <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
 
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-8 pb-40 pt-20 sm:px-12 sm:pb-32 lg:grid-cols-2 lg:items-center lg:px-16 lg:pb-36 lg:pt-32">
+        <div className="relative mx-auto grid max-w-[1640px] gap-8 px-8 pb-40 pt-20 sm:px-12 sm:pb-32 lg:grid-cols-2 lg:items-center lg:px-16 lg:pb-36 lg:pt-32 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.84fr)]">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
@@ -171,6 +161,26 @@ export default function HomeClient({ latestNews }: { latestNews?: PropertyNews }
                 : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
             </p>
           </div>
+          {latestNews.length > 0 && (
+            <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f3dce2] bg-[#fff8fa] p-5 text-[#30212a] shadow-2xl lg:col-span-2 xl:col-span-1 xl:self-center">
+              <h2 id="hero-news-heading" className="text-lg font-semibold text-[#781e38]">
+                {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
+              </h2>
+              <ul className="mt-2 divide-y divide-[#eadde1]">
+                {latestNews.map((article) => (
+                  <li key={article.id}>
+                    <Link href={`/news#${article.id}`} className="block py-3 text-sm leading-snug hover:text-[#781e38] hover:underline focus-visible:underline">
+                      <span className="mb-1 block text-xs font-medium text-[#70545e]">{article.source.name}</span>
+                      {lang === "UZ" ? article.titleUz ?? article.title : article.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/news" className="mt-1 inline-block rounded-md py-1 text-sm font-semibold text-[#781e38] underline-offset-4 hover:underline focus-visible:underline">
+                {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
+              </Link>
+            </aside>
+          )}
         </div>
       </section>
 
