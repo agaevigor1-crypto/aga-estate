@@ -163,23 +163,23 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
                 : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
             </p>
           </div>
-          <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f3dce2] bg-[#fff8fa] p-5 text-[#30212a] shadow-2xl lg:col-span-2 xl:col-span-1 xl:self-center">
-            <h2 id="hero-news-heading" className="text-lg font-semibold text-[#781e38]">
+          <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f0c6d6]/25 bg-[#271b2c]/75 bg-linear-to-br from-[#f0c6d6]/12 to-transparent p-5 text-[#fff5f8] shadow-xl shadow-black/25 backdrop-blur-lg lg:col-span-2 xl:col-span-1 xl:self-center">
+            <h2 id="hero-news-heading" className="text-lg font-semibold tracking-tight text-[#fff5f8]">
               {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
             </h2>
             {latestNews.length > 0 && (
-              <ul className="mt-2 divide-y divide-[#eadde1]">
+              <ul className="mt-2 divide-y divide-white/15">
                 {latestNews.map((article) => (
                   <li key={article.id}>
-                    <Link href={`/news#${article.id}`} className="block py-3 text-sm leading-snug hover:text-[#781e38] hover:underline focus-visible:underline">
-                      <span className="mb-1 block text-xs font-medium text-[#70545e]">{article.source.name}</span>
+                    <Link href={`/news#${article.id}`} className="block py-3 text-sm leading-snug hover:text-[#ffd5e4] hover:underline focus-visible:underline">
+                      <span className="mb-1 block text-xs font-medium text-[#e5b8c9]">{article.source.name}</span>
                       {lang === "UZ" ? article.titleUz ?? article.title : article.title}
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[#781e38]">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/15 pt-2 text-sm font-semibold text-[#ffd5e4]">
               <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
                 {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
               </Link>
