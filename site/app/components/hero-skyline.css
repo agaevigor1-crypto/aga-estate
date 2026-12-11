@@ -29,23 +29,23 @@
   object-position: center 55%;
 }
 .estate-city-day { --landmark-photo: url('/hero-tashkent/day.webp'); }
-.estate-city-night img { object-position: center 56%; }
+.estate-city-night { --landmark-photo: url('/hero-tashkent/night.webp'); }
 .estate-city-tower { --landmark-photo: url('/hero-tashkent/tower.webp'); }
 .estate-city-new-tashkent { --landmark-photo: url('/hero-tashkent/new-tashkent.webp'); }
 .estate-city-park { --landmark-photo: url('/hero-tashkent/park.webp'); }
-:is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park)::before {
+:is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park)::before {
   content: "";
   position: absolute;
   inset: -2rem;
   background: var(--landmark-photo) center / cover no-repeat;
   filter: blur(26px) brightness(.66);
 }
-:is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
+:is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
   inset: 7% 2.5% 6% 30%;
   mask-image: linear-gradient(90deg, transparent, #000 28%);
   transform: translate3d(calc(var(--city-x) * -12px), calc(var(--city-y) * -8px), 0);
 }
-:is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
+:is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
   display: block;
   object-fit: contain;
   object-position: right top;
@@ -89,7 +89,7 @@
     linear-gradient(0deg, #170f1be8 0%, transparent 52%, #241b2b38 100%);
 }
 .estate-city-registan img { object-position: center 53%; }
-:is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park)[data-active="true"] img {
+:is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park)[data-active="true"] img {
   animation-name: estate-city-landmark-drift;
 }
 @keyframes estate-city-landmark-drift {
@@ -190,12 +190,12 @@
     background: linear-gradient(180deg, #1b1222c7, #261929a8 76%, #160e19f5);
   }
   .estate-city-frame img { object-position: 62% center; }
-  :is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
+  :is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
     inset: 1.5rem .9rem auto;
     height: clamp(11rem, 49vw, 16rem);
     mask-image: none;
   }
-  :is(.estate-city-day, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
+  :is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
     object-position: center top;
     transform-origin: center top;
   }
