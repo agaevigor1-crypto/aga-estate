@@ -5,10 +5,14 @@ import HeroSkyline from "./components/HeroSkyline";
 import SiteHeader from "./components/SiteHeader";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
+import type { PublicProperty } from "./lib/public-properties";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
+type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
+  photo?: string;
+};
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
 
@@ -64,7 +68,10 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] }) {
+export default function HomeClient({ latestNews, latestProperties }: {
+  latestNews: PropertyNews[];
+  latestProperties: ListingPreview[];
+}) {
   const router = useRouter();
   const [lang, setLang] = useState<"RU" | "UZ">("RU");
   const [category, setCategory] = useState<Category>("sale");
@@ -102,7 +109,7 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
       <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
 
-        <div className="relative mx-auto grid max-w-[1640px] gap-8 px-8 pb-40 pt-20 sm:px-12 sm:pb-32 lg:grid-cols-2 lg:items-center lg:px-16 lg:pb-36 lg:pt-32 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.84fr)]">
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
@@ -161,7 +168,55 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
                 : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
             </p>
           </div>
-          <aside aria-labelledby="hero-news-heading" className="rounded-3xl border border-[#f0c6d6]/25 bg-[#271b2c]/75 bg-linear-to-br from-[#f0c6d6]/12 to-transparent p-5 text-[#fff5f8] shadow-xl shadow-black/25 backdrop-blur-lg lg:col-span-2 xl:col-span-1 xl:self-center">
+        </div>
+      </section>
+
+      {latestProperties.length > 0 && (
+        <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="latest-listings-heading" className="text-2xl font-semibold md:text-3xl">
+              {lang === "UZ" ? "Yangi e’lonlar" : "Свежие объявления"}
+            </h2>
+            <Link href="/catalog" className="font-semibold text-[#8b304c] hover:underline">
+              {lang === "UZ" ? "Barcha e’lonlar" : "Все объявления"} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {latestProperties.map((property) => {
+              const details = [
+                property.district,
+                property.area > 0 ? `${property.area} м²` : "",
+                property.rooms > 0 ? `${property.rooms} ${lang === "UZ" ? "xona" : "комн."}` : "",
+              ].filter(Boolean).join(" · ");
+              return (
+                <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
+                  <div className="aspect-[16/10] overflow-hidden bg-[#f5e9ed]">
+                    {property.photo ? (
+                      // Public listing photos come from storage, as in the catalog.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={property.photo} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full place-items-center text-sm text-[#806b74]">
+                        {lang === "UZ" ? "Surat yo‘q" : "Нет фото"}
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xl font-bold text-[#28171e]">
+                      {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
+                    </p>
+                    <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
+                    {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="mx-auto max-w-7xl px-6 pb-8 pt-4">
+          <aside aria-labelledby="hero-news-heading" className="rounded-3xl bg-[#28171e] p-5 text-[#fff5f8]">
             <h2 id="hero-news-heading" className="text-lg font-semibold tracking-tight text-[#fff5f8]">
               {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
             </h2>
@@ -189,7 +244,6 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
               </a>
             </div>
           </aside>
-        </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-20">

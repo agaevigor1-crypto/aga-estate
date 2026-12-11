@@ -155,12 +155,13 @@ const propertySelect = `
   property_images (storage_path, sort_order)
 `;
 
-export async function getPublishedProperties(): Promise<PublicProperty[]> {
-  const { data, error } = await supabase
+export async function getPublishedProperties(limit?: number): Promise<PublicProperty[]> {
+  const query = supabase
     .from("properties")
     .select(propertySelect)
     .eq("is_published", true)
     .order("created_at", { ascending: false });
+  const { data, error } = await (limit === undefined ? query : query.limit(limit));
 
   if (error) {
     console.error("A.G.A Estate: failed to load published properties", error.message);
