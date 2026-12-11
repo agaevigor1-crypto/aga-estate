@@ -40,6 +40,9 @@ export default function SiteHeader({ languageControl, contactLabel = "Конта
                 {label}
               </a>
             ))}
+            <Link href="/admin" className="underline-offset-4 hover:underline focus-visible:underline">
+              Админка
+            </Link>
           </nav>
           <nav aria-label="Разделы сайта" className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
             {categories.map(([label, href]) => (
