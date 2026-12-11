@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import styles from "./CatalogBanners.module.css";
 
 export type Banner = {
   position: "left" | "right";
@@ -14,13 +15,15 @@ export type Banner = {
 
 export default function CatalogBanners({ home = false }: { home?: boolean }) {
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [allowMotion, setAllowMotion] = useState(false);
   useEffect(() => {
-    const wide = window.matchMedia(home ? "(min-width: 1536px)" : "(min-width: 1440px)");
+    const wide = window.matchMedia("(min-width: 1440px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let generation = 0;
     async function load() {
       const request = ++generation;
-      if (!wide.matches || motion.matches) { setBanners([]); return; }
+      setAllowMotion(!motion.matches);
+      if (!wide.matches) { setBanners([]); return; }
       const query = supabase.from("catalog_banners").select("*").eq("enabled", true);
       const { data } = await (home ? query.eq("position", "left") : query);
       if (request === generation) setBanners(data ?? []);
@@ -36,16 +39,17 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
   }, [home]);
 
   return banners.map((banner) => {
+    if (!allowMotion && /\.gif$/i.test(banner.media_path)) return null;
     const url = supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
-    return <aside key={banner.position} aria-label="Реклама" className="absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg"
+    return <aside key={banner.position} aria-label="Реклама" className={`absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg ${styles.frame}`}
       style={{
-        width: home ? "min(calc((100vw - 1336px) / 2), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
+        width: home ? "min(calc((100% - 48px) / 5), calc((100vw - 1280px) / 2 - 24px), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
         ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
       }}>
       <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
       <div className="relative isolate aspect-[1/2] overflow-hidden bg-[#1c1117]">
         {banner.media_type === "video"
-          ? <video src={url} aria-label={banner.title} className="absolute inset-0 h-full w-full object-contain" autoPlay muted loop playsInline controls />
+          ? <video src={url} aria-label={banner.title} className="absolute inset-0 h-full w-full object-contain" autoPlay={allowMotion} muted loop={allowMotion} playsInline controls />
           : <>
               <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-xl" loading="lazy" />
               <img src={url} alt={banner.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />

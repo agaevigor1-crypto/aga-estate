@@ -1,0 +1,20 @@
+.frame {
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.frame:hover,
+.frame:focus-within {
+  border-color: #d7a475;
+  box-shadow: 0 10px 28px #6a304a45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: banner-enter 650ms ease-out both;
+  }
+}
+
+@keyframes banner-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
