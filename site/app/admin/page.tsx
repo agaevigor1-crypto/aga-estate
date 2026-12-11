@@ -1188,7 +1188,9 @@ export default function AdminPage() {
       <header className="flex items-center justify-between bg-[#28171e] px-6 py-5 text-white">
         <div>
           <h1 className="flex items-baseline gap-2 text-xl font-bold tracking-wider">
-            <span>A.G.A. ESTATE</span>
+            <Link href="/" aria-label="A.G.A. Estate — на главную" className="hover:underline focus-visible:underline">
+              A.G.A. ESTATE
+            </Link>
             <span className="text-sm font-semibold tracking-normal text-[#ff6b73]">/ Этажи</span>
           </h1>
           <p className="text-xs text-white/60">
@@ -1197,6 +1199,9 @@ export default function AdminPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link href="/" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          На сайт
+        </Link>
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>
