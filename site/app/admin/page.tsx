@@ -1,6 +1,8 @@
 
 "use client";
 
+import Link from "next/link";
+
 import {
   useCallback,
   useEffect,
@@ -1194,12 +1196,20 @@ export default function AdminPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center justify-end gap-3">
+        <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Посещения сайта
+        </Link>
+        <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Реклама / Баннеры
+        </Link>
         <button
           onClick={logout}
           className="rounded-full border border-white/30 px-4 py-2 text-sm"
         >
           Выйти
         </button>
+        </div>
       </header>
 
       <div inert={importing} aria-busy={importing} className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">

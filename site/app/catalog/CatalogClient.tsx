@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
@@ -134,7 +135,8 @@ export default function CatalogClientPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="relative mx-auto max-w-6xl px-6 py-10">
+        <CatalogBanners />
         <div className="mb-8 flex flex-wrap gap-3">
           {categories.map((item) => (
             <button
