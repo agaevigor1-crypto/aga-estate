@@ -34,6 +34,24 @@ const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "
 const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", complex: "", rooms: "", area: "", floor: "", totalFloors: "", price: "", phone: "", address: "", landmark: "", description: "" };
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
+const previewAccountOrigin = "https://aga-estate-tashkent-git-codex-preview-account-photos-aga-estate.vercel.app";
+
+function accountRedirectUrl(path: string, query?: Record<string, string>) {
+  const hostname = window.location.hostname;
+  const origin = hostname === "localhost" || hostname === "127.0.0.1" ? previewAccountOrigin : window.location.origin;
+  const url = new URL(path, origin);
+  for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
+  return url.toString();
+}
+
+function PasswordEye({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
+  return <button type="button" onClick={onToggle} aria-label={visible ? "Скрыть пароль" : "Показать пароль"} aria-pressed={visible}
+    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-2 text-[#806b74] hover:bg-[#faf7f7] focus-visible:outline-2 focus-visible:outline-[#781e38]">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {visible ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></> : <><path d="M3 3l18 18"/><path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a15 15 0 0 1-3 3.7M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.5 0 2.8-.4 4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></>}
+    </svg>
+  </button>;
+}
 const districts = [
   "Алмазарский район", "Бектемирский район", "Мирабадский район", "Мирзо-Улугбекский район",
   "Сергелийский район", "Учтепинский район", "Чиланзарский район", "Шайхантахурский район",
@@ -45,9 +63,14 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmationPending, setConfirmationPending] = useState(false);
+  const [emailConfirmedReturn, setEmailConfirmedReturn] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -111,13 +134,28 @@ export default function AccountClient({ properties }: { properties: PublicProper
   }, []);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => void loadPrivateData(), 0);
+    const confirmationReturn = new URLSearchParams(window.location.search).get("email_confirmed") === "1";
+    if (confirmationReturn) {
+      setMode("login");
+      setConfirmationPending(false);
+      setEmailConfirmedReturn(true);
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("email_confirmed");
+      window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      void (async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) await supabase.auth.signOut();
+        await loadPrivateData(null);
+      })();
+    }
+    const initialLoad = confirmationReturn ? undefined : window.setTimeout(() => void loadPrivateData(), 0);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+      if (confirmationReturn) return;
       window.setTimeout(() => void loadPrivateData(session?.user ?? null), 0);
     });
     if (new URLSearchParams(window.location.search).get("next") === "favorites") window.setTimeout(() => setTab("favorites"), 0);
-    return () => { window.clearTimeout(initialLoad); ++loadVersion.current; subscription.unsubscribe(); };
+    return () => { if (initialLoad) window.clearTimeout(initialLoad); ++loadVersion.current; subscription.unsubscribe(); };
   }, [loadPrivateData]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -125,16 +163,22 @@ export default function AccountClient({ properties }: { properties: PublicProper
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/account" } });
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: accountRedirectUrl("/account", { email_confirmed: "1" }) } });
         if (authError) throw authError;
-        setNotice(data.session ? "Аккаунт создан. Добро пожаловать в A.G.A. Estate." : "Проверь почту и подтверди регистрацию по ссылке.");
+        if (data.session) {
+          setNotice("Аккаунт создан. Добро пожаловать в A.G.A. Estate.");
+        } else {
+          setConfirmationPending(true);
+          setEmailConfirmedReturn(false);
+        }
       } else if (mode === "forgot") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/account` });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: accountRedirectUrl("/account") });
         if (authError) throw authError;
         setNotice("Если аккаунт существует, письмо для восстановления уже отправлено.");
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
+        setEmailConfirmedReturn(false);
         setNotice("Вход выполнен."); await loadPrivateData();
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось выполнить запрос."); }
@@ -310,8 +354,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   if (recoveryMode) return <main className="min-h-screen bg-[#28171e] px-5 py-12 text-[#25171d]"><section className="mx-auto max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-9">
     <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link><h1 className="mt-5 text-3xl font-semibold">Новый пароль</h1>
-    <form onSubmit={saveNewPassword} className="mt-7 space-y-4"><label className="block text-sm">Пароль<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
-      <label className="block text-sm">Повтори пароль<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></label>
+    <form onSubmit={saveNewPassword} className="mt-7 space-y-4"><label className="block text-sm">Пароль<span className="relative block"><input className={inputClass + " pr-12"} type={showNewPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /><PasswordEye visible={showNewPassword} onToggle={() => setShowNewPassword((value) => !value)} /></span></label>
+      <label className="block text-sm">Повтори пароль<span className="relative block"><input className={inputClass + " pr-12"} type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /><PasswordEye visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((value) => !value)} /></span></label>
       <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Сохраняю…" : "Сохранить пароль"}</button></form>
     {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
   </section></main>;
@@ -320,20 +364,29 @@ export default function AccountClient({ properties }: { properties: PublicProper
     <main className="min-h-screen bg-[#28171e] px-5 py-12 text-[#25171d]">
       <section className="mx-auto max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-9">
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
-        <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? "Создать кабинет" : mode === "forgot" ? "Восстановить пароль" : "Вход в кабинет"}</h1>
+        <h1 className="mt-5 text-3xl font-semibold">{confirmationPending ? "Подтверди email" : mode === "signup" ? "Создать кабинет" : mode === "forgot" ? "Восстановить пароль" : "Вход в кабинет"}</h1>
         <p className="mt-2 text-sm text-[#806b74]">Избранные объекты и объявления на модерации — в одном месте.</p>
-        <form onSubmit={handleAuth} className="mt-7 space-y-4">
+        {emailConfirmedReturn && <div className="mt-6 rounded-2xl border-2 border-[#781e38] bg-[#fff7f9] p-5" role="status">
+          <p className="text-lg font-bold text-[#781e38]">Почта подтверждена!</p>
+          <p className="mt-2 text-sm leading-6 text-[#4f3440]"><strong>Остался последний шаг: войди в кабинет с тем же email и паролем.</strong> После входа сможешь подать объявление и следить за модерацией.</p>
+        </div>}
+        {confirmationPending ? <div className="mt-6 rounded-2xl border border-[#eadde1] bg-[#fff7f9] p-5" role="status">
+          <h2 className="text-lg font-bold text-[#781e38]">Проверь почту</h2>
+          <p className="mt-2 text-sm leading-6">Мы отправили письмо на <strong>{email}</strong>. Открой письмо и подтверди адрес по ссылке.</p>
+          <p className="mt-2 text-sm leading-6"><strong>После подтверждения откроется эта страница. Затем отдельно войди в кабинет</strong> — используй тот же email и пароль.</p>
+          <button type="button" onClick={() => { setConfirmationPending(false); setMode("login"); setPassword(""); setError(""); }} className="mt-4 w-full rounded-xl bg-[#781e38] px-5 py-3 font-bold text-white">Понятно — перейти ко входу</button>
+        </div> : <form onSubmit={handleAuth} className="mt-7 space-y-4">
           <label className="block text-sm">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          {mode !== "forgot" && <label className="block text-sm">Пароль<input className={inputClass} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
-          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Подожди…" : mode === "signup" ? "Зарегистрироваться" : mode === "forgot" ? "Отправить ссылку" : "Войти"}</button>
-        </form>
+          {mode !== "forgot" && <label className="block text-sm">Пароль<span className="relative block"><input className={inputClass + " pr-12"} type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /><PasswordEye visible={showPassword} onToggle={() => setShowPassword((value) => !value)} /></span></label>}
+          <button disabled={busy} className={`w-full rounded-xl bg-[#781e38] px-5 py-3 text-white disabled:opacity-60 ${emailConfirmedReturn ? "text-base font-extrabold ring-4 ring-[#f4dce4]" : "font-semibold"}`}>{busy ? "Подожди…" : mode === "signup" ? "Зарегистрироваться" : mode === "forgot" ? "Отправить ссылку" : emailConfirmedReturn ? "Войти в кабинет" : "Войти"}</button>
+        </form>}
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
         {notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-        <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#781e38]">
+        {!confirmationPending && <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#781e38]">
           {mode !== "login" && <button onClick={() => { setMode("login"); setError(""); setNotice(""); }}>Войти</button>}
           {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>Создать аккаунт</button>}
           {mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
-        </div>
+        </div>}
         <Link href="/catalog" className="mt-7 inline-block text-sm text-[#806b74]">← Вернуться в каталог</Link>
       </section>
     </main>
