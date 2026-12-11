@@ -1,0 +1,2 @@
+[functions.telegram-sms-hook]
+verify_jwt = false

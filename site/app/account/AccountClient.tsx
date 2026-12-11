@@ -12,6 +12,7 @@ import { propertyAmenities, type PropertyAmenityId } from "../lib/property-ameni
 import { editListingPhoto, type PhotoEditAction } from "./photo-tools";
 
 type AuthMode = "login" | "signup" | "forgot";
+type AuthChannel = "telegram" | "email";
 type ListingDraft = {
   title: string; category: "sale" | "rent" | "newbuild" | "houses"; district: string; complex: string;
   rooms: string; area: string; floor: string; totalFloors: string; price: string; phone: string;
@@ -35,6 +36,7 @@ const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", co
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 const previewAccountOrigin = "https://aga-estate-tashkent-git-codex-preview-account-photos-aga-estate.vercel.app";
+const telegramAuthEnabled = process.env.NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED === "true";
 
 function accountRedirectUrl(path: string, query?: Record<string, string>) {
   const hostname = window.location.hostname;
@@ -61,6 +63,10 @@ const districts = [
 export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
   const [userContact, setUserContact] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode>("login");
+  const [authChannel, setAuthChannel] = useState<AuthChannel>("telegram");
+  const [phone, setPhone] = useState("");
+  const [telegramCode, setTelegramCode] = useState("");
+  const [telegramCodeSent, setTelegramCodeSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -183,6 +189,50 @@ export default function AccountClient({ properties }: { properties: PublicProper
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось выполнить запрос."); }
     finally { setBusy(false); }
+  }
+
+  function normalizePhone(value: string) {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length === 9) return "+998" + digits;
+    if (digits.length === 12 && digits.startsWith("998")) return "+" + digits;
+    if (value.trim().startsWith("+") && digits.length >= 10 && digits.length <= 15) return "+" + digits;
+    throw new Error("Введи номер в международном формате, например +998 90 123 45 67.");
+  }
+
+  async function requestTelegramCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const normalizedPhone = normalizePhone(phone);
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        phone: normalizedPhone,
+        options: { shouldCreateUser: mode === "signup" },
+      });
+      if (authError) throw authError;
+      setPhone(normalizedPhone);
+      setTelegramCodeSent(true);
+      setNotice(`Код отправлен в Telegram на ${normalizedPhone}.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Не удалось отправить код.");
+    } finally { setBusy(false); }
+  }
+
+  async function verifyTelegramCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const normalizedPhone = normalizePhone(phone);
+      const { data, error: authError } = await supabase.auth.verifyOtp({
+        phone: normalizedPhone,
+        token: telegramCode.trim(),
+        type: "sms",
+      });
+      if (authError) throw authError;
+      setTelegramCodeSent(false); setTelegramCode("");
+      setEmailConfirmedReturn(false);
+      setNotice("Номер подтверждён. Ты вошёл в личный кабинет.");
+      await loadPrivateData(data.user);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Код не подошёл. Проверь его и попробуй ещё раз.");
+    } finally { setBusy(false); }
   }
 
   function editListing(item: UserSubmission | null) {
@@ -364,8 +414,12 @@ export default function AccountClient({ properties }: { properties: PublicProper
     <main className="min-h-screen bg-[#28171e] px-5 py-12 text-[#25171d]">
       <section className="mx-auto max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-9">
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
-        <h1 className="mt-5 text-3xl font-semibold">{confirmationPending ? "Подтверди email" : mode === "signup" ? "Создать кабинет" : mode === "forgot" ? "Восстановить пароль" : "Вход в кабинет"}</h1>
+        <h1 className="mt-5 text-3xl font-semibold">{confirmationPending ? "Подтверди email" : telegramAuthEnabled && authChannel === "telegram" ? mode === "signup" ? "Создать кабинет" : "Вход в кабинет" : mode === "signup" ? "Создать кабинет" : mode === "forgot" ? "Восстановить пароль" : "Вход в кабинет"}</h1>
         <p className="mt-2 text-sm text-[#806b74]">Избранные объекты и объявления на модерации — в одном месте.</p>
+        {!confirmationPending && telegramAuthEnabled && <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-[#faf7f7] p-1">
+          <button type="button" onClick={() => { setAuthChannel("telegram"); setMode("login"); setError(""); setNotice(""); setTelegramCodeSent(false); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "telegram" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Код в Telegram</button>
+          <button type="button" onClick={() => { setAuthChannel("email"); setMode("login"); setError(""); setNotice(""); setTelegramCodeSent(false); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "email" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Email</button>
+        </div>}
         {emailConfirmedReturn && <div className="mt-6 rounded-2xl border-2 border-[#781e38] bg-[#fff7f9] p-5" role="status">
           <p className="text-lg font-bold text-[#781e38]">Почта подтверждена!</p>
           <p className="mt-2 text-sm leading-6 text-[#4f3440]"><strong>Остался последний шаг: войди в кабинет с тем же email и паролем.</strong> После входа сможешь подать объявление и следить за модерацией.</p>
@@ -375,7 +429,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
           <p className="mt-2 text-sm leading-6">Мы отправили письмо на <strong>{email}</strong>. Открой письмо и подтверди адрес по ссылке.</p>
           <p className="mt-2 text-sm leading-6"><strong>После подтверждения откроется эта страница. Затем отдельно войди в кабинет</strong> — используй тот же email и пароль.</p>
           <button type="button" onClick={() => { setConfirmationPending(false); setMode("login"); setPassword(""); setError(""); }} className="mt-4 w-full rounded-xl bg-[#781e38] px-5 py-3 font-bold text-white">Понятно — перейти ко входу</button>
-        </div> : <form onSubmit={handleAuth} className="mt-7 space-y-4">
+        </div> : telegramAuthEnabled && authChannel === "telegram" ? telegramCodeSent ? <form onSubmit={verifyTelegramCode} className="mt-7 space-y-4">
+          <p className="rounded-xl bg-[#fff7f9] p-4 text-sm leading-6">Введи код из Telegram, отправленный на <strong>{phone}</strong>.</p>
+          <label className="block text-sm">Код подтверждения<input className={inputClass} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4,8}" minLength={4} maxLength={8} required value={telegramCode} onChange={(event) => setTelegramCode(event.target.value.replace(/\D/g, ""))} /></label>
+          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Проверяю…" : "Подтвердить и войти"}</button>
+          <button type="button" disabled={busy} onClick={() => { setTelegramCodeSent(false); setTelegramCode(""); setError(""); setNotice(""); }} className="w-full py-2 text-sm text-[#781e38]">Изменить номер</button>
+        </form> : <form onSubmit={requestTelegramCode} className="mt-7 space-y-4">
+          <label className="block text-sm">Номер телефона<input className={inputClass} type="tel" autoComplete="tel" inputMode="tel" placeholder="+998 90 123 45 67" required value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+          <p className="text-xs leading-5 text-[#806b74]">Код придёт в Telegram. Если кабинета ещё нет, сначала выбери создание аккаунта.</p>
+          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Отправляю код…" : "Получить код в Telegram"}</button>
+        </form> : <form onSubmit={handleAuth} className="mt-7 space-y-4">
           <label className="block text-sm">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           {mode !== "forgot" && <label className="block text-sm">Пароль<span className="relative block"><input className={inputClass + " pr-12"} type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /><PasswordEye visible={showPassword} onToggle={() => setShowPassword((value) => !value)} /></span></label>}
           <button disabled={busy} className={`w-full rounded-xl bg-[#781e38] px-5 py-3 text-white disabled:opacity-60 ${emailConfirmedReturn ? "text-base font-extrabold ring-4 ring-[#f4dce4]" : "font-semibold"}`}>{busy ? "Подожди…" : mode === "signup" ? "Зарегистрироваться" : mode === "forgot" ? "Отправить ссылку" : emailConfirmedReturn ? "Войти в кабинет" : "Войти"}</button>
@@ -384,8 +447,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
         {notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
         {!confirmationPending && <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#781e38]">
           {mode !== "login" && <button onClick={() => { setMode("login"); setError(""); setNotice(""); }}>Войти</button>}
-          {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>Создать аккаунт</button>}
-          {mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
+          {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); setTelegramCodeSent(false); }}>Создать аккаунт</button>}
+          {authChannel === "email" && mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
         </div>}
         <Link href="/catalog" className="mt-7 inline-block text-sm text-[#806b74]">← Вернуться в каталог</Link>
       </section>
