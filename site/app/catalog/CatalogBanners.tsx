@@ -12,16 +12,17 @@ export type Banner = {
   enabled: boolean;
 };
 
-export default function CatalogBanners() {
+export default function CatalogBanners({ home = false }: { home?: boolean }) {
   const [banners, setBanners] = useState<Banner[]>([]);
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 1440px)");
+    const wide = window.matchMedia(home ? "(min-width: 1536px)" : "(min-width: 1440px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let generation = 0;
     async function load() {
       const request = ++generation;
       if (!wide.matches || motion.matches) { setBanners([]); return; }
-      const { data } = await supabase.from("catalog_banners").select("*").eq("enabled", true);
+      const query = supabase.from("catalog_banners").select("*").eq("enabled", true);
+      const { data } = await (home ? query.eq("position", "left") : query);
       if (request === generation) setBanners(data ?? []);
     }
     void load();
@@ -32,17 +33,22 @@ export default function CatalogBanners() {
       wide.removeEventListener("change", load);
       motion.removeEventListener("change", load);
     };
-  }, []);
+  }, [home]);
 
   return banners.map((banner) => {
     const url = supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
-    return <aside key={banner.position} aria-label="Реклама" className="absolute top-10 w-[clamp(120px,calc((100vw-1200px)/2),280px)] overflow-hidden rounded-xl border border-[#eadde1] bg-white"
-      style={banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }}>
-      <div className="px-3 py-1 text-xs text-[#806b74]">Реклама</div>
+    return <aside key={banner.position} aria-label="Реклама" className="absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg"
+      style={{
+        width: home ? "min(calc((100vw - 1336px) / 2), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
+        ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
+      }}>
+      <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
       {banner.media_type === "video"
-        ? <video src={url} aria-label={banner.title} className="aspect-[1/2] w-full bg-black object-contain" autoPlay muted loop playsInline controls />
-        : <img src={url} alt={banner.title} className="aspect-[1/2] w-full object-contain" loading="lazy" />}
-      {banner.href && /^https?:\/\//i.test(banner.href) && <a className="block break-words px-3 py-2 text-sm font-semibold text-[#781e38]" href={banner.href}>{banner.title} →</a>}
+        ? <video src={url} aria-label={banner.title} className="block h-auto max-h-[60vh] w-full bg-black object-contain" autoPlay muted loop playsInline controls />
+        : <img src={url} alt={banner.title} className="block h-auto max-h-[60vh] w-full object-contain" loading="lazy" />}
+      {banner.href && /^https?:\/\//i.test(banner.href)
+        ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={banner.href}>{banner.title} →</a>
+        : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
     </aside>;
   });
 }

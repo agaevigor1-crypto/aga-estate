@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
+import CatalogBanners from "./catalog/CatalogBanners";
 import SiteHeader from "./components/SiteHeader";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
@@ -192,7 +193,8 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 py-20">
+      <section className="relative mx-auto max-w-7xl px-6 py-20">
+        <CatalogBanners home />
         <div className="text-xs font-semibold tracking-[0.25em] text-[#8b5362]">A.G.A ESTATE</div>
         <h2 className="mt-4 text-3xl font-semibold md:text-4xl">{t.section}</h2>
         <p className="mt-3 text-[#786d70]">{t.sectionText}</p>
