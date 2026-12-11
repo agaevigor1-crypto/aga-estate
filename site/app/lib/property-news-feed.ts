@@ -2,9 +2,12 @@ import { createHash } from "node:crypto";
 import { cache } from "react";
 import { propertyNews, type PropertyNews } from "./property-news";
 
+const datedArticlePath = /^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/;
 const feeds = [
-  { name: "Gazeta.uz", host: "gazeta.uz", url: "https://www.gazeta.uz/ru/rss/" },
-  { name: "Spot.uz", host: "spot.uz", url: "https://www.spot.uz/ru/rss/" },
+  { name: "Gazeta.uz", host: "gazeta.uz", url: "https://www.gazeta.uz/ru/rss/", articlePath: datedArticlePath },
+  { name: "Spot.uz", host: "spot.uz", url: "https://www.spot.uz/ru/rss/", articlePath: datedArticlePath },
+  { name: "UzDaily.uz", host: "uzdaily.uz", url: "https://www.uzdaily.uz/ru/rss/", articlePath: /^\/ru\/[^/]+\/$/ },
+  { name: "Kapital.uz", host: "kapital.uz", url: "https://kapital.uz/feed/", articlePath: /^\/[^/]+\/$/ },
 ] as const;
 
 // Лента A.G.A. Estate: недвижимость Узбекистана, профильные законы и проекты застройщиков.
@@ -62,7 +65,7 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
       continue;
     }
     if (url.protocol !== "https:" || url.hostname.replace(/^www\./, "") !== feed.host ||
-        !/^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/.test(url.pathname)) continue;
+        !feed.articlePath.test(url.pathname)) continue;
     const title = readField(item, "title");
     if (!topic.test(title) || !localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "))) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
@@ -150,9 +153,38 @@ export const getDeveloperPromotions = cache(async () => {
   }));
 });
 
+function normalizeHeadline(title: string) {
+  return title.toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function headlineEvent(title: string) {
+  if (/сенат\s+(?:узбекистана\s+)?одобрил\s+закон\s+о\s+долевом\s+строительстве/u.test(title)) {
+    return "senate-approved-shared-construction";
+  }
+  return null;
+}
+
+function sameStory(first: PropertyNews, second: PropertyNews) {
+  const a = normalizeHeadline(first.title);
+  const b = normalizeHeadline(second.title);
+  if (a === b) return true;
+  const days = Math.abs(Date.parse(first.date) - Date.parse(second.date)) / 86_400_000;
+  if (days > 7) return false;
+  const event = headlineEvent(a);
+  if (event && event === headlineEvent(b)) return true;
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  return shorter.split(" ").length >= 7 && longer.startsWith(shorter + " ");
+}
+
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
   const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
-  return [...unique.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 16);
+  const sorted = [...unique.values()].sort((a, b) => b.date.localeCompare(a.date) || b.title.length - a.title.length);
+  const stories: PropertyNews[] = [];
+  for (const article of sorted) {
+    if (!stories.some(story => sameStory(story, article))) stories.push(article);
+    if (stories.length === 16) break;
+  }
+  return stories;
 });
