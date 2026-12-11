@@ -108,8 +108,8 @@ export default function HomeClient({ latestNews, latestProperties }: {
 
       {latestNews.length > 0 && (
         <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
-          className="flex h-11 items-center gap-3 overflow-hidden border-b border-[#eadde1] bg-[#fbf2f5] px-4 text-xs text-[#781e38] sm:px-6">
-          <Link href="/news" className="shrink-0 font-semibold underline underline-offset-2">
+          className="flex h-11 items-center gap-3 overflow-hidden border-b border-white/10 bg-[#171717] px-4 text-xs text-white sm:px-6">
+          <Link href="/news" className="shrink-0 font-semibold text-white underline underline-offset-2">
             {lang === "UZ" ? "Yangiliklar" : "Новости"}
           </Link>
           <div className="group min-w-0 flex-1 overflow-hidden" tabIndex={0}>
@@ -119,8 +119,8 @@ export default function HomeClient({ latestNews, latestProperties }: {
                   {latestNews.map(article => (
                     <Link key={`${copy}-${article.id}`} href={`/news#${article.id}`}
                       tabIndex={copy === 0 ? undefined : -1}
-                      className="px-5 hover:underline focus-visible:underline">
-                      {lang === "UZ" ? article.titleUz ?? article.title : article.title}
+                      className="px-5 text-white hover:underline focus-visible:underline">
+                      {lang === "UZ" ? article.titleUz ?? article.title : article.title} ({article.source.name})
                     </Link>
                   ))}
                 </div>
@@ -128,7 +128,7 @@ export default function HomeClient({ latestNews, latestProperties }: {
             </div>
           </div>
           <Link href="/news" aria-label={lang === "UZ" ? "Barcha yangiliklar" : "Все новости"}
-            className="hidden shrink-0 font-semibold sm:inline underline underline-offset-2">→</Link>
+            className="hidden shrink-0 font-semibold text-white underline underline-offset-2 sm:inline">→</Link>
         </section>
       )}
 

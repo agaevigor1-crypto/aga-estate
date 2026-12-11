@@ -162,6 +162,11 @@ function headlineEvent(title: string) {
   if (/сенат\s+(?:узбекистана\s+)?одобрил\s+закон\s+о\s+долевом\s+строительстве/u.test(title)) {
     return "senate-approved-shared-construction";
   }
+  if (/продаж[а-я]*\s+недвижимост/u.test(title) &&
+      /(?:выросл[а-я]*|увеличил[а-я]*|рост)/u.test(title) &&
+      /(?:16|шестнадцат)[а-я]*/u.test(title)) {
+    return "uzbekistan-property-sales-growth-16-percent";
+  }
   return null;
 }
 
