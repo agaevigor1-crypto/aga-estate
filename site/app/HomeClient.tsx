@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
-import CatalogBanners from "./catalog/CatalogBanners";
 import SiteHeader from "./components/SiteHeader";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
@@ -173,8 +172,7 @@ export default function HomeClient({ latestNews, latestProperties }: {
       </section>
 
       {latestProperties.length > 0 && (
-        <section aria-labelledby="latest-listings-heading" className="relative mx-auto max-w-7xl px-6 py-8 md:py-10">
-          <CatalogBanners home />
+        <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="latest-listings-heading" className="text-2xl font-semibold md:text-3xl">
               {lang === "UZ" ? "Yangi e’lonlar" : "Свежие объявления"}
@@ -248,8 +246,7 @@ export default function HomeClient({ latestNews, latestProperties }: {
           </aside>
       </section>
 
-      <section className="relative mx-auto max-w-7xl px-6 py-20">
-        {latestProperties.length === 0 && <CatalogBanners home />}
+      <section className="mx-auto max-w-7xl px-6 py-20">
         <div className="text-xs font-semibold tracking-[0.25em] text-[#8b5362]">A.G.A ESTATE</div>
         <h2 className="mt-4 text-3xl font-semibold md:text-4xl">{t.section}</h2>
         <p className="mt-3 text-[#786d70]">{t.sectionText}</p>
