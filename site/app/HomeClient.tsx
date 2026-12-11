@@ -106,6 +106,32 @@ export default function HomeClient({ latestNews, latestProperties }: {
         }
       />
 
+      {latestNews.length > 0 && (
+        <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
+          className="flex h-11 items-center gap-3 overflow-hidden border-b border-[#eadde1] bg-[#fbf2f5] px-4 text-xs text-[#781e38] sm:px-6">
+          <Link href="/news" className="shrink-0 font-semibold underline underline-offset-2">
+            {lang === "UZ" ? "Yangiliklar" : "Новости"}
+          </Link>
+          <div className="group min-w-0 flex-1 overflow-hidden" tabIndex={0}>
+            <div className="news-ticker-track flex w-max items-center" aria-live="off">
+              {[0, 1].map(copy => (
+                <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
+                  {latestNews.map(article => (
+                    <Link key={`${copy}-${article.id}`} href={`/news#${article.id}`}
+                      tabIndex={copy === 0 ? undefined : -1}
+                      className="px-5 hover:underline focus-visible:underline">
+                      {lang === "UZ" ? article.titleUz ?? article.title : article.title}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <Link href="/news" aria-label={lang === "UZ" ? "Barcha yangiliklar" : "Все новости"}
+            className="hidden shrink-0 font-semibold sm:inline underline underline-offset-2">→</Link>
+        </section>
+      )}
+
       <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
 

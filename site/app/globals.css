@@ -24,3 +24,20 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes news-ticker-scroll {
+  to { transform: translateX(-50%); }
+}
+
+.news-ticker-track {
+  animation: news-ticker-scroll 38s linear infinite;
+}
+
+.news-ticker-track:hover,
+.group:focus-within .news-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track { animation: none; }
+}
