@@ -16,7 +16,7 @@ const districts = [
   "Юнусабадский", "Яккасарайский", "Яшнабадский", "Янгихаётский",
 ];
 
-export default function SiteHeader({ languageControl, newsLabel = "Новости", contactLabel = "Контакты" }: { languageControl?: ReactNode; newsLabel?: string; contactLabel?: string }) {
+export default function SiteHeader({ languageControl, contactLabel = "Контакты" }: { languageControl?: ReactNode; contactLabel?: string }) {
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
@@ -45,7 +45,6 @@ export default function SiteHeader({ languageControl, newsLabel = "Новост�
             {categories.map(([label, href]) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{label}</Link>
             ))}
-            <Link href="/news" className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{newsLabel}</Link>
             <details className="relative shrink-0">
               <summary className="cursor-pointer list-none rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">Районы⌄</summary>
               <div className="absolute left-0 top-full z-50 mt-2 grid max-h-[70vh] w-72 grid-cols-2 gap-1 overflow-y-auto rounded-xl border border-[#eadde1] bg-white p-2 shadow-xl">

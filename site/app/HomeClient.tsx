@@ -70,7 +70,6 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
   const [category, setCategory] = useState<Category>("sale");
   const [district, setDistrict] = useState("");
   const t = translations[lang];
-  const newsLabel = lang === "UZ" ? "Yangiliklar" : "Новости";
 
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
@@ -82,7 +81,6 @@ export default function HomeClient({ latestNews }: { latestNews: PropertyNews[] 
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
       <SiteHeader
-        newsLabel={newsLabel}
         contactLabel={lang === "RU" ? "Контакты" : "Aloqa"}
         languageControl={
           <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
