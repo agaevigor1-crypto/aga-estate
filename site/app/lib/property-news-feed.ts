@@ -43,6 +43,7 @@ function toNews(rawTitle: string, publishedAt: number, url: URL, name: string, a
   return {
     id: "news-" + createHash("sha256").update(identity).digest("hex").slice(0, 16),
     date: tashkentDate.format(publishedAt),
+    publishedAt: new Date(publishedAt).toISOString(),
     title,
     source: { name, url: url.href },
   };

@@ -12,6 +12,11 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   dateStyle: "long",
   timeZone: "Asia/Tashkent",
 });
+const publicationFormat = new Intl.DateTimeFormat("ru-RU", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Asia/Tashkent",
+});
 
 export default async function NewsPage() {
   const [propertyNews, promotions] = await Promise.all([getPropertyNews(), getDeveloperPromotions()]);
@@ -44,8 +49,10 @@ export default async function NewsPage() {
         <div className="mt-8 divide-y divide-[#eadde1] border-y border-[#eadde1]">
           {propertyNews.map((article) => (
             <article key={article.id} id={article.id} className="scroll-mt-40 py-7 sm:py-9">
-              <time dateTime={article.date} className="text-sm text-[#66525a]">
-                {dateFormat.format(new Date(article.date))}
+              <time dateTime={article.publishedAt ?? article.date} className="text-xs text-[#66525a]">
+                {article.publishedAt
+                  ? publicationFormat.format(new Date(article.publishedAt))
+                  : dateFormat.format(new Date(article.date))}
               </time>
               <h2 className="mt-2 text-xl font-semibold text-[#252020] sm:text-2xl">{article.title}</h2>
               {article.summary && <p className="mt-3 max-w-prose leading-7 text-[#4b3540]">{article.summary}</p>}

@@ -1,6 +1,7 @@
 export type PropertyNews = {
   id: string;
   date: string;
+  publishedAt?: string;
   title: string;
   titleUz?: string;
   summary?: string;
