@@ -43,9 +43,14 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
       }}>
       <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
-      {banner.media_type === "video"
-        ? <video src={url} aria-label={banner.title} className="block h-auto max-h-[60vh] w-full bg-black object-contain" autoPlay muted loop playsInline controls />
-        : <img src={url} alt={banner.title} className="block h-auto max-h-[60vh] w-full object-contain" loading="lazy" />}
+      <div className="relative isolate aspect-[1/2] overflow-hidden bg-[#1c1117]">
+        {banner.media_type === "video"
+          ? <video src={url} aria-label={banner.title} className="absolute inset-0 h-full w-full object-contain" autoPlay muted loop playsInline controls />
+          : <>
+              <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-xl" loading="lazy" />
+              <img src={url} alt={banner.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
+            </>}
+      </div>
       {banner.href && /^https?:\/\//i.test(banner.href)
         ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={banner.href}>{banner.title} →</a>
         : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
