@@ -68,8 +68,9 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews, latestProperties }: {
+export default function HomeClient({ latestNews, tickerNews, latestProperties }: {
   latestNews: PropertyNews[];
+  tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
 }) {
   const router = useRouter();
@@ -106,7 +107,7 @@ export default function HomeClient({ latestNews, latestProperties }: {
         }
       />
 
-      {latestNews.length > 0 && (
+      {tickerNews.length > 0 && (
         <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
           className="flex h-11 items-center gap-3 overflow-hidden border-b border-white/10 bg-[#171717] px-4 text-xs text-white sm:px-6">
           <Link href="/news" className="shrink-0 font-semibold text-white underline underline-offset-2">
@@ -116,7 +117,7 @@ export default function HomeClient({ latestNews, latestProperties }: {
             <div className="news-ticker-track flex w-max items-center" aria-live="off">
               {[0, 1].map(copy => (
                 <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
-                  {latestNews.map(article => (
+                  {tickerNews.map(article => (
                     <Link key={`${copy}-${article.id}`} href={`/news#${article.id}`}
                       tabIndex={copy === 0 ? undefined : -1}
                       className="px-5 text-white hover:underline focus-visible:underline">

@@ -12,5 +12,8 @@ export default async function Home() {
   const latestProperties = properties.map(({ id, title, price, currency, district, area, rooms, photos }) => ({
     id, title, price, currency, district, area, rooms, photo: photos[0],
   }));
-  return <HomeClient latestNews={news.slice(0, 3)} latestProperties={latestProperties} />;
+  const tickerNews = [...news.slice(0, 3)];
+  const nrgNews = news.find(article => article.source.name === "NRG-BI");
+  if (nrgNews && !tickerNews.some(article => article.id === nrgNews.id)) tickerNews.push(nrgNews);
+  return <HomeClient latestNews={news.slice(0, 3)} tickerNews={tickerNews} latestProperties={latestProperties} />;
 }
