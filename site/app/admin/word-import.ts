@@ -4,7 +4,7 @@ import { propertyAmenities } from "../lib/property-amenities";
 const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const nodes = (root: Element | Document, name: string) => Array.from(root.getElementsByTagNameNS("*", name));
 
-export async function readListing(file: File) {
+export async function readListing(file: File, { bulkImport = false } = {}) {
   if (file.size > 48 * 1024 ** 2) throw new Error("Документ превышает 48 МБ.");
   let total = 0;
   const parts = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter(entry) {
@@ -136,7 +136,7 @@ export async function readListing(file: File) {
       : /новострой\w*|первичн\w*\s+рынок/i.test(sourceText)
         ? "newbuild"
         : "apartment";
-  const categoryType = propertyType === "newbuild" ? "apartment" : propertyType;
+  const categoryType = propertyType === "newbuild" && !bulkImport ? "apartment" : propertyType;
   const listingCategory = categoryType + "-" + (isRent ? "rent" : "sale");
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
@@ -196,7 +196,7 @@ export async function readListing(file: File) {
     ? amountText.replace(/[.,]/g, "")
     : amountText.replace(/,/g, ".")) * priceMultiplier;
   const amount = Number.isFinite(priceNumber) && priceNumber > 0
-    ? String(Math.round(priceNumber / 1000) * 1000)
+    ? String(bulkImport ? priceNumber : Math.round(priceNumber / 1000) * 1000)
     : "";
   return {
     images, title: title.join(" · "), complex, category: listingCategory,
