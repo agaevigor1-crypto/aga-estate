@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 const COUNTER_ID = 115038450;
-const LAST_HIT_KEY = "__aga_metrica_last_hit";
 
 type Metrica = ((counterId: number, method: string, ...args: unknown[]) => void) & {
   a?: unknown[][];
@@ -15,6 +14,7 @@ declare global {
   interface Window {
     ym?: Metrica;
     __agaMetricaInitialized?: boolean;
+    __agaMetricaLastHit?: string;
   }
 }
 
@@ -50,8 +50,8 @@ export default function MetricaTracker() {
   useEffect(() => {
     ensureMetrica();
     if (!pathname || !window.ym) return;
-    if (window[LAST_HIT_KEY as keyof Window] === pathname) return;
-    window[LAST_HIT_KEY as keyof Window] = pathname;
+    if (window.__agaMetricaLastHit === pathname) return;
+    window.__agaMetricaLastHit = pathname;
     window.ym(COUNTER_ID, "hit", pathname);
   }, [pathname]);
 
