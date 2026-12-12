@@ -320,8 +320,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
             </nav>
           </div>
         </div>
-        <div className="mx-auto mt-8 max-w-7xl border-t border-white/10 pt-5 text-xs text-white/40">
-          © 2026 A.G.A Estate. Tashkent, Uzbekistan.
+        <div className="mx-auto mt-8 flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-white/50">
+          <span>© 2026 A.G.A Estate. Tashkent, Uzbekistan.</span>
+          <Link href="/privacy" className="underline underline-offset-4 hover:text-white">Политика конфиденциальности</Link>
         </div>
       </footer>
     </main>

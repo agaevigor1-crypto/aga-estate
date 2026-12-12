@@ -77,7 +77,10 @@ export default function VisitsAdminPage() {
           <h1 className="mt-2 text-3xl font-bold">Посещения сайта</h1>
           <p className="mt-1 text-sm text-[#806b74]">Учитываются визиты, просмотренные страницы и активное время. IP и личные данные не сохраняются.</p>
         </div>
-        {allowed && <button type="button" onClick={() => void refresh()} className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium">Обновить</button>}
+        <div className="flex flex-wrap gap-2">
+          <a href="https://metrika.yandex.ru/dashboard?id=115038450" target="_blank" rel="noreferrer" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Отчёты Яндекс.Метрики ↗</a>
+          {allowed && <button type="button" onClick={() => void refresh()} className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium">Обновить</button>}
+        </div>
       </div>
 
       {status && <p role="status" className="rounded-xl border border-[#eadde1] bg-white p-4 text-sm">{status}</p>}
