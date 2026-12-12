@@ -28,6 +28,7 @@ type UserSubmission = {
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
 const statusLabels = { draft: "Черновик", pending: "Проверяется", published: "Опубликовано", rejected: "Отклонено", archived: "Архив" };
+type ListingFilter = "all" | UserSubmission["status"];
 const bucket = "property-submission-photos";
 type ListingPhoto = { id: string; file?: File; path?: string; name: string; previewUrl?: string };
 const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -86,6 +87,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("submit");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
+  const [listingFilter, setListingFilter] = useState<ListingFilter>("all");
   const [draft, setDraft] = useState<ListingDraft>(emptyDraft);
   const draftId = useRef<string | null>(null);
   const [editing, setEditing] = useState<UserSubmission | null>(null);
@@ -532,13 +534,31 @@ export default function AccountClient({ properties }: { properties: PublicProper
           </form>
         </section>}
         {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">Избранные объекты</h2>{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString("ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">Убрать из избранного</button></article>)}</div>}</section>}
-        {tab === "listings" && <section className="mt-6"><h2 className="text-xl font-semibold">Мои объявления</h2>{submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Ты ещё не отправлял объявления.</p> : <div className="mt-4 space-y-3">{submissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || "Без названия"}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{statusLabels[item.status]}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString("ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
-          {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
-            <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? "Исправить и отправить повторно" : "Редактировать"}</button>
-            <button disabled={busy} onClick={() => void saveListing("archive", item)}>В архив</button>
-          </div>}
-          {item.published_property_id && <Link className="mt-3 inline-block text-sm text-[#781e38]" href={`/property/${item.published_property_id}`}>Открыть в каталоге</Link>}
-        </article>)}</div>}</section>}
+        {tab === "listings" && <section className="mt-6">
+          <h2 className="text-xl font-semibold">Мои объявления</h2>
+          <p className="mt-1 text-sm text-[#806b74]">Черновики, объявления на проверке, опубликованные и архивные записи находятся здесь.</p>
+          {submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Ты ещё не отправлял объявления.</p> : <>
+            <div className="mt-4 flex flex-wrap gap-2" aria-label="Фильтр объявлений">
+              {([ ["all", "Все"], ["draft", statusLabels.draft], ["pending", "На модерации"], ["published", statusLabels.published], ["rejected", "Нужно исправить"], ["archived", "В архиве"] ] as const).map(([value, label]) => {
+                const count = value === "all" ? submissions.length : submissions.filter(item => item.status === value).length;
+                return <button key={value} type="button" aria-pressed={listingFilter === value} onClick={() => setListingFilter(value)} className={`rounded-full border px-3 py-2 text-sm ${listingFilter === value ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label} ({count})</button>;
+              })}
+            </div>
+            <div className="mt-4 space-y-3">{submissions.filter(item => listingFilter === "all" || item.status === listingFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5">
+              <div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || "Без названия"}</h3><span className={`rounded-full px-3 py-1 text-xs font-semibold ${item.status === "published" ? "bg-emerald-100 text-emerald-800" : item.status === "rejected" ? "bg-red-100 text-red-800" : item.status === "archived" ? "bg-slate-100 text-slate-700" : "bg-amber-100 text-amber-900"}`}>{statusLabels[item.status]}</span></div>
+              <p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString("ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+              {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
+                <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? "Исправить и отправить повторно" : "Редактировать черновик"}</button>
+                <button disabled={busy} onClick={() => void saveListing("archive", item)}>В архив</button>
+              </div>}
+              {item.status === "pending" && <p className="mt-3 text-sm text-[#806b74]">Объявление проверяется. После решения модератора статус обновится здесь.</p>}
+              {item.status === "published" && <p className="mt-3 text-sm text-[#806b74]">Чтобы изменить опубликованное объявление, пока напиши администратору — редактирование с повторной модерацией ещё не подключено.</p>}
+              {item.status === "archived" && <p className="mt-3 text-sm text-[#806b74]">Архивная запись сохранена в кабинете и не удалена безвозвратно.</p>}
+              {item.published_property_id && <Link className="mt-3 inline-block text-sm text-[#781e38]" href={`/property/${item.published_property_id}`}>Открыть в каталоге</Link>}
+            </article>)}</div>
+            {submissions.filter(item => listingFilter === "all" || item.status === listingFilter).length === 0 && <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">В этой категории пока нет объявлений.</p>}
+          </>}
+        </section>}
       </section>
     </main>
   );
