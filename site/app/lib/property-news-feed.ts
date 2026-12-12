@@ -11,7 +11,7 @@ const feeds = [
 ] as const;
 
 // Лента A.G.A. Estate: недвижимость Узбекистана, профильные законы и проекты застройщиков.
-const topic = /недвижимост|ипотек|кадастр|новостро[йек]|жиль[еяюё]|жил(?:ой|ого|ых|ые)\s+(?:фонд|комплекс|дом)|купл[ия]-продаж[аи]\s+квартир|долево[егомую]+\s+строительств|рын(?:ок|ка|ке)\s+квартир|застройщик|(?:^|[^\p{L}])ЖК(?=$|[^\p{L}])|жил(?:ая|ой)\s+недвижимост/iu;
+const topic = /недвижимост|ипотек|кадастр|новостро[йек]|жиль[еяюё]|жил(?:ой|ого|ых|ые)\s+(?:фонд|комплекс|дом)|купл[ия]-продаж[аи]\s+квартир|долево[егомую]+\s+строительств|рын(?:ок|ка|ке)\s+квартир|застройщик|градостроител|реновац|(?:^|[^\p{L}])ЖК(?=$|[^\p{L}])|жил(?:ая|ой)\s+недвижимост/iu;
 const maxAge = 60 * 24 * 60 * 60 * 1000;
 const localContext = /узбекистан|ташкент|самарканд|бухар[аеы]|андижан|ферган|наманган|кашкадар|сурхандар|хорезм|каракалпак|нукус|навои|джизак|сырдар/iu;
 const unrelated = /fashion week|турнир|марафон|олимпиад|эстафет|футбол|концерт|благотворительности/iu;
@@ -128,6 +128,30 @@ async function loadMillennium(): Promise<PropertyNews[]> {
   return articles;
 }
 
+async function loadTelegramChannel(): Promise<PropertyNews[]> {
+  const channel = "orient_luxury_uz";
+  const html = await fetchSource(`https://t.me/s/${channel}`);
+  const articles: PropertyNews[] = [];
+
+  for (const [, card] of html.matchAll(/<div class="tgme_widget_message_wrap[^>]*>([\s\S]*?)(?=<div class="tgme_widget_message_wrap|<\/section>)/g)) {
+    const post = card.match(/data-post="orient_luxury_uz\/(\d+)"/)?.[1];
+    const timestamp = card.match(/<time[^>]*datetime="([^"]+)"/)?.[1];
+    const markup = card.match(/class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1];
+    if (!post || !timestamp || !markup) continue;
+
+    const body = decodeText(markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " "))
+      .replace(/[\t ]+/g, " ").trim();
+    if (!body || !topic.test(body) || unrelated.test(body) ||
+        /\b\d+\s*(?:комн|х\s*ком)|площад[ььи:]|этаж\s*:|цена\s*:/iu.test(body)) continue;
+
+    const title = body.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? "";
+    const article = toNews(title, Date.parse(timestamp), new URL(`https://t.me/${channel}/${post}`), "Telegram · @orient_luxury_uz");
+    if (article) articles.push(article);
+  }
+
+  return articles;
+}
+
 export const getDeveloperPromotions = cache(async () => {
   const base = "https://nrg-bi.uz";
   const promotions = new Map<string, { title: string; url: string; endsOn: string }>();
@@ -183,7 +207,7 @@ function sameStory(first: PropertyNews, second: PropertyNews) {
 }
 
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
-  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium()]);
+  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium(), loadTelegramChannel()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
   const sorted = [...unique.values()].sort((a, b) => b.date.localeCompare(a.date) || b.title.length - a.title.length);
