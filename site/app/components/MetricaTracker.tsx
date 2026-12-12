@@ -48,8 +48,14 @@ export default function MetricaTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (!pathname || pathname.startsWith("/admin")) return;
+    const wasInitialized = window.__agaMetricaInitialized === true;
     ensureMetrica();
-    if (!pathname || !window.ym) return;
+    if (!window.ym) return;
+    if (!wasInitialized) {
+      window.__agaMetricaLastHit = pathname;
+      return;
+    }
     if (window.__agaMetricaLastHit === pathname) return;
     window.__agaMetricaLastHit = pathname;
     window.ym(COUNTER_ID, "hit", pathname);
@@ -57,6 +63,7 @@ export default function MetricaTracker() {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
+      if (window.location.pathname.startsWith("/admin")) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const link = target.closest("a[href]");
