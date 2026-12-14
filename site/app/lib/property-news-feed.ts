@@ -8,6 +8,8 @@ const feeds = [
   { name: "Spot.uz", host: "spot.uz", url: "https://www.spot.uz/ru/rss/", articlePath: datedArticlePath },
   { name: "UzDaily.uz", host: "uzdaily.uz", url: "https://www.uzdaily.uz/ru/rss/", articlePath: /^\/ru\/[^/]+\/$/ },
   { name: "Kapital.uz", host: "kapital.uz", url: "https://kapital.uz/feed/", articlePath: /^\/[^/]+\/$/ },
+  { name: "Kun.uz", host: "kun.uz", url: "https://kun.uz/news/rss?lang=ru", articlePath: /^\/news\/\d{4}\/\d{2}\/\d{2}\// },
+  { name: "UzA", host: "uza.uz", url: "https://uza.uz/ru/rss", articlePath: /^\/ru\/posts\// },
 ] as const;
 
 // Лента A.G.A. Estate: недвижимость Узбекистана, профильные законы и проекты застройщиков.
@@ -152,6 +154,31 @@ async function loadTelegramChannel(): Promise<PropertyNews[]> {
   return articles;
 }
 
+async function loadAvalon(): Promise<PropertyNews[]> {
+  const base = "https://avalon.uz";
+  const html = await fetchSource(`${base}/news`);
+  const articles: PropertyNews[] = [];
+
+  for (const card of html.split('<div class="card mb-4">').slice(1)) {
+    const entry = card.match(/<h3>\s*<a href="([^"]+)"[^>]*>([^<]+)<\/a>/i);
+    const date = card.match(/<li class="nav-item">\s*(\d{1,2})\s+([а-яё]+)\s+(\d{4})\s*<\/li>/i);
+    if (!entry || !date || !topic.test(decodeText(entry[2]))) continue;
+
+    let url: URL;
+    try {
+      url = new URL(decodeText(entry[1]), base);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "https:" || url.hostname !== "avalon.uz" || !url.pathname.startsWith("/post/")) continue;
+
+    const article = toNews(decodeText(entry[2]), russianDate(date[1], date[2], date[3]), url, "Avalon");
+    if (article) articles.push(article);
+  }
+
+  return articles;
+}
+
 export const getDeveloperPromotions = cache(async () => {
   const base = "https://nrg-bi.uz";
   const promotions = new Map<string, { title: string; url: string; endsOn: string }>();
@@ -207,7 +234,7 @@ function sameStory(first: PropertyNews, second: PropertyNews) {
 }
 
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
-  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium(), loadTelegramChannel()]);
+  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium(), loadAvalon(), loadTelegramChannel()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
   const sorted = [...unique.values()].sort((a, b) => b.date.localeCompare(a.date) || b.title.length - a.title.length);
@@ -218,3 +245,4 @@ export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
   }
   return stories;
 });
+
