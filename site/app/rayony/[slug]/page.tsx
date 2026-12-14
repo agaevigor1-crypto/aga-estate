@@ -1,0 +1,106 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SiteHeader from "../../components/SiteHeader";
+import { getPublishedProperties } from "../../lib/public-properties";
+import { getDistrictListings, tashkentDistricts } from "../../lib/districts";
+import { listingDisplayTitle } from "../../lib/listing-display";
+
+export const dynamic = "force-dynamic";
+
+type PageProps = { params: Promise<{ slug: string }> };
+
+async function getDistrictData(slug: string) {
+  const district = tashkentDistricts.find((item) => item.slug === slug);
+  if (!district) return null;
+  const properties = await getPublishedProperties();
+  return { district, listings: getDistrictListings(properties, district) };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await getDistrictData(slug);
+  if (!data) return { title: "Район не найден — A.G.A. Estate", robots: { index: false, follow: true } };
+  const { district, listings } = data;
+  const description = `Опубликованные объявления недвижимости в ${district.name} районе Ташкента: ${listings.length} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
+  return {
+    title: `Недвижимость в ${district.name} районе Ташкента — A.G.A. Estate`,
+    description,
+    alternates: { canonical: `/rayony/${district.slug}` },
+    robots: listings.length ? { index: true, follow: true } : { index: false, follow: true },
+    openGraph: {
+      type: "website",
+      url: `https://www.agaestate.uz/rayony/${district.slug}`,
+      title: `Недвижимость в ${district.name} районе Ташкента | A.G.A. Estate`,
+      description,
+    },
+  };
+}
+
+export default async function DistrictPage({ params }: PageProps) {
+  const { slug } = await params;
+  const data = await getDistrictData(slug);
+  if (!data) notFound();
+  const { district, listings } = data;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `Недвижимость в ${district.name} районе Ташкента`,
+    url: `https://www.agaestate.uz/rayony/${district.slug}`,
+    inLanguage: "ru-UZ",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: listings.length,
+      itemListElement: listings.map((property, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: listingDisplayTitle(property),
+        url: `https://www.agaestate.uz/property/${property.id}`,
+      })),
+    },
+  };
+
+  return (
+    <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
+      <SiteHeader />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <section className="bg-[#28171e] px-6 py-12 text-white">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/rayony" className="text-sm text-[#e0b3bf] underline underline-offset-4">Все районы</Link>
+          <p className="mt-5 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
+          <h1 className="mt-3 text-3xl font-semibold md:text-4xl">Недвижимость в {district.name} районе Ташкента</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">Опубликованные объявления A.G.A. Estate в этом районе. Смотрите цену, площадь, этаж и фотографии каждого объекта.</p>
+        </div>
+      </section>
+      <section className="mx-auto max-w-6xl px-6 py-10">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-2xl font-semibold">Объекты в районе</h2>
+          <span className="text-sm text-[#806b74]">Найдено: {listings.length}</span>
+        </div>
+        {listings.length ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {listings.map((property) => (
+              <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
+                <Link href={`/property/${property.id}`} className="block">
+                  <div className="aspect-[5/4] bg-[#f3eaed]">
+                    {property.photos[0] ? <img src={property.photos[0]} alt={listingDisplayTitle(property)} className="h-full w-full object-contain" loading="lazy" /> : <div className="flex h-full items-center justify-center text-sm text-[#806b74]">Фотографии пока не добавлены</div>}
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xl font-bold">{property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}</p>
+                    <h3 className="mt-1 line-clamp-2 text-base font-semibold">{listingDisplayTitle(property)}</h3>
+                    <p className="mt-2 text-sm text-[#806b74]">{[property.rooms > 0 ? `${property.rooms} комн.` : "", property.area > 0 ? `${property.area} м²` : "", property.floor > 0 ? `${property.floor}/${property.totalFloors || "—"} этаж` : ""].filter(Boolean).join(" · ")}</p>
+                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">Подробнее об объекте →</span>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-white p-8 text-center text-[#806b74]">
+            Сейчас нет опубликованных объявлений с указанным районом. <Link className="text-[#8b304c] underline" href="/catalog">Перейти в каталог</Link>.
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
