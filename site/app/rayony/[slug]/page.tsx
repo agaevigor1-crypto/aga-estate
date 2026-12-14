@@ -22,16 +22,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const data = await getDistrictData(slug);
   if (!data) return { title: "Район не найден — A.G.A. Estate", robots: { index: false, follow: true } };
   const { district, listings } = data;
-  const description = `Опубликованные объявления недвижимости в ${district.name} районе Ташкента: ${listings.length} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
+  const description = `Опубликованные объявления недвижимости в ${district.inName} районе Ташкента: ${listings.length} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
   return {
-    title: `Недвижимость в ${district.name} районе Ташкента — A.G.A. Estate`,
+    title: `Недвижимость в ${district.inName} районе Ташкента — A.G.A. Estate`,
     description,
     alternates: { canonical: `/rayony/${district.slug}` },
     robots: listings.length ? { index: true, follow: true } : { index: false, follow: true },
     openGraph: {
       type: "website",
       url: `https://www.agaestate.uz/rayony/${district.slug}`,
-      title: `Недвижимость в ${district.name} районе Ташкента | A.G.A. Estate`,
+      title: `Недвижимость в ${district.inName} районе Ташкента | A.G.A. Estate`,
       description,
     },
   };
@@ -45,7 +45,7 @@ export default async function DistrictPage({ params }: PageProps) {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: `Недвижимость в ${district.name} районе Ташкента`,
+    name: `Недвижимость в ${district.inName} районе Ташкента`,
     url: `https://www.agaestate.uz/rayony/${district.slug}`,
     inLanguage: "ru-UZ",
     mainEntity: {
