@@ -34,7 +34,10 @@ const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", co
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 
-export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
+export default function AccountClient({ properties, messageDestination }: {
+  properties: PublicProperty[];
+  messageDestination?: string;
+}) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -103,12 +106,17 @@ export default function AccountClient({ properties }: { properties: PublicProper
     return () => { ++loadVersion.current; subscription.unsubscribe(); };
   }, [loadPrivateData]);
 
+  useEffect(() => {
+    if (messageDestination && userEmail && !recoveryMode) window.location.replace(messageDestination);
+  }, [messageDestination, userEmail, recoveryMode]);
+
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/account" } });
+        const returnTo = messageDestination ? window.location.pathname + window.location.search : "/account";
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + returnTo } });
         if (authError) throw authError;
         setNotice(data.session ? "Аккаунт создан. Добро пожаловать в A.G.A. Estate." : "Проверь почту и подтверди регистрацию по ссылке.");
       } else if (mode === "forgot") {
@@ -294,7 +302,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">Выйти</button></div></div>
+      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><Link href="/messages" className="font-medium text-[#781e38]">Сообщения</Link><button onClick={logout} className="font-medium text-[#781e38]">Выйти</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
         <p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">Личный кабинет</p><h1 className="mt-2 text-3xl font-semibold">Привет!</h1>
         <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", "Подать объявление"], ["favorites", `Избранное (${favorites.length})`], ["listings", `Мои объявления (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
