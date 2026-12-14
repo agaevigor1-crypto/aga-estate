@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
-import type { Banner } from "../../catalog/CatalogBanners";
+import type { Banner, BannerMode } from "../../catalog/CatalogBanners";
 
 const extensions: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
@@ -12,6 +12,8 @@ const extensions: Record<string, string> = {
 
 export default function BannerAdminPage() {
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [modes, setModes] = useState<Partial<Record<Banner["position"], BannerMode>>>({});
+  const [modesReady, setModesReady] = useState(false);
   const [status, setStatus] = useState("Загрузка…");
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -24,6 +26,9 @@ export default function BannerAdminPage() {
       const { data, error } = await supabase.from("catalog_banners").select("*");
       if (error) { setStatus("Раздел баннеров ещё не подключён к базе."); return; }
       setBanners(data ?? []);
+      const { data: savedModes, error: modesError } = await supabase.from("catalog_banner_modes").select("position, mode");
+      setModes(Object.fromEntries((savedModes ?? []).map(({ position, mode }) => [position, mode])));
+      setModesReady(!modesError);
       setStatus("");
       setReady(true);
     }
@@ -35,9 +40,46 @@ export default function BannerAdminPage() {
     <h1 className="text-3xl font-bold">Реклама / Баннеры</h1>
     {status && <p role="status">{status}</p>}
     {ready && (["left", "right"] as const).map((position) =>
-      <BannerForm key={position} position={position} initial={banners.find((banner) => banner.position === position)} />
+      <div key={position} className="space-y-3">
+        {modesReady && <BannerModeControl position={position} initial={modes[position] ?? "manual"} />}
+        <BannerForm position={position} initial={banners.find((banner) => banner.position === position)} />
+      </div>
     )}
   </main>;
+}
+
+function BannerModeControl({ position, initial }: { position: Banner["position"]; initial: BannerMode }) {
+  const [mode, setMode] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+
+  async function saveMode(next: BannerMode) {
+    setBusy(true);
+    setStatus("");
+    try {
+      const { error } = await supabase.from("catalog_banner_modes").upsert({ position, mode: next });
+      if (error) { setStatus("Не удалось сохранить режим показа."); return; }
+      setMode(next);
+      setStatus("Режим сохранён.");
+    } catch {
+      setStatus("Не удалось сохранить режим показа.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="rounded-xl border border-[#eadde1] bg-white p-4">
+    <label className="block font-semibold">
+      Режим показа · {position === "left" ? "слева" : "справа"}
+      <select disabled={busy} value={mode} onChange={(event) => void saveMode(event.target.value as BannerMode)}
+        className="mt-2 block w-full rounded border p-2 font-normal">
+        <option value="manual">Свой баннер</option>
+        <option value="auto">Авто · {position === "left" ? "NRG-BI" : "Murad Buildings"}</option>
+        <option value="off">Выключено</option>
+      </select>
+    </label>
+    {status && <p role="status" className="mt-2 text-sm">{status}</p>}
+  </div>;
 }
 
 function BannerForm({ position, initial }: { position: Banner["position"]; initial?: Banner }) {

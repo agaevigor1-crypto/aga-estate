@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import styles from "./CatalogBanners.module.css";
+import type { DeveloperPromotion } from "../lib/developer-promotions";
 
 export type Banner = {
   position: "left" | "right";
@@ -13,8 +14,11 @@ export type Banner = {
   enabled: boolean;
 };
 
+export type BannerMode = "auto" | "manual" | "off";
+type DisplayBanner = Banner & { sourceImage?: string };
+
 export default function CatalogBanners({ home = false }: { home?: boolean }) {
-  const [banners, setBanners] = useState<Banner[]>([]);
+  const [banners, setBanners] = useState<DisplayBanner[]>([]);
   const [allowMotion, setAllowMotion] = useState(false);
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 1440px)");
@@ -25,8 +29,31 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
       setAllowMotion(!motion.matches);
       if (!wide.matches) { setBanners([]); return; }
       const query = supabase.from("catalog_banners").select("*").eq("enabled", true);
-      const { data } = await (home ? query.eq("position", "left") : query);
-      if (request === generation) setBanners(data ?? []);
+      const [{ data }, { data: modes }] = await Promise.all([
+        home ? query.eq("position", "left") : query,
+        supabase.from("catalog_banner_modes").select("position, mode"),
+      ]);
+      const positions = home ? (["left"] as const) : (["left", "right"] as const);
+      let automatic: Partial<Record<Banner["position"], DeveloperPromotion | null>> = {};
+      if (positions.some((position) => modes?.some((row) => row.position === position && row.mode === "auto"))) {
+        try {
+          const response = await fetch("/api/developer-promotions", { cache: "no-store" });
+          if (response.ok) automatic = await response.json();
+        } catch {
+          // A failed source leaves its automatic slot empty.
+        }
+      }
+      const visible = positions.flatMap((position): DisplayBanner[] => {
+        const mode = modes?.find((row) => row.position === position)?.mode ?? "manual";
+        if (mode === "off") return [];
+        if (mode === "manual") return (data ?? []).filter((item) => item.position === position);
+        const promotion = automatic[position];
+        return promotion ? [{
+          position, title: promotion.title, href: promotion.href, media_path: promotion.image,
+          sourceImage: promotion.image, media_type: "image", enabled: true,
+        }] : [];
+      });
+      if (request === generation) setBanners(visible);
     }
     void load();
     wide.addEventListener("change", load);
@@ -40,7 +67,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
 
   return banners.map((banner) => {
     if (!allowMotion && /\.gif$/i.test(banner.media_path)) return null;
-    const url = supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
+    const url = banner.sourceImage ?? supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
     return <aside key={banner.position} aria-label="Реклама" className={`absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg ${styles.frame}`}
       style={{
         width: home ? "min(calc((100% - 48px) / 5), calc((100vw - 1280px) / 2 - 24px), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
