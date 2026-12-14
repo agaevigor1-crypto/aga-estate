@@ -75,76 +75,54 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
     };
   }, [home]);
 
+  const twoRows = banners.some((banner) => banner.extra || banner.manualExtra);
   return banners.map((banner) => {
-    if (!allowMotion && /\.gif$/i.test(banner.media_path)) return null;
-    const url = banner.sourceImage ?? supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
-    const href = banner.href && /^https?:\/\//i.test(banner.href) ? banner.href : null;
-    return <aside key={banner.position} aria-label="Реклама" className={`absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg ${styles.frame}`}
-      style={{
-        width: home ? "min(calc((100% - 48px) / 5), calc((100vw - 1280px) / 2 - 24px), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
-        ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
-      }}>
-      <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
-      {banner.position === "right" && !banner.sourceImage ? (
-        <>
-          <ManualCard banner={banner} motion={allowMotion} />
-          {banner.manualExtra && <ManualCard banner={banner.manualExtra} motion={allowMotion} />}
-        </>
-      ) : banner.sourceImage && href ? (
-        <a href={href} className="group block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]">
-          <img src={url} alt="" className="block max-h-72 w-full bg-[#1c1117] object-contain" loading="lazy" />
-          <div className="space-y-3 border-t border-[#a56855]/60 bg-gradient-to-b from-[#381c29] to-[#23151d] p-3 sm:p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#eebd9a]">
-              {banner.position === "left" ? "NRG-BI" : "Murad Buildings"}
-            </p>
-            <p className="break-words text-base font-semibold leading-snug">{banner.title}</p>
-            {banner.endsOn && <p className="text-xs text-[#f1d6db]">Действует до <time dateTime={banner.endsOn}>{banner.endsOn.split("-").reverse().join(".")}</time></p>}
-            <span className="block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] group-hover:bg-white">
-              Условия акции →
-            </span>
+    const extra = banner.manualExtra ?? (banner.extra ? {
+      position: banner.position,
+      title: banner.extra.title,
+      href: banner.extra.href,
+      media_path: banner.extra.image,
+      sourceImage: banner.extra.image,
+      endsOn: banner.extra.endsOn,
+      media_type: "image" as const,
+      enabled: true,
+    } : null);
+    return (
+      <aside key={banner.position} aria-label="Реклама"
+        className={`absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg ${styles.frame}`}
+        style={{
+          width: "min(calc((100vw - 1200px) / 2), 280px)",
+          ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
+        }}>
+        <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
+        <AdCard banner={banner} motion={allowMotion} />
+        {extra ? <div className="border-t border-[#a56855]/60"><AdCard banner={extra} motion={allowMotion} /></div> : twoRows && (
+          <div aria-hidden="true" className="border-t border-[#a56855]/60">
+            <div className="aspect-[16/9]" />
+            <div className="h-32" />
           </div>
-        </a>
-      ) : <>
-      <div className="relative isolate aspect-[1/2] overflow-hidden bg-[#1c1117]">
-        {banner.media_type === "video"
-          ? <video src={url} aria-label={banner.title} className="absolute inset-0 h-full w-full object-contain" autoPlay={allowMotion} muted loop={allowMotion} playsInline controls />
-          : <>
-              <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-xl" loading="lazy" />
-              <img src={url} alt={banner.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
-              {href && <a href={href} aria-label={`Открыть предложение: ${banner.title}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]" />}
-            </>}
-      </div>
-      {href
-        ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={href}>{banner.title} →</a>
-        : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
-      </>}
-      {banner.extra && (
-        <a href={banner.extra.href} className="group block border-t border-[#a56855] bg-[#301c26] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]">
-          <img src={banner.extra.image} alt="" className="block max-h-40 w-full bg-[#1c1117] object-contain" loading="lazy" />
-          <div className="space-y-1.5 p-3">
-            <p className="break-words text-sm font-semibold leading-snug">{banner.extra.title}</p>
-            <p className="text-xs text-[#f1d6db]">До <time dateTime={banner.extra.endsOn}>{banner.extra.endsOn.split("-").reverse().join(".")}</time></p>
-            <span className="block text-xs font-semibold text-[#f9dfc7] group-hover:underline">Условия акции →</span>
-          </div>
-        </a>
-      )}
-    </aside>;
+        )}
+      </aside>
+    );
   });
 }
 
-function ManualCard({ banner, motion }: { banner: Banner; motion: boolean }) {
-  const url = supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
+function AdCard({ banner, motion }: { banner: DisplayBanner; motion: boolean }) {
+  const url = banner.sourceImage ?? supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
   const href = banner.href && /^https?:\/\//i.test(banner.href) ? banner.href : null;
-  const image = motion || !/\.gif$/i.test(banner.media_path)
-    ? <img src={url} alt={banner.title} className="block aspect-[16/9] w-full bg-[#1c1117] object-contain" loading="lazy" />
+  const image = motion || !/\.gif(?:[?#]|$)/i.test(url)
+    ? <img src={url} alt={banner.title} className="block h-full w-full object-contain" loading="lazy" />
     : null;
-  return <div className="border-b border-[#a56855]/60 bg-gradient-to-b from-[#381c29] to-[#23151d] last:border-b-0">
-    {banner.media_type === "video"
-      ? <video src={url} aria-label={banner.title} className="block aspect-[16/9] w-full bg-[#1c1117] object-contain" controls playsInline muted autoPlay={motion} loop={motion} />
-      : href && image ? <a href={href}>{image}</a> : image}
-    <div className="space-y-2 p-3">
-      <p className="break-words text-sm font-semibold">{banner.title}</p>
-      {href && <a href={href} className="block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] hover:bg-white">Условия акции →</a>}
+  return <div className="bg-gradient-to-b from-[#381c29] to-[#23151d]">
+    <div className="aspect-[16/9] overflow-hidden bg-[#1c1117]">
+      {banner.media_type === "video"
+        ? <video src={url} aria-label={banner.title} className="block h-full w-full object-contain" controls playsInline muted autoPlay={motion} loop={motion} />
+        : href && image ? <a href={href} className="block h-full">{image}</a> : image}
+    </div>
+    <div className="flex h-32 flex-col gap-1.5 p-3">
+      <p title={banner.title} className="line-clamp-2 break-words text-sm font-semibold leading-5">{banner.title}</p>
+      {banner.endsOn && <p className="text-xs text-[#f1d6db]">До <time dateTime={banner.endsOn}>{banner.endsOn.split("-").reverse().join(".")}</time></p>}
+      {href && <a href={href} aria-label={`Условия акции: ${banner.title}`} className="mt-auto block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] hover:bg-white">Условия акции →</a>}
     </div>
   </div>;
 }
