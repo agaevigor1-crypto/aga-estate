@@ -15,7 +15,7 @@ export type Banner = {
 };
 
 export type BannerMode = "auto" | "manual" | "off";
-type DisplayBanner = Banner & { sourceImage?: string };
+type DisplayBanner = Banner & { sourceImage?: string; endsOn?: string };
 
 export default function CatalogBanners({ home = false }: { home?: boolean }) {
   const [banners, setBanners] = useState<DisplayBanner[]>([]);
@@ -50,7 +50,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         const promotion = automatic[position];
         return promotion ? [{
           position, title: promotion.title, href: promotion.href, media_path: promotion.image,
-          sourceImage: promotion.image, media_type: "image", enabled: true,
+          sourceImage: promotion.image, endsOn: promotion.endsOn, media_type: "image", enabled: true,
         }] : [];
       });
       if (request === generation) setBanners(visible);
@@ -75,6 +75,21 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         ...(banner.position === "left" ? { right: "calc(100% + 12px)" } : { left: "calc(100% + 12px)" }),
       }}>
       <div className="border-b border-[#a56855] bg-[#561c30] px-3 py-2 text-xs font-bold uppercase tracking-widest text-[#f9dfc7]">Реклама</div>
+      {banner.sourceImage && href ? (
+        <a href={href} className="group block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]">
+          <img src={url} alt="" className="block max-h-72 w-full bg-[#1c1117] object-contain" loading="lazy" />
+          <div className="space-y-3 border-t border-[#a56855]/60 bg-gradient-to-b from-[#381c29] to-[#23151d] p-3 sm:p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#eebd9a]">
+              {banner.position === "left" ? "NRG-BI" : "Murad Buildings"}
+            </p>
+            <p className="break-words text-base font-semibold leading-snug">{banner.title}</p>
+            {banner.endsOn && <p className="text-xs text-[#f1d6db]">Действует до <time dateTime={banner.endsOn}>{banner.endsOn.split("-").reverse().join(".")}</time></p>}
+            <span className="block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] group-hover:bg-white">
+              Условия акции →
+            </span>
+          </div>
+        </a>
+      ) : <>
       <div className="relative isolate aspect-[1/2] overflow-hidden bg-[#1c1117]">
         {banner.media_type === "video"
           ? <video src={url} aria-label={banner.title} className="absolute inset-0 h-full w-full object-contain" autoPlay={allowMotion} muted loop={allowMotion} playsInline controls />
@@ -87,6 +102,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
       {href
         ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={href}>{banner.title} →</a>
         : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
+      </>}
     </aside>;
   });
 }
