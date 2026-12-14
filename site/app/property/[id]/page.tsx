@@ -25,10 +25,46 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!property) return { title: "Объект не найден | A.G.A. Estate" };
 
   const canonicalUrl = `${siteUrl}/property/${property.id}`;
-  const description = property.description || `${property.title}. Недвижимость в Ташкенте.`;
+  const dealLabel = property.dealType === "rent" ? "Аренда" : "Продажа";
+  const propertyKind =
+    property.propertyType === "commercial"
+      ? "коммерческое помещение"
+      : property.propertyType === "houses"
+        ? "дом"
+        : property.propertyType === "newbuild"
+          ? "квартира в новостройке"
+          : "квартира";
+  const location =
+    property.complex.replace(/^\s*ЖК\s*/i, "").trim() ||
+    property.district ||
+    cleanListingAddress(property.address) ||
+    "Ташкент";
+  const titleKind = property.rooms > 0 && property.propertyType !== "commercial"
+    ? `${property.rooms}-комнатная ${propertyKind}`
+    : propertyKind;
+  const title = `${dealLabel}: ${titleKind} · ${location}${property.area > 0 ? ` · ${property.area} м²` : ""}`;
+  const facts = [
+    property.rooms > 0 && property.propertyType === "commercial" ? `Комнат: ${property.rooms}` : null,
+    property.area > 0 ? `Площадь ${property.area} м²` : null,
+    property.floor > 0
+      ? `Этаж ${property.floor}${property.totalFloors > 0 ? ` из ${property.totalFloors}` : ""}`
+      : null,
+    property.district || null,
+    property.complex ? `ЖК ${property.complex.replace(/^\s*ЖК\s*/i, "").trim()}` : null,
+    cleanListingAddress(property.address) || null,
+    property.renovation ? `Состояние: ${property.renovation}` : null,
+  ].filter(Boolean);
+  const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
+  const price = `${property.price.toLocaleString("ru-RU")} ${currencyLabel}`;
+  const description = [
+    `${dealLabel}: ${propertyKind} в Ташкенте`,
+    ...facts,
+    `Цена ${price}`,
+    "Фотографии, характеристики и контакты для уточнения деталей.",
+  ].join(". ");
 
   return {
-    title: `${property.title} — недвижимость в Ташкенте`,
+    title,
     description: description.slice(0, 300),
     alternates: { canonical: canonicalUrl },
     openGraph: {
