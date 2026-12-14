@@ -8,7 +8,7 @@ const feeds = [
   { name: "Spot.uz", host: "spot.uz", url: "https://www.spot.uz/ru/rss/", articlePath: datedArticlePath },
   { name: "UzDaily.uz", host: "uzdaily.uz", url: "https://www.uzdaily.uz/ru/rss/", articlePath: /^\/ru\/[^/]+\/$/ },
   { name: "Kapital.uz", host: "kapital.uz", url: "https://kapital.uz/feed/", articlePath: /^\/[^/]+\/$/ },
-  { name: "Kun.uz", host: "kun.uz", url: "https://kun.uz/news/rss?lang=ru", articlePath: /^\/news\/\d{4}\/\d{2}\/\d{2}\// },
+  { name: "Kun.uz", host: "kun.uz", url: "https://kun.uz/news/rss?lang=ru", articlePath: /^\/(?:ru\/)?news\/\d{4}\/\d{2}\/\d{2}\// },
   { name: "UzA", host: "uza.uz", url: "https://uza.uz/ru/rss", articlePath: /^\/ru\/posts\// },
 ] as const;
 
@@ -247,4 +247,3 @@ export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
   }
   return stories;
 });
-
