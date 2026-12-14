@@ -68,7 +68,7 @@ export default async function DistrictPage({ params }: PageProps) {
         <div className="mx-auto max-w-6xl">
           <Link href="/rayony" className="text-sm text-[#e0b3bf] underline underline-offset-4">Все районы</Link>
           <p className="mt-5 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
-          <h1 className="mt-3 text-3xl font-semibold md:text-4xl">Недвижимость в {district.name} районе Ташкента</h1>
+          <h1 className="mt-3 text-3xl font-semibold md:text-4xl">Недвижимость в {district.inName} районе Ташкента</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">Опубликованные объявления A.G.A. Estate в этом районе. Смотрите цену, площадь, этаж и фотографии каждого объекта.</p>
         </div>
       </section>
