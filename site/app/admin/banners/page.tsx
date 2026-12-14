@@ -43,12 +43,13 @@ export default function BannerAdminPage() {
       <div key={position} className="space-y-3">
         {modesReady && <BannerModeControl position={position} initial={modes[position] ?? "manual"} />}
         <BannerForm position={position} initial={banners.find((banner) => banner.position === position)} />
+        {position === "right" && <BannerForm position="right-extra" initial={banners.find((banner) => banner.position === "right-extra")} />}
       </div>
     )}
   </main>;
 }
 
-function BannerModeControl({ position, initial }: { position: Banner["position"]; initial: BannerMode }) {
+function BannerModeControl({ position, initial }: { position: "left" | "right"; initial: BannerMode }) {
   const [mode, setMode] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -132,7 +133,7 @@ function BannerForm({ position, initial }: { position: Banner["position"]; initi
   }
 
   return <form onSubmit={save} className="space-y-4 rounded-xl border border-[#eadde1] bg-white p-5">
-    <h2 className="text-xl font-semibold">{position === "left" ? "Слева от каталога" : "Справа от каталога"}</h2>
+    <h2 className="text-xl font-semibold">{position === "left" ? "Слева от каталога" : position === "right" ? "Справа · верхняя карточка" : "Справа · нижняя карточка"}</h2>
     <fieldset disabled={busy} className="space-y-4">
       <label className="block">Название<input name="title" className="block w-full rounded border p-2" defaultValue={initial?.title} maxLength={120} required /></label>
       <label className="block">Ссылка по клику<input name="href" type="url" className="block w-full rounded border p-2" defaultValue={initial?.href ?? ""} /></label>
