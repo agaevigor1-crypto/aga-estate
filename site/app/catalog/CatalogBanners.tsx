@@ -68,6 +68,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
   return banners.map((banner) => {
     if (!allowMotion && /\.gif$/i.test(banner.media_path)) return null;
     const url = banner.sourceImage ?? supabase.storage.from("catalog-banners").getPublicUrl(banner.media_path).data.publicUrl;
+    const href = banner.href && /^https?:\/\//i.test(banner.href) ? banner.href : null;
     return <aside key={banner.position} aria-label="Реклама" className={`absolute top-10 overflow-hidden rounded-xl border border-[#a56855] bg-[#28171e] text-white shadow-lg ${styles.frame}`}
       style={{
         width: home ? "min(calc((100% - 48px) / 5), calc((100vw - 1280px) / 2 - 24px), 280px)" : "min(calc((100vw - 1200px) / 2), 280px)",
@@ -80,10 +81,11 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
           : <>
               <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-xl" loading="lazy" />
               <img src={url} alt={banner.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
+              {href && <a href={href} aria-label={`Открыть предложение: ${banner.title}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]" />}
             </>}
       </div>
-      {banner.href && /^https?:\/\//i.test(banner.href)
-        ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={banner.href}>{banner.title} →</a>
+      {href
+        ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={href}>{banner.title} →</a>
         : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
     </aside>;
   });
