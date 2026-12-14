@@ -70,7 +70,9 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
     if (url.protocol !== "https:" || url.hostname.replace(/^www\./, "") !== feed.host ||
         !feed.articlePath.test(url.pathname)) continue;
     const title = readField(item, "title");
-    if (!topic.test(title) || !localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "))) continue;
+    const localArticle = feed.host === "kun.uz" ||
+      localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "));
+    if (!topic.test(title) || !localArticle) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
     if (article) output.push(article);
   }
