@@ -43,17 +43,21 @@ async function readPage(url: string) {
   return response.text();
 }
 
-async function getNrgPromotion(): Promise<DeveloperPromotion | null> {
+async function getNrgPromotions(): Promise<DeveloperPromotion[]> {
   const html = await readPage(nrg);
+  const promotions: DeveloperPromotion[] = [];
   const cards = html.matchAll(/<a\s+href="([^"]+)"\s+aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi);
   for (const [, path, title, body] of cards) {
     if (!path.startsWith("/uz-ru/promotion/")) continue;
     const href = approvedUrl(path, nrg, ["nrg-bi.uz"]);
     const image = approvedUrl(body.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1] ?? "", nrg, ["s3.bi.group", "nrg-bi.uz"]);
     const endsOn = endDate(clean(body));
-    if (href && image && image !== nrg && endsOn) return { title: clean(title), href, image, endsOn };
+    if (href && image && image !== nrg && endsOn && !promotions.some((item) => item.href === href)) {
+      promotions.push({ title: clean(title), href, image, endsOn });
+      if (promotions.length === 2) break;
+    }
   }
-  return null;
+  return promotions;
 }
 
 async function getMuradPromotion(): Promise<DeveloperPromotion | null> {
@@ -75,9 +79,11 @@ async function getMuradPromotion(): Promise<DeveloperPromotion | null> {
 }
 
 export async function getDeveloperPromotions() {
-  const [left, right] = await Promise.allSettled([getNrgPromotion(), getMuradPromotion()]);
+  const [left, right] = await Promise.allSettled([getNrgPromotions(), getMuradPromotion()]);
+  const nrgOffers = left.status === "fulfilled" ? left.value : [];
   return {
-    left: left.status === "fulfilled" ? left.value : null,
+    left: nrgOffers[0] ?? null,
+    leftExtra: nrgOffers[1] ?? null,
     right: right.status === "fulfilled" ? right.value : null,
   };
 }

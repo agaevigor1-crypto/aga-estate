@@ -15,7 +15,7 @@ export type Banner = {
 };
 
 export type BannerMode = "auto" | "manual" | "off";
-type DisplayBanner = Banner & { sourceImage?: string; endsOn?: string };
+type DisplayBanner = Banner & { sourceImage?: string; endsOn?: string; extra?: DeveloperPromotion | null };
 
 export default function CatalogBanners({ home = false }: { home?: boolean }) {
   const [banners, setBanners] = useState<DisplayBanner[]>([]);
@@ -34,7 +34,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         supabase.from("catalog_banner_modes").select("position, mode"),
       ]);
       const positions = home ? (["left"] as const) : (["left", "right"] as const);
-      let automatic: Partial<Record<Banner["position"], DeveloperPromotion | null>> = {};
+      let automatic: Partial<Record<Banner["position"] | "leftExtra", DeveloperPromotion | null>> = {};
       if (positions.some((position) => modes?.some((row) => row.position === position && row.mode === "auto"))) {
         try {
           const response = await fetch("/api/developer-promotions", { cache: "no-store" });
@@ -51,6 +51,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         return promotion ? [{
           position, title: promotion.title, href: promotion.href, media_path: promotion.image,
           sourceImage: promotion.image, endsOn: promotion.endsOn, media_type: "image", enabled: true,
+          extra: position === "left" ? automatic.leftExtra : null,
         }] : [];
       });
       if (request === generation) setBanners(visible);
@@ -103,6 +104,16 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         ? <a className="block break-words px-3 py-2 text-sm font-semibold text-[#f9dfc7] hover:underline" href={href}>{banner.title} →</a>
         : <p className="break-words px-3 py-2 text-sm font-semibold">{banner.title}</p>}
       </>}
+      {banner.extra && (
+        <a href={banner.extra.href} className="group block border-t border-[#a56855] bg-[#301c26] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#f9dfc7]">
+          <img src={banner.extra.image} alt="" className="block max-h-40 w-full bg-[#1c1117] object-contain" loading="lazy" />
+          <div className="space-y-1.5 p-3">
+            <p className="break-words text-sm font-semibold leading-snug">{banner.extra.title}</p>
+            <p className="text-xs text-[#f1d6db]">До <time dateTime={banner.extra.endsOn}>{banner.extra.endsOn.split("-").reverse().join(".")}</time></p>
+            <span className="block text-xs font-semibold text-[#f9dfc7] group-hover:underline">Условия акции →</span>
+          </div>
+        </a>
+      )}
     </aside>;
   });
 }
