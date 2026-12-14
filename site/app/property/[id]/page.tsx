@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : propertyKind;
   const title = `${dealLabel}: ${titleKind} · ${location}${property.area > 0 ? ` · ${property.area} м²` : ""}`;
   const facts = [
-    property.rooms > 0 && property.propertyType === "commercial" ? `Комнат: ${property.rooms}` : null,
+    property.rooms > 0 ? `Комнат: ${property.rooms}` : null,
     property.area > 0 ? `Площадь ${property.area} м²` : null,
     property.floor > 0
       ? `Этаж ${property.floor}${property.totalFloors > 0 ? ` из ${property.totalFloors}` : ""}`
@@ -59,9 +59,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = [
     `${dealLabel}: ${propertyKind} в Ташкенте`,
     ...facts,
-    `Цена ${price}`,
-    "Фотографии, характеристики и контакты для уточнения деталей.",
-  ].join(". ");
+  ].join(". ") + `. Цена — ${price}; фотографии, характеристики и контакты для уточнения деталей.`;
 
   return {
     title,
@@ -69,7 +67,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     alternates: { canonical: canonicalUrl },
     openGraph: {
       type: "website",
-      title: `${property.title} | A.G.A. Estate`,
+      title: `${title} | A.G.A. Estate`,
       description: description.slice(0, 300),
       url: canonicalUrl,
       images: property.photos.map((photo) => ({ url: photo, alt: property.title })),
