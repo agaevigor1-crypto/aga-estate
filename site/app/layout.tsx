@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   description:
     "A.G.A. Estate — недвижимость в Ташкенте: продажа и аренда квартир, новостройки и дома. Подбор объектов и сопровождение сделок.",
   applicationName: "A.G.A. Estate",
+  verification: { yandex: "f217376a30be19e7" },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
