@@ -54,7 +54,7 @@ async function getNrgPromotions(): Promise<DeveloperPromotion[]> {
     const endsOn = endDate(clean(body));
     if (href && image && image !== nrg && endsOn && !promotions.some((item) => item.href === href)) {
       promotions.push({ title: clean(title), href, image, endsOn });
-      if (promotions.length === 2) break;
+      if (promotions.length === 3) break;
     }
   }
   return promotions;
@@ -84,6 +84,7 @@ export async function getDeveloperPromotions() {
   return {
     left: nrgOffers[0] ?? null,
     leftExtra: nrgOffers[1] ?? null,
+    rightFallback: nrgOffers[2] ?? null,
     right: right.status === "fulfilled" ? right.value : null,
   };
 }

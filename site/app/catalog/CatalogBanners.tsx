@@ -34,8 +34,12 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
         supabase.from("catalog_banner_modes").select("position, mode"),
       ]);
       const positions = home ? (["left"] as const) : (["left", "right"] as const);
-      let automatic: Partial<Record<Banner["position"] | "leftExtra", DeveloperPromotion | null>> = {};
-      if (positions.some((position) => modes?.some((row) => row.position === position && row.mode === "auto"))) {
+      let automatic: Partial<Record<Banner["position"] | "leftExtra" | "rightFallback", DeveloperPromotion | null>> = {};
+      const rightMode = modes?.find((row) => row.position === "right")?.mode ?? "manual";
+      const needsRightFallback = !home && rightMode === "manual"
+        && data?.some((item) => item.position === "right")
+        && !data.some((item) => item.position === "right-extra");
+      if (needsRightFallback || positions.some((position) => modes?.some((row) => row.position === position && row.mode === "auto"))) {
         try {
           const response = await fetch("/api/developer-promotions", { cache: "no-store" });
           if (response.ok) automatic = await response.json();
@@ -50,7 +54,7 @@ export default function CatalogBanners({ home = false }: { home?: boolean }) {
           const primary = data?.find((item) => item.position === position);
           const secondary = position === "right" ? data?.find((item) => item.position === "right-extra") : undefined;
           if (!primary) return secondary ? [{ ...secondary, position }] : [];
-          return [{ ...primary, manualExtra: secondary }];
+          return [{ ...primary, manualExtra: secondary, extra: position === "right" && needsRightFallback ? automatic.rightFallback : null }];
         }
         const promotion = automatic[position];
         return promotion ? [{
