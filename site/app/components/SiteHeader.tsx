@@ -11,10 +11,10 @@ const categories = [
 ] as const;
 
 const districts = [
-  "Алмазарский", "Бектемирский", "Мирабадский", "Мирзо-Улугбекский",
-  "Сергелийский", "Учтепинский", "Чиланзарский", "Шайхантахурский",
-  "Юнусабадский", "Яккасарайский", "Яшнабадский", "Янгихаётский",
-];
+  ["Алмазарский", "almazarskiy"], ["Бектемирский", "bektemirskiy"], ["Мирабадский", "mirabadskiy"], ["Мирзо-Улугбекский", "mirzo-ulugbekskiy"],
+  ["Сергелийский", "sergeliyskiy"], ["Учтепинский", "uchtepskiy"], ["Чиланзарский", "chilanzarskiy"], ["Шайхантахурский", "shaykhantakhurskiy"],
+  ["Юнусабадский", "yunusabadskiy"], ["Яккасарайский", "yakkasarayskiy"], ["Яшнабадский", "yashnabadiskiy"], ["Янгихаётский", "yangikhaetskiy"],
+] as const;
 
 export default function SiteHeader({ languageControl, contactLabel = "Контакты" }: { languageControl?: ReactNode; contactLabel?: string }) {
   return (
@@ -51,9 +51,10 @@ export default function SiteHeader({ languageControl, contactLabel = "Конта
             <details className="relative shrink-0">
               <summary className="cursor-pointer list-none rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">Районы⌄</summary>
               <div className="absolute left-0 top-full z-50 mt-2 grid max-h-[70vh] w-72 grid-cols-2 gap-1 overflow-y-auto rounded-xl border border-[#eadde1] bg-white p-2 shadow-xl">
-                <Link href="/catalog" className="col-span-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#781e38] hover:bg-[#faf7f7]">Все районы</Link>
-                {districts.map((district) => (
-                  <Link key={district} href={`/catalog?district=${encodeURIComponent(district)}`} className="rounded-lg px-3 py-2 text-sm text-[#4b3540] hover:bg-[#faf7f7] hover:text-[#781e38]">{district}</Link>
+                <Link href="/rayony" className="col-span-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#781e38] hover:bg-[#faf7f7]">Подборка недвижимости по районам →</Link>
+                <Link href="/catalog" className="col-span-2 rounded-lg px-3 py-2 text-sm text-[#4b3540] hover:bg-[#faf7f7]">Все объявления каталога</Link>
+                {districts.map(([district, slug]) => (
+                  <Link key={slug} href={`/rayony/${slug}`} className="rounded-lg px-3 py-2 text-sm text-[#4b3540] hover:bg-[#faf7f7] hover:text-[#781e38]">{district}</Link>
                 ))}
               </div>
             </details>
