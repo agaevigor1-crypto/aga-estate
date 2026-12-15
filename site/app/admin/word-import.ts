@@ -4,7 +4,7 @@ import { propertyAmenities } from "../lib/property-amenities";
 const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const nodes = (root: Element | Document, name: string) => Array.from(root.getElementsByTagNameNS("*", name));
 
-export async function readListing(file: File) {
+export async function readListing(file: File, { bulkImport = false } = {}) {
   if (file.size > 48 * 1024 ** 2) throw new Error("Документ превышает 48 МБ.");
   let total = 0;
   const parts = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter(entry) {
@@ -40,6 +40,7 @@ export async function readListing(file: File) {
   const sourceText = lines.join("\n")
     .replace(/([а-яё])([А-ЯЁ][а-яё]{2,})/g, "$1 $2")
     .replace(/(\d)([А-ЯЁа-яё])/g, "$1 $2");
+  const packageContact = bulkImport ? sourceText.match(/\nКонтакт:([^\n]*)\nИсточник:[^\n]*$/i) : null;
   const field = (...names: string[]) => {
     const label = names.join("|");
     const pattern = new RegExp("(?:^|\\n)\\s*(?:" + label + ")\\s*:\\s*([^\\n]+)", "i");
@@ -48,9 +49,12 @@ export async function readListing(file: File) {
   const marketingNoise = /новостройки\s+ташкента|отдел\s+продаж|выбирайте\s+квартир|остальное\s+мы|возьм[её]м\s+на\s+себя|в\s+одном\s+месте\s+собран|предложен\w*\s+(?:от\s+)?ведущ\w*|оставьте\s+заявк|оставьте\s+контакт/i;
   const editorialNoise = /расхождени\w*|проверки?\s+(?:объекта|информации|данных)|(?:в\s+описании\s+)?продавец\s+(?:пишет|указывает|сообщает|отмечает|уточняет|заявляет)|по\s+словам\s+продавца/i;
   const descriptionStart = sourceText.search(/(?:^|\n)\s*Описание\s*\n/i);
-  const descriptionSource = descriptionStart < 0
+  const rawDescriptionSource = descriptionStart < 0
     ? sourceText
     : sourceText.slice(descriptionStart).replace(/^\s*Описание\s*/i, "");
+  const descriptionSource = bulkImport
+    ? rawDescriptionSource.replace(/\nКонтакт:[^\n]*\nИсточник:[^\n]*$/i, "")
+    : rawDescriptionSource;
   const description = descriptionSource.split(/\n(?:ID:|Пожаловаться|Связаться с продавцом|Опубликовано)|\bКонтакт\s*:/i)[0]
     .replace(/(?<![\p{L}\p{N}_])(?:тел(?:ефон)?|моб(?:ильный)?|tel(?:ephone)?|phone)\.?\s*[:\-]?\s*(?:\+?\d[\d\s()\-]{6,}\d)?/giu, " ")
     .replace(/\s+/g, " ")
@@ -89,10 +93,10 @@ export async function readListing(file: File) {
   const complex = complexCandidate.length <= 60 && !marketingNoise.test(complexCandidate) ? complexCandidate : "";
   const phoneText = sourceText.replace(/(?:цена|стоимость)\s*[:\-]?\s*\d+(?:[\s\u00a0.,]\d{3})+/gi, " ");
   const phonePattern = /(?<!\d)\+?\d[\d \t\u00a0()-]{6,}\d(?!\d)/g;
-  const phoneLabelText = field("Телефон", "Мобильный", "Номер телефона");
+  const phoneLabelText = packageContact ? packageContact[1].trim() : field("Телефон", "Мобильный", "Номер телефона");
   const phoneCandidates = [
     ...Array.from(phoneLabelText.matchAll(phonePattern), match => match[0].trim()),
-    ...Array.from(phoneText.matchAll(phonePattern), match => match[0].trim()),
+    ...(packageContact ? [] : Array.from(phoneText.matchAll(phonePattern), match => match[0].trim())),
   ];
   const phoneDigits = (candidate: string) => candidate.replace(/\D/g, "");
   const internationalPhone = phoneCandidates.find(candidate => /^998\d{9}$/.test(phoneDigits(candidate)));
@@ -128,15 +132,23 @@ export async function readListing(file: File) {
     || sourceText.match(/\d{1,3}(?:-й)?\s*(?:квартал|массив)/i)?.[0].trim()
     || "";
   const namedPlace = address ? "" : description.match(/(?:^|[\s,])([А-ЯЁ][\p{L}-]{2,})\s+\d{1,3}\s+(?:дом|д\.?|квартира|кв\.?|этаж)/u)?.[1] ?? "";
-  const isRent = /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
-  const propertyType = /коммерческ|нежил\w*\s+помещ|офис|торгов\w*\s+помещ|магазин|склад|бизнес[- ]центр/i.test(sourceText)
+  const declaredDeal = bulkImport ? field("Тип сделки", "Сделка").toLowerCase() : "";
+  const isRent = /^(продажа|sale)$/.test(declaredDeal) ? false
+    : /^(аренда|rent)$/.test(declaredDeal) || /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
+  const declaredType = bulkImport ? field("Тип недвижимости", "Категория").toLowerCase() : "";
+  const inferredType = /коммерческ|нежил\w*\s+помещ|офис|торгов\w*\s+помещ|магазин|склад|бизнес[- ]центр/i.test(sourceText)
     ? "commercial"
-    : /частн\w*\s+дом|коттедж|таунхаус|домовладение/i.test(sourceText)
+    : /частн[а-яё]*\s+дом|коттедж|таунхаус|домовладение/i.test(sourceText)
       ? "houses"
       : /новострой\w*|первичн\w*\s+рынок/i.test(sourceText)
         ? "newbuild"
         : "apartment";
-  const categoryType = propertyType === "newbuild" ? "apartment" : propertyType;
+  const declaredTypes = new Map([
+    ["дом", "houses"], ["частный дом", "houses"], ["квартира", "apartment"],
+    ["новостройка", "newbuild"], ["коммерческое помещение", "commercial"],
+  ]);
+  const propertyType = declaredTypes.get(declaredType) ?? inferredType;
+  const categoryType = propertyType === "newbuild" && !bulkImport ? "apartment" : propertyType;
   const listingCategory = categoryType + "-" + (isRent ? "rent" : "sale");
   const titleSeed = field("Название", "Заголовок");
   const usableTitleSeed = titleSeed.length <= 70 && !marketingNoise.test(titleSeed) ? titleSeed : "";
@@ -196,7 +208,7 @@ export async function readListing(file: File) {
     ? amountText.replace(/[.,]/g, "")
     : amountText.replace(/,/g, ".")) * priceMultiplier;
   const amount = Number.isFinite(priceNumber) && priceNumber > 0
-    ? String(Math.round(priceNumber / 1000) * 1000)
+    ? String(bulkImport ? priceNumber : Math.round(priceNumber / 1000) * 1000)
     : "";
   return {
     images, title: title.join(" · "), complex, category: listingCategory,
