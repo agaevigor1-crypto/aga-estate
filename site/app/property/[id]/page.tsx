@@ -12,6 +12,7 @@ import ShareListing from "../../components/ShareListing";
 import ListingLike from "../../components/ListingLike";
 import PropertyAlertButton from "../../components/PropertyAlertButton";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
+import { listingAgeStyles } from "../../lib/listing-age";
 import { getTashkentDistrict } from "../../lib/districts";
 export const dynamic = 'force-dynamic';
 
@@ -112,6 +113,7 @@ export default async function PropertyPage({ params }: PageProps) {
     ["Район", property.district || "Не указано"],
     ["Адрес", cleanListingAddress(property.address) || "Не указано"],
     ["Ориентир", cleanListingLandmark(property.landmark) || "Не указано"],
+    ["Ипотека", property.mortgageAvailable ? "Да" : "Нет"],
   ];
 
   const structuredData = {
@@ -170,15 +172,18 @@ export default async function PropertyPage({ params }: PageProps) {
           </ol>
         </nav>
 
-        <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
+        <div className="relative mt-6 rounded-2xl bg-[#28171e] p-6 pr-20 text-white md:p-8 md:pr-20">
           <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
-          {property.urgency && (
-            <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
-              Срочность: {getUrgencyOption(property.urgency).label}
-            </span>
-          )}
-          <h1 className="mt-3 break-words text-3xl font-bold md:text-4xl">{listingDisplayTitle(property)}</h1>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {property.urgency && <span className={"inline-flex rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
+              {getUrgencyOption(property.urgency).label}
+            </span>}
+            {property.createdDateLabel && property.ageBand && <span className={"inline-flex rounded-full px-3 py-1 text-sm font-semibold " + listingAgeStyles[property.ageBand]}>
+              {property.ageLabel} · {property.createdDateLabel}
+            </span>}
+          </div>
+          <h1 className="mt-3 max-w-5xl break-words text-2xl font-bold leading-tight md:text-4xl">{listingDisplayTitle(property)}</h1>
           {property.landmark && <p className="mt-4 break-words text-white/75">{cleanListingLandmark(property.landmark)}</p>}
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}

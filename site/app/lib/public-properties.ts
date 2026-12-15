@@ -27,8 +27,11 @@ export type PublicProperty = {
   furnished: string;
   description: string;
   sellerPhone: string;
+  mortgageAvailable: boolean;
+  mortgageAmount: number | null;
   urgency: UrgencyLevel | null;
   createdDateLabel: string;
+  ageLabel: string;
   ageBand: ListingAgeBand | null;
   photos: string[];
 };
@@ -57,6 +60,7 @@ type DbProperty = {
   description: string | null;
   seller_phone: string | null;
   created_at: string | null;
+  published_at: string | null;
   features: Record<string, unknown> | null;
   property_images?: DbPropertyImage[] | null;
 };
@@ -97,7 +101,9 @@ function mapProperty(row: DbProperty): PublicProperty {
     .filter(Boolean);
 
   const features = row.features ?? {};
-  const createdAt = row.created_at ?? "";
+  const createdAt = row.published_at ?? row.created_at ?? "";
+  const ageDays = createdAt ? Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 86_400_000)) : null;
+  const ageLabel = ageDays === null || !Number.isFinite(ageDays) ? "" : ageDays === 0 ? "Сегодня" : ageDays === 1 ? "Вчера" : ageDays < 30 ? `${ageDays} дн. на сайте` : ageDays < 365 ? `${Math.floor(ageDays / 30)} мес. на сайте` : `${Math.floor(ageDays / 365)} г. на сайте`;
   const urgency = isUrgencyLevel(features.urgency)
     ? features.urgency
     : /срочн/i.test(row.title + " " + (row.description ?? ""))
@@ -125,8 +131,11 @@ function mapProperty(row: DbProperty): PublicProperty {
     furnished: typeof features.furnished === "string" ? features.furnished : "",
     description: row.description ?? "",
     sellerPhone: row.seller_phone ?? "",
+    mortgageAvailable: features.mortgage_available === true,
+    mortgageAmount: Number.isFinite(Number(features.mortgage_amount)) && Number(features.mortgage_amount) > 0 ? Number(features.mortgage_amount) : null,
     urgency,
     createdDateLabel: formatListingDate(createdAt),
+    ageLabel,
     ageBand: createdAt ? getListingAgeBand(createdAt) : null,
     photos,
   };
@@ -151,6 +160,7 @@ const propertySelect = `
   description,
   seller_phone,
   created_at,
+  published_at,
   features,
   property_images (storage_path, sort_order)
 `;

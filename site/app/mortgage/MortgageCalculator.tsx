@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { calculateMortgage } from "./calculation";
-import { mortgagePrograms, mortgageSheetDate } from "./programs";
+import { mortgagePrograms as defaultPrograms, mortgageSheetDate, type MortgageProgram } from "./programs";
 
 const inputs = [
   ["price", "Стоимость объекта", "80000", "0.01"],
@@ -13,14 +13,16 @@ const inputs = [
 ] as const;
 const fieldClass = "mt-2 w-full rounded-xl border border-[#dfccd3] bg-white px-3 py-3 outline-none focus:border-[#781e38]";
 
-export default function MortgageCalculator({ initialPrice, initialCurrency }: {
+export default function MortgageCalculator({ initialPrice, initialCurrency, programs = defaultPrograms, updatedAt = mortgageSheetDate }: {
   initialPrice: string;
   initialCurrency: "USD" | "UZS";
+  programs?: readonly MortgageProgram[];
+  updatedAt?: string;
 }) {
   const [currency, setCurrency] = useState(initialCurrency);
   const [values, setValues] = useState({ price: initialPrice, down: "", rate: "", years: "20" });
   const [programId, setProgramId] = useState("");
-  const program = mortgagePrograms.find((item) => item.id === programId);
+  const program = programs.find((item) => item.id === programId);
   const price = Number(values.price);
   const estimatedDown = program && price > 0 ? Math.round(price * program.downPercent / 100) : 0;
   const down = values.down === "" ? estimatedDown : Number(values.down);
@@ -30,7 +32,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
 
   function selectProgram(id: string) {
     setProgramId(id);
-    const selected = mortgagePrograms.find((item) => item.id === id);
+    const selected = programs.find((item) => item.id === id);
     if (!selected) return;
     setCurrency("UZS");
     setValues((current) => ({
@@ -48,13 +50,13 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
           Банк и программа
           <select className={fieldClass} value={programId} onChange={(event) => selectProgram(event.target.value)}>
             <option value="">Свои условия</option>
-            {mortgagePrograms.map((item) => (
+            {programs.map((item) => (
               <option key={item.id} value={item.id}>{item.bank} — {item.name}</option>
             ))}
           </select>
         </label>
         <p className="mt-2 text-xs text-[#6c525d]">
-          Таблица программ обновлена <time dateTime={mortgageSheetDate}>15.12.2026</time>. Условия и доступность уточняйте в банке.
+          Условия обновлены при последней загрузке: <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" })}</time>. Уточняйте ставку и доступность в банке.
         </p>
         {program && (
           <div className="mt-3 space-y-1 rounded-xl bg-[#faf3f6] p-3 text-sm text-[#4b3540]">

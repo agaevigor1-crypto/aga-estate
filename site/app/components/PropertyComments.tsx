@@ -58,7 +58,11 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
         return;
       }
       setBody("");
-      setNotice("Комментарий отправлен на модерацию.");
+      setNotice("Комментарий опубликован.");
+      const { data } = await supabase.from("property_comments").select("id,body,created_at")
+        .eq("property_id", propertyId).eq("status", "approved")
+        .order("created_at", { ascending: false }).limit(50);
+      if (data) setComments(data);
     } catch {
       setError("Не удалось отправить комментарий. Попробуйте ещё раз.");
     } finally {
@@ -77,10 +81,10 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
               <textarea id="comment-body" required minLength={3} maxLength={1000} rows={3} value={body}
                 onChange={(event) => setBody(event.target.value)}
                 className="w-full rounded-xl border border-[#eadde1] p-3" />
-              <p className="text-sm text-gray-600">Пишите по теме объявления, без мата и оскорблений. Комментарий появится после проверки.</p>
+              <p className="text-sm text-gray-600">Пишите по теме объявления. Автоматический фильтр блокирует мат и оскорбления.</p>
               <button type="submit" disabled={busy || body.trim().length < 3}
                 className="rounded-xl bg-[#781e38] px-4 py-2 font-semibold text-white disabled:opacity-60">
-                {busy ? "Отправляем…" : "Отправить на проверку"}
+                {busy ? "Отправляем…" : "Опубликовать комментарий"}
               </button>
               {notice && <p role="status">{notice}</p>}
               {error && <p role="alert" className="text-red-700">{error}</p>}

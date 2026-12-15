@@ -1,5 +1,10 @@
 export const mortgageSheetDate = "2026-12-15";
 
+export type MortgageProgram = {
+  id: string; bank: string; name: string; kind: string; limit: number;
+  maxMonths: number; exampleMonths: number; downPercent: number; rates: string;
+};
+
 export const mortgagePrograms = [
   { id: "ofb-nrg", bank: "OFB", name: "NRG BI", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 18–21%, после 16,7–21%." },
   { id: "asaka-siz", bank: "Asakabank", name: "Siz uchun (New)", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 20%, после 16,5–21,5%." },

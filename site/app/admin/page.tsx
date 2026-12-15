@@ -1209,6 +1209,7 @@ export default function AdminPage() {
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
         </Link>
+        <Link href="/admin/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">Ипотека / Банки</Link>
         <button
           onClick={logout}
           className="rounded-full border border-white/30 px-4 py-2 text-sm"
