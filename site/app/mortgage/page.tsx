@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 import MortgageCalculator from "./MortgageCalculator";
-import { mortgagePrograms as defaults } from "./programs";
+import { mortgagePrograms as defaults, type MortgageProgram, type MortgageRatePlan } from "./programs";
 import { supabase } from "../lib/supabase";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
@@ -23,7 +23,28 @@ export default async function MortgagePage({ searchParams }: {
   const initialCurrency = currency === "UZS" ? "UZS" : "USD";
   const { data: latest } = await supabase.from("mortgage_program_updates").select("programs,uploaded_at")
     .order("uploaded_at", { ascending: false }).limit(1).maybeSingle();
-  const programs = Array.isArray(latest?.programs) ? latest.programs as (typeof defaults[number])[] : defaults;
+  const uploadedPrograms = Array.isArray(latest?.programs) ? latest.programs as Partial<MortgageProgram>[] : [];
+  const hasUsablePlans = (value: unknown): value is MortgageRatePlan[] => Array.isArray(value) && value.length > 0 && value.every((plan) =>
+    typeof plan?.id === "string" && Number.isFinite(plan.downPercent) && Number.isFinite(plan.months)
+      && Array.isArray(plan.segments) && plan.segments.length > 0
+      && plan.segments.every((segment: MortgageRatePlan["segments"][number]) => Number.isFinite(segment.loanUpTo) && Number.isFinite(segment.rate) && Number.isFinite(segment.months)));
+  const defaultIds = new Set(defaults.map((program) => program.id));
+  const programs: MortgageProgram[] = [
+    ...defaults.map((base) => {
+      const uploaded = uploadedPrograms.find((program) => program.id === base.id);
+      if (!uploaded) return base;
+      const storedPlans = hasUsablePlans(uploaded.ratePlans) ? uploaded.ratePlans : undefined;
+      return {
+        ...base,
+        ...uploaded,
+        rates: storedPlans ? uploaded.rates ?? base.rates : base.rates,
+        ratePlans: storedPlans ?? base.ratePlans,
+      } as MortgageProgram;
+    }),
+    ...uploadedPrograms.filter((program) => typeof program.id === "string" && !defaultIds.has(program.id as MortgageProgram["id"]))
+      .filter((program): program is Partial<MortgageProgram> & Pick<MortgageProgram, "id"> => typeof program.id === "string")
+      .map((program) => program as MortgageProgram),
+  ];
   const updatedAt = typeof latest?.uploaded_at === "string" ? latest.uploaded_at : "2026-12-15";
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
