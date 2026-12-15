@@ -3,6 +3,7 @@
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SiteHeader from "./components/SiteHeader";
+import SpecialOffersTicker from "./components/SpecialOffersTicker";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
 import type { PublicProperty } from "./lib/public-properties";
@@ -299,6 +300,8 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
           ))}
         </div>
       </section>
+
+      <SpecialOffersTicker lang={lang} />
 
       <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">

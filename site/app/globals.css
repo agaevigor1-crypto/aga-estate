@@ -29,6 +29,32 @@ body {
   to { transform: translateX(-50%); }
 }
 
+.special-offers-track {
+  animation: news-ticker-scroll 58s linear infinite;
+}
+
+.special-offers-viewport:hover .special-offers-track {
+  animation-play-state: paused;
+}
+
+.special-offers-viewport[data-paused="true"] {
+  overflow-x: auto;
+}
+
+.special-offers-viewport[data-paused="true"] .special-offers-track {
+  animation: none;
+}
+
+.special-offers-viewport[data-paused="true"] .special-offers-group[aria-hidden="true"] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .special-offers-viewport { overflow-x: auto; }
+  .special-offers-track { animation: none; }
+  .special-offers-group[aria-hidden="true"], .special-offers-pause { display: none; }
+}
+
 .news-ticker-track {
   animation: news-ticker-scroll 38s linear infinite;
 }
