@@ -27,19 +27,9 @@ export const metadata: Metadata = {
   },
 };
 
-type SearchParams = Promise<{
-  category?: string;
-  district?: string;
-}>;
-
-export default async function CatalogPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const [properties, query, news] = await Promise.all([
+export default async function CatalogPage() {
+  const [properties, news] = await Promise.all([
     getPublishedProperties(),
-    searchParams,
     getPropertyNews(),
   ]);
 
@@ -72,8 +62,6 @@ export default async function CatalogPage({
       <CatalogClient
         properties={properties}
         latestNews={news.slice(0, 3)}
-        initialCategory={query.category ?? "all"}
-        initialDistrict={query.district ?? ""}
       />
     </>
   );

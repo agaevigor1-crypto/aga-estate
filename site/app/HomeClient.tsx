@@ -189,6 +189,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
             >
               {t.button} →
             </button>
+            <Link href="/mortgage" className="mt-3 flex justify-center rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10">
+              {lang === "RU" ? "Калькулятор ипотеки" : "Ipoteka kalkulyatori"}
+            </Link>
             <p className="mt-3 text-xs leading-5 text-white/60">
               {lang === "RU"
                 ? "Результаты поиска будут показаны в каталоге актуальных объявлений."

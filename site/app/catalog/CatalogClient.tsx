@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
 import SiteHeader from "../components/SiteHeader";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
+import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -43,29 +45,19 @@ const fieldClass =
 export default function CatalogClientPage({
   properties,
   latestNews,
-  initialCategory = "all",
-  initialDistrict = "",
 }: {
   properties: PublicProperty[];
   latestNews: PropertyNews[];
-  initialCategory?: string;
-  initialDistrict?: string;
 }) {
-  const validCategory = categories.some((item) => item.id === initialCategory)
-    ? initialCategory
-    : "all";
-  const [category, setCategory] = useState(validCategory);
-  const [district, setDistrict] = useState(initialDistrict);
-  const [rooms, setRooms] = useState("Любое количество");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [minArea, setMinArea] = useState("");
-  const [maxFloor, setMaxFloor] = useState("");
+  const searchParams = useSearchParams();
+  const filters = useMemo(() => readFilters(searchParams), [searchParams]);
+  const { category, district, rooms, renovation } = filters;
 
-  function updateDistrict(value: string) {
-    setDistrict(value);
+  function updateSearch(key?: string, value?: string) {
     const params = new URLSearchParams(window.location.search);
-    if (value) params.set("district", value);
-    else params.delete("district");
+    if (!key) filterKeys.forEach((filter) => params.delete(filter));
+    else if (value) params.set(key, value);
+    else params.delete(key);
     const query = params.toString();
     const nextUrl = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
     window.history.replaceState(null, "", nextUrl);
@@ -78,23 +70,9 @@ export default function CatalogClientPage({
     );
   }, [properties]);
 
-  const filteredProperties = useMemo(
-    () =>
-      properties.filter((property) => {
-        return (
-          (category === "all" ||
-            (category === "sale" || category === "rent"
-              ? property.dealType === category
-              : property.propertyType === category)) &&
-          (!district || property.district === district) &&
-          (rooms === "Любое количество" || property.rooms === Number(rooms)) &&
-          (maxPrice === "" || property.price <= Number(maxPrice)) &&
-          (minArea === "" || property.area >= Number(minArea)) &&
-          (maxFloor === "" || (property.floor > 0 && property.floor <= Number(maxFloor)))
-        );
-      }),
-    [properties, category, district, rooms, maxPrice, minArea, maxFloor],
-  );
+  const filteredProperties = useMemo(() => properties.filter((property) => matchesFilters(property, filters)), [properties, filters]);
+  const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
+    .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
@@ -141,7 +119,9 @@ export default function CatalogClientPage({
           {categories.map((item) => (
             <button
               key={item.id}
-              onClick={() => setCategory(item.id)}
+              type="button"
+              aria-pressed={category === item.id}
+              onClick={() => updateSearch("category", item.id === "all" ? "" : item.id)}
               className={`rounded-full border px-5 py-3 text-sm transition ${
                 category === item.id
                   ? "border-[#781e38] bg-[#781e38] text-white"
@@ -154,19 +134,25 @@ export default function CatalogClientPage({
         </div>
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
-          <h2 className="mb-5 text-xl font-semibold">Фильтры поиска</h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">Фильтры поиска</h2>
+            <div className="flex flex-wrap items-center gap-4 text-sm text-[#781e38]">
+              <Link href="/mortgage" className="underline underline-offset-4">Калькулятор ипотеки</Link>
+              <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">Сбросить фильтры</button>
+            </div>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">Район</span>
-              <select value={district} onChange={(event) => updateDistrict(event.target.value)} className={fieldClass}>
+              <select value={district} onChange={(event) => updateSearch("district", event.target.value)} className={fieldClass}>
                 <option value="">Все районы</option>
                 {availableDistricts.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">Комнаты</span>
-              <select value={rooms} onChange={(event) => setRooms(event.target.value)} className={fieldClass}>
-                <option>Любое количество</option>
+              <select value={rooms} onChange={(event) => updateSearch("rooms", event.target.value)} className={fieldClass}>
+                <option value="">Любое количество</option>
                 <option value="1">1 комната</option>
                 <option value="2">2 комнаты</option>
                 <option value="3">3 комнаты</option>
@@ -175,23 +161,29 @@ export default function CatalogClientPage({
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Максимальная цена (USD)</span>
-              <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Например, 100000" className={fieldClass} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Площадь от (м²)</span>
-              <input type="number" min="0" value={minArea} onChange={(event) => setMinArea(event.target.value)} placeholder="Например, 45" className={fieldClass} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Этаж не выше</span>
-              <input type="number" min="0" value={maxFloor} onChange={(event) => setMaxFloor(event.target.value)} placeholder="Например, 5" className={fieldClass} />
+              <span className="mb-2 block text-[#765d67]">Ремонт</span>
+              <select value={renovation} onChange={(event) => updateSearch("renovation", event.target.value)} className={fieldClass}>
+                <option value="">Любое состояние</option>
+                <option value="yes">С ремонтом</option>
+                <option value="no">Без ремонта / требует ремонта</option>
+              </select>
             </label>
           </div>
+          <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {numberFilters.map(([key, label]) => (
+              <label className="text-sm" key={key}>
+                <span className="mb-2 block text-[#765d67]">{label}</span>
+                <input type="number" min="0" step={key.endsWith("Area") ? "any" : "1"} value={searchParams.get(key) ?? ""}
+                  onChange={(event) => updateSearch(key, event.target.value)} className={fieldClass} />
+              </label>
+            ))}
+          </div>
+          {invertedRange && <p role="alert" className="mt-4 text-sm text-red-800">Значение «от» должно быть меньше или равно значению «до».</p>}
         </div>
 
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-2xl font-semibold">Объекты недвижимости</h2>
-          <span className="text-sm text-[#806b74]">Найдено: {filteredProperties.length}</span>
+          <span aria-live="polite" className="text-sm text-[#806b74]">Найдено: {filteredProperties.length}</span>
         </div>
 
         {filteredProperties.length > 0 ? (
