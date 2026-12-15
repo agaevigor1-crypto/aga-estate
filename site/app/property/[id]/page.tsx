@@ -8,6 +8,7 @@ import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
+import ShareListing from "../../components/ShareListing";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 import { getTashkentDistrict } from "../../lib/districts";
 export const dynamic = 'force-dynamic';
@@ -180,6 +181,9 @@ export default async function PropertyPage({ params }: PageProps) {
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}
           </p>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
         </div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">

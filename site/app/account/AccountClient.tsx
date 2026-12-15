@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import FavoriteShare from "./FavoriteShare";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { getListingFieldErrors, getListingTextHint } from "../lib/user-listing-check";
@@ -351,7 +352,10 @@ export default function AccountClient({ properties }: { properties: PublicProper
             </div>
           </form>
         </section>}
-        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">Избранные объекты</h2>{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString("ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">Убрать из избранного</button></article>)}</div>}</section>}
+        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">Избранные объекты</h2><FavoriteShare items={favorites.flatMap((id) => {
+          const item = publishedById.get(id);
+          return item ? [{ id: item.id, title: item.title }] : [];
+        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString("ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">Убрать из избранного</button></article>)}</div>}</section>}
         {tab === "listings" && <section className="mt-6"><h2 className="text-xl font-semibold">Мои объявления</h2>{submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Ты ещё не отправлял объявления.</p> : <div className="mt-4 space-y-3">{submissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || "Без названия"}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{statusLabels[item.status]}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString("ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
           {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? "Исправить и отправить повторно" : "Редактировать"}</button>

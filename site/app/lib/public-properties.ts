@@ -155,12 +155,14 @@ const propertySelect = `
   property_images (storage_path, sort_order)
 `;
 
-export async function getPublishedProperties(limit?: number): Promise<PublicProperty[]> {
-  const query = supabase
+export async function getPublishedProperties(limit?: number, ids?: string[]): Promise<PublicProperty[]> {
+  if (ids?.length === 0) return [];
+  let query = supabase
     .from("properties")
     .select(propertySelect)
     .eq("is_published", true)
     .order("created_at", { ascending: false });
+  if (ids) query = query.in("id", ids);
   const { data, error } = await (limit === undefined ? query : query.limit(limit));
 
   if (error) {
