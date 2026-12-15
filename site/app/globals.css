@@ -41,3 +41,24 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .news-ticker-track { animation: none; }
 }
+
+/* Keep touch, pointer and keyboard feedback consistent across the site. */
+a[href]:not([aria-disabled="true"]):active {
+  opacity: .72;
+}
+
+:is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href][class*="rounded"]):not(:disabled, [aria-disabled="true"]):active {
+  filter: brightness(.83);
+  scale: .97;
+}
+
+:is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href]):focus-visible {
+  outline: 2px solid #a34d68;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href][class*="rounded"]):not(:disabled, [aria-disabled="true"]):active {
+    scale: none;
+  }
+}
