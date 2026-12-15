@@ -63,7 +63,7 @@ function readSheets(bytes: Uint8Array): Sheet[] {
   return sheets;
 }
 
-function identifyProgram(bank: string, name: string, sheetName = "") {
+function identifyProgram(bank: string, name: string, sheetName = ""): MortgageProgram["id"] | null {
   const value = `${bank} ${name} ${sheetName}`.toLocaleLowerCase("ru").replace(/ё/g, "е");
   if (/паркинг|кладовк/.test(value)) return "ofb-parking";
   if (/harakat/.test(value)) return "asaka-harakat";
@@ -73,7 +73,7 @@ function identifyProgram(bank: string, name: string, sheetName = "") {
   if (/ipoteka.bank|ipoteka-bank/.test(value)) return "ipoteka-imkoniyat";
   if (/ofb|nrg bi/.test(value)) return "ofb-nrg";
   if (/asaka/.test(value)) return "asaka-siz";
-  return "";
+  return null;
 }
 
 function rateFromCell(sheet: Sheet, ref: string) { return percent(sheet.cells.get(ref) ?? ""); }
@@ -159,6 +159,7 @@ export async function parseMortgageWorkbook(file: File): Promise<MortgageProgram
     const name = master.cells.get(`${column}2`) ?? "";
     if (!bank || !name) continue;
     const id = identifyProgram(bank, name);
+    if (!id) continue;
     const program = output.get(id);
     if (!program) continue;
     const header = bank.replace(/\n/g, " ");

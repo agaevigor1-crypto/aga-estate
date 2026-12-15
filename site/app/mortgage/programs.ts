@@ -9,7 +9,7 @@ export type MortgageProgram = {
 export type MortgageRateSegment = { loanUpTo: number; rate: number; months: number };
 export type MortgageRatePlan = { id: string; downPercent: number; months: number; label: string; segments: MortgageRateSegment[] };
 
-export const mortgagePrograms = [
+export const mortgagePrograms: MortgageProgram[] = [
   { id: "ofb-nrg", bank: "OFB", name: "NRG BI", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра: первые 480 млн под 18%, остаток — 21%. В книге также есть вариант 16,7% / 21%.", ratePlans: [
     { id: "standard", downPercent: 30, months: 240, label: "Основной сценарий", segments: [{ loanUpTo: 480e6, rate: 18, months: 240 }, { loanUpTo: 2e9, rate: 21, months: 240 }] },
     { id: "alternate", downPercent: 30, months: 216, label: "Вариант из отдельного листа", segments: [{ loanUpTo: 420e6, rate: 16.7, months: 216 }, { loanUpTo: 2e9, rate: 21, months: 216 }] },
@@ -41,4 +41,4 @@ export const mortgagePrograms = [
       id: `down${downPercent}-term${months}`, downPercent, months, label: `Взнос ${downPercent}% · ${months} мес.`, segments: [{ loanUpTo: 10e9, rate: [[7, 13, 16], [3, 10, 15], [0, 5, 12]][row][column], months }],
     }))),
   ] },
-] as const;
+];
