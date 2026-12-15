@@ -73,6 +73,7 @@ export default async function DistrictPage({ params }: PageProps) {
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
       <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
       <section className="bg-[#28171e] px-6 py-12 text-white">
         <div className="mx-auto max-w-6xl">
           <nav aria-label="Хлебные крошки" className="text-sm text-[#e0b3bf]">
