@@ -9,6 +9,8 @@ import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
 import ShareListing from "../../components/ShareListing";
+import ListingLike from "../../components/ListingLike";
+import PropertyAlertButton from "../../components/PropertyAlertButton";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 import { getTashkentDistrict } from "../../lib/districts";
 export const dynamic = 'force-dynamic';
@@ -184,6 +186,8 @@ export default async function PropertyPage({ params }: PageProps) {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
+          <ListingLike listing={property.id} />
+          {property.price > 0 && <PropertyAlertButton listing={property.id} />}
         </div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">
