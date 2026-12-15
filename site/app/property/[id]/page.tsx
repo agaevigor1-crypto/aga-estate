@@ -9,6 +9,7 @@ import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
+import { getTashkentDistrict } from "../../lib/districts";
 export const dynamic = 'force-dynamic';
 
 const siteUrl = "https://www.agaestate.uz";
@@ -86,6 +87,14 @@ export default async function PropertyPage({ params }: PageProps) {
   if (!property) notFound();
 
   const canonicalUrl = `${siteUrl}/property/${property.id}`;
+  const district = getTashkentDistrict(property);
+  const breadcrumbItems = [
+    { name: "Главная", item: siteUrl },
+    { name: "Каталог недвижимости", item: `${siteUrl}/catalog` },
+    ...(district ? [{ name: `${district.name} район`, item: `${siteUrl}/rayony/${district.slug}` }] : []),
+    { name: listingDisplayTitle(property), item: canonicalUrl },
+  ].map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item }));
+  const breadcrumbData = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: breadcrumbItems };
   const currencyCode = property.currency === "USD" ? "USD" : property.currency;
   const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
 
@@ -138,12 +147,25 @@ export default async function PropertyPage({ params }: PageProps) {
           __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
       <SiteHeader />
 
       <section className="mx-auto max-w-7xl px-6 py-10">
-        <Link href="/catalog" className="text-sm text-[#8b304c] hover:underline">
-          ← Вернуться в каталог
-        </Link>
+        <nav aria-label="Хлебные крошки" className="mb-2 text-sm text-[#806b74]">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li><Link href="/" className="hover:text-[#8b304c] hover:underline">Главная</Link></li>
+            <li aria-hidden="true">›</li>
+            <li><Link href="/catalog" className="hover:text-[#8b304c] hover:underline">Каталог</Link></li>
+            {district && (
+              <>
+                <li aria-hidden="true">›</li>
+                <li><Link href={`/rayony/${district.slug}`} className="hover:text-[#8b304c] hover:underline">{district.name} район</Link></li>
+              </>
+            )}
+            <li aria-hidden="true">›</li>
+            <li aria-current="page" className="max-w-[20rem] truncate">{listingDisplayTitle(property)}</li>
+          </ol>
+        </nav>
 
         <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
           <FavoriteButton propertyId={property.id} />
