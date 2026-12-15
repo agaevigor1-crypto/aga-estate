@@ -10,6 +10,8 @@ import type { PublicProperty } from "../lib/public-properties";
 import { categoryLabels } from "../lib/public-properties";
 import type { User } from "@supabase/supabase-js";
 import { propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
+import { useSiteLanguage } from "../components/SiteLanguage";
+import { siteText } from "../lib/site-language";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -26,7 +28,6 @@ type UserSubmission = {
   payload: SavedFields; created_at: string; moderation_note: string | null;
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
-const statusLabels = { draft: "Черновик", pending: "Проверяется", published: "Опубликовано", rejected: "Отклонено", archived: "Архив" };
 const bucket = "property-submission-photos";
 type ListingPhoto = { id: string; file?: File; path?: string; name: string };
 const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -36,6 +37,14 @@ const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 
 export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
+  const { language } = useSiteLanguage();
+  const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
+  const localizedStatus = (status: UserSubmission["status"]) => status === "draft"
+    ? txt("Черновик", "Qoralama", "Draft")
+    : status === "pending" ? txt("Проверяется", "Tekshirilmoqda", "Under review")
+      : status === "published" ? txt("Опубликовано", "E’lon qilindi", "Published")
+        : status === "rejected" ? txt("Отклонено", "Rad etildi", "Rejected")
+          : txt("Архив", "Arxiv", "Archived");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -260,13 +269,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   const listingHint = draft.title && draft.description ? getListingTextHint(draft.title, draft.description) : null;
 
-  if (checkingAuth) return <main className="flex min-h-screen items-center justify-center bg-[#28171e] text-white">Загружаю кабинет…</main>;
+  if (checkingAuth) return <main className="flex min-h-screen items-center justify-center bg-[#28171e] text-white">{txt("Загружаю кабинет…", "Kabinet yuklanmoqda…", "Loading account…")}</main>;
 
   if (recoveryMode) return <main className="min-h-screen bg-[#28171e] px-5 py-12 text-[#25171d]"><section className="mx-auto max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-9">
-    <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link><h1 className="mt-5 text-3xl font-semibold">Новый пароль</h1>
-    <form onSubmit={saveNewPassword} className="mt-7 space-y-4"><label className="block text-sm">Пароль<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
-      <label className="block text-sm">Повтори пароль<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></label>
-      <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Сохраняю…" : "Сохранить пароль"}</button></form>
+    <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link><h1 className="mt-5 text-3xl font-semibold">{txt("Новый пароль", "Yangi parol", "New password")}</h1>
+    <form onSubmit={saveNewPassword} className="mt-7 space-y-4"><label className="block text-sm">{txt("Пароль", "Parol", "Password")}<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
+      <label className="block text-sm">{txt("Повтори пароль", "Parolni takrorlang", "Repeat password")}<input className={inputClass} type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></label>
+      <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Сохраняю…", "Saqlanmoqda…", "Saving…") : txt("Сохранить пароль", "Parolni saqlash", "Save password")}</button></form>
     {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
   </section></main>;
 
@@ -274,97 +283,97 @@ export default function AccountClient({ properties }: { properties: PublicProper
     <main className="min-h-screen bg-[#28171e] px-5 py-12 text-[#25171d]">
       <section className="mx-auto max-w-md rounded-3xl bg-white p-7 shadow-xl sm:p-9">
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
-        <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? "Создать кабинет" : mode === "forgot" ? "Восстановить пароль" : "Вход в кабинет"}</h1>
-        <p className="mt-2 text-sm text-[#806b74]">Избранные объекты и объявления на модерации — в одном месте.</p>
+        <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : mode === "forgot" ? txt("Восстановить пароль", "Parolni tiklash", "Reset password") : txt("Вход в кабинет", "Kabinetga kirish", "Sign in")}</h1>
+        <p className="mt-2 text-sm text-[#806b74]">{txt("Избранные объекты и объявления на модерации — в одном месте.", "Saralangan obyektlar va tekshiruvdagi e’lonlar bir joyda.", "Saved properties and listings under review, all in one place.")}</p>
         <form onSubmit={handleAuth} className="mt-7 space-y-4">
           <label className="block text-sm">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          {mode !== "forgot" && <label className="block text-sm">Пароль<input className={inputClass} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
-          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Подожди…" : mode === "signup" ? "Зарегистрироваться" : mode === "forgot" ? "Отправить ссылку" : "Войти"}</button>
+          {mode !== "forgot" && <label className="block text-sm">{txt("Пароль", "Parol", "Password")}<input className={inputClass} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
+          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Подожди…", "Kuting…", "Please wait…") : mode === "signup" ? txt("Зарегистрироваться", "Ro‘yxatdan o‘tish", "Sign up") : mode === "forgot" ? txt("Отправить ссылку", "Havolani yuborish", "Send reset link") : txt("Войти", "Kirish", "Sign in")}</button>
         </form>
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
         {notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
         <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#781e38]">
-          {mode !== "login" && <button onClick={() => { setMode("login"); setError(""); setNotice(""); }}>Войти</button>}
-          {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>Создать аккаунт</button>}
-          {mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Забыли пароль?</button>}
+          {mode !== "login" && <button onClick={() => { setMode("login"); setError(""); setNotice(""); }}>{txt("Войти", "Kirish", "Sign in")}</button>}
+          {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>{txt("Создать аккаунт", "Kabinet yaratish", "Create account")}</button>}
+          {mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>{txt("Забыли пароль?", "Parolni unutdingizmi?", "Forgot password?")}</button>}
         </div>
-        <Link href="/catalog" className="mt-7 inline-block text-sm text-[#806b74]">← Вернуться в каталог</Link>
+        <Link href="/catalog" className="mt-7 inline-block text-sm text-[#806b74]">← {txt("Вернуться в каталог", "Katalogga qaytish", "Back to listings")}</Link>
       </section>
     </main>
   );
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">Выйти</button></div></div>
+      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
         <Link href="/account/alerts" className="mb-3 inline-flex rounded-full border border-[#eadde1] bg-white px-4 py-2 text-sm font-semibold text-[#781e38]">
-          Уведомления
+          {txt("Уведомления", "Bildirishnomalar", "Notifications")}
         </Link>
-        <p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">Личный кабинет</p><h1 className="mt-2 text-3xl font-semibold">Привет!</h1>
-        <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", "Подать объявление"], ["favorites", `Избранное (${favorites.length})`], ["listings", `Мои объявления (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
+        <p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{txt("Привет!", "Salom!", "Hello!")}</h1>
+        <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", txt("Подать объявление", "E’lon joylashtirish", "Post a listing")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved") } (${favorites.length})`], ["listings", `${txt("Мои объявления", "E’lonlarim", "My listings")} (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold">{editing ? "Редактировать объявление" : "Новое объявление"}</h2><p className="mt-2 text-sm text-[#806b74]">Сначала объявление увидит модератор. После одобрения оно появится в каталоге.</p>
+        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
             if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.name || field.type === "file") return;
             setTouchedFields((current) => current.includes(field.name) ? current : [...current, field.name]);
           }} className="mt-6 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm sm:col-span-2">Заголовок *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
-            <label className="text-sm">Тип объявления<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
-            <label className="text-sm">Цена, у.е. *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
-            <label className="text-sm">ЖК<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
-            <label className="text-sm">Район *<input name="district" aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })} />{fieldMessage("district")}</label>
-            <label className="text-sm">Комнат<input className={inputClass} type="number" min="0" value={draft.rooms} onChange={(e) => setDraft({ ...draft, rooms: e.target.value })} /></label>
-            <label className="text-sm">Площадь, м² *<input name="area" aria-invalid={Boolean(fieldErrors.area)} aria-describedby={fieldErrors.area ? "listing-error-area" : undefined} className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />{fieldMessage("area")}</label>
-            <label className="text-sm">Этаж *<input name="floor" aria-invalid={Boolean(fieldErrors.floor)} aria-describedby={fieldErrors.floor ? "listing-error-floor" : undefined} className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} />{fieldMessage("floor")}</label>
-            <label className="text-sm">Этажность дома *<input name="totalFloors" aria-invalid={Boolean(fieldErrors.totalFloors)} aria-describedby={fieldErrors.totalFloors ? "listing-error-totalFloors" : undefined} className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} />{fieldMessage("totalFloors")}</label>
-            <label className="text-sm">Адрес<input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
-            <label className="text-sm">Ориентир<input className={inputClass} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} /></label>
-            <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">Кто размещает объявление?</legend>
-              <div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "owner"} onChange={() => setPosterType("owner")} />Собственник</label>
-                <label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "realtor"} onChange={() => setPosterType("realtor")} />Риелтор</label></div>
+            <label className="text-sm sm:col-span-2">{txt("Заголовок", "Sarlavha", "Title")} *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
+            <label className="text-sm">{txt("Тип объявления", "E’lon turi", "Listing type")}<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
+            <label className="text-sm">{txt("Цена, у.е.", "Narxi, sh.b.", "Price, USD")} *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
+            <label className="text-sm">{txt("Жилой комплекс", "Turar joy majmuasi", "Residential complex")}<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
+            <label className="text-sm">{txt("Район", "Tuman", "District")} *<input name="district" aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })} />{fieldMessage("district")}</label>
+            <label className="text-sm">{txt("Комнат", "Xonalar", "Bedrooms")}<input className={inputClass} type="number" min="0" value={draft.rooms} onChange={(e) => setDraft({ ...draft, rooms: e.target.value })} /></label>
+            <label className="text-sm">{txt("Площадь, м²", "Maydon, m²", "Area, m²")} *<input name="area" aria-invalid={Boolean(fieldErrors.area)} aria-describedby={fieldErrors.area ? "listing-error-area" : undefined} className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />{fieldMessage("area")}</label>
+            <label className="text-sm">{txt("Этаж", "Qavat", "Floor")} *<input name="floor" aria-invalid={Boolean(fieldErrors.floor)} aria-describedby={fieldErrors.floor ? "listing-error-floor" : undefined} className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} />{fieldMessage("floor")}</label>
+            <label className="text-sm">{txt("Этажность дома", "Uy qavatlari", "Total floors")} *<input name="totalFloors" aria-invalid={Boolean(fieldErrors.totalFloors)} aria-describedby={fieldErrors.totalFloors ? "listing-error-totalFloors" : undefined} className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} />{fieldMessage("totalFloors")}</label>
+            <label className="text-sm">{txt("Адрес", "Manzil", "Address")}<input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
+            <label className="text-sm">{txt("Ориентир", "Mo‘ljal", "Landmark")}<input className={inputClass} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} /></label>
+            <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">{txt("Кто размещает объявление?", "E’lonni kim joylashtiryapti?", "Who is posting this listing?")}</legend>
+              <div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "owner"} onChange={() => setPosterType("owner")} />{txt("Собственник", "Mulk egasi", "Owner")}</label>
+                <label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "realtor"} onChange={() => setPosterType("realtor")} />{txt("Риелтор", "Rieltor", "Agent")}</label></div>
             </fieldset>
             <label className="text-sm">Телефон {posterType === "owner" ? "собственника" : "риелтора"} *<input name="phone" aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "listing-error-phone" : undefined} className={inputClass} type="tel" autoComplete="tel" required value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />{fieldMessage("phone")}</label>
             <div className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
-              <label className="flex items-center gap-3 font-semibold"><input type="checkbox" checked={mortgageAvailable} onChange={(e) => { setMortgageAvailable(e.target.checked); if (!e.target.checked) setMortgageAmount(""); }} />Объект подходит под ипотеку</label>
-              <p className="mt-1 text-xs text-[#806b74]">Цена объекта и сумма, которую можно оформить в ипотеку, указываются отдельно.</p>
-              {mortgageAvailable && <label className="mt-3 block text-sm">Сумма под ипотеку, у.е.<input className={inputClass} type="number" min="1" max={draft.price || undefined} placeholder="Необязательно" value={mortgageAmount} onChange={(e) => setMortgageAmount(e.target.value)} /></label>}
+              <label className="flex items-center gap-3 font-semibold"><input type="checkbox" checked={mortgageAvailable} onChange={(e) => { setMortgageAvailable(e.target.checked); if (!e.target.checked) setMortgageAmount(""); }} />{txt("Объект подходит под ипотеку", "Obyekt ipotekaga mos", "Mortgage available for this property")}</label>
+              <p className="mt-1 text-xs text-[#806b74]">{txt("Цена объекта и сумма, которую можно оформить в ипотеку, указываются отдельно.", "Obyekt narxi va ipoteka uchun ajratiladigan summa alohida ko‘rsatiladi.", "Enter the property price and eligible mortgage amount separately.")}</p>
+              {mortgageAvailable && <label className="mt-3 block text-sm">{txt("Сумма под ипотеку, у.е.", "Ipoteka summasi, sh.b.", "Mortgage amount, USD")}<input className={inputClass} type="number" min="1" max={draft.price || undefined} placeholder={txt("Необязательно", "Ixtiyoriy", "Optional")} value={mortgageAmount} onChange={(e) => setMortgageAmount(e.target.value)} /></label>}
             </div>
-            <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">Удобства объекта</legend>
+            <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">{txt("Удобства объекта", "Obyekt qulayliklari", "Property features")}</legend>
               <div className="grid gap-3 sm:grid-cols-2">{propertyAmenities.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={amenities.includes(item.id)} onChange={() => setAmenities((current) => current.includes(item.id) ? current.filter((value) => value !== item.id) : [...current, item.id])} />{item.label}</label>)}</div>
             </fieldset>
-            <label className="text-sm sm:col-span-2">Описание (от 30 символов) *<textarea name="description" aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "listing-error-description" : undefined} className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />{fieldMessage("description")}</label>
-            <label className="text-sm">Состояние<input className={inputClass} maxLength={120} value={condition} onChange={e => setCondition(e.target.value)} /></label>
-            <label className="text-sm">Планировка<input className={inputClass} maxLength={120} value={layout} onChange={e => setLayout(e.target.value)} /></label>
+            <label className="text-sm sm:col-span-2">{txt("Описание (от 30 символов)", "Tavsif (kamida 30 belgi)", "Description (at least 30 characters)")} *<textarea name="description" aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "listing-error-description" : undefined} className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />{fieldMessage("description")}</label>
+            <label className="text-sm">{txt("Состояние", "Holati", "Condition")}<input className={inputClass} maxLength={120} value={condition} onChange={e => setCondition(e.target.value)} /></label>
+            <label className="text-sm">{txt("Планировка", "Reja", "Layout")}<input className={inputClass} maxLength={120} value={layout} onChange={e => setLayout(e.target.value)} /></label>
             {listingHint && <p className="text-sm text-[#806b74] sm:col-span-2">{listingHint}</p>}
             <fieldset disabled={busy} className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
-              <legend className="px-1 text-sm font-semibold">Фотографии *</legend>
-              <label className="block text-sm">Добавить фото (до 20)<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
+              <legend className="px-1 text-sm font-semibold">{txt("Фотографии", "Suratlar", "Photos")} *</legend>
+              <label className="block text-sm">{txt("Добавить фото (до 20)", "Surat qo‘shish (20 tagacha)", "Add photos (up to 20)")}<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
               {fieldMessage("photos")}
               {photos.map((photo, index) => <div key={photo.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <span className="break-all">{photo.name}{index === 0 && " · Главное фото"}</span>
-                {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>Сделать главным</button>}
-                <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>Убрать</button>
+                <span className="break-all">{photo.name}{index === 0 && ` · ${txt("Главное фото", "Asosiy surat", "Main photo")}`}</span>
+                {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>{txt("Сделать главным", "Asosiy qilish", "Set as main")}</button>}
+                <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>{txt("Убрать", "Olib tashlash", "Remove")}</button>
               </div>)}
             </fieldset>
-            {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">Проверьте выделенные поля, затем отправьте объявление снова.</p>}
+            {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">{txt("Проверьте выделенные поля, затем отправьте объявление снова.", "Ajratilgan maydonlarni tekshirib, e’lonni qayta yuboring.", "Check the highlighted fields, then submit the listing again.")}</p>}
             <div className="flex flex-wrap gap-3 sm:col-span-2">
-              <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">Сохранить черновик</button>
-              <button disabled={busy} className="rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Сохраняю…" : "Отправить на проверку"}</button>
-              {editing && <button type="button" disabled={busy} onClick={() => editListing(null)}>Новое объявление</button>}
+              <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">{txt("Сохранить черновик", "Qoralamani saqlash", "Save draft")}</button>
+              <button disabled={busy} className="rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Сохраняю…", "Saqlanmoqda…", "Saving…") : txt("Отправить на проверку", "Tekshiruvga yuborish", "Submit for review")}</button>
+              {editing && <button type="button" disabled={busy} onClick={() => editListing(null)}>{txt("Новое объявление", "Yangi e’lon", "New listing")}</button>}
             </div>
           </form>
         </section>}
-        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">Избранные объекты</h2><FavoriteShare items={favorites.flatMap((id) => {
+        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Избранные объекты", "Saralangan obyektlar", "Saved properties")}</h2><FavoriteShare items={favorites.flatMap((id) => {
           const item = publishedById.get(id);
           return item ? [{ id: item.id, title: item.title }] : [];
-        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString("ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">Убрать из избранного</button></article>)}</div>}</section>}
-        {tab === "listings" && <section className="mt-6"><h2 className="text-xl font-semibold">Мои объявления</h2>{submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">Ты ещё не отправлял объявления.</p> : <div className="mt-4 space-y-3">{submissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || "Без названия"}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{statusLabels[item.status]}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString("ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
+        {tab === "listings" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>{submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Ты ещё не отправлял объявления.", "Siz hali e’lon yubormadingiz.", "You have not submitted any listings yet.")}</p> : <div className="mt-4 space-y-3">{submissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
           {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
-            <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? "Исправить и отправить повторно" : "Редактировать"}</button>
-            <button disabled={busy} onClick={() => void saveListing("archive", item)}>В архив</button>
+            <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
+            <button disabled={busy} onClick={() => void saveListing("archive", item)}>{txt("В архив", "Arxivga", "Archive")}</button>
           </div>}
-          {item.published_property_id && <Link className="mt-3 inline-block text-sm text-[#781e38]" href={`/property/${item.published_property_id}`}>Открыть в каталоге</Link>}
+          {item.published_property_id && <Link className="mt-3 inline-block text-sm text-[#781e38]" href={`/property/${item.published_property_id}`}>{txt("Открыть в каталоге", "Katalogda ko‘rish", "View in listings")}</Link>}
         </article>)}</div>}</section>}
       </section>
     </main>

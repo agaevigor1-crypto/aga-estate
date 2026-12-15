@@ -4,31 +4,31 @@ import { useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
 const scenes = [
-  { id: "day", photographer: "Jaloliddin Ismailov", ru: "Nest One", uz: "Nest One",
+  { id: "day", photographer: "Jaloliddin Ismailov", ru: "Nest One", uz: "Nest One", en: "Nest One",
     factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
-    factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi." },
-  { id: "night", photographer: "Drksll", ru: "Tashkent City ночью", uz: "Tungi Tashkent City",
+    factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi.", factEn: "At 266.5 m, it is Uzbekistan’s tallest building according to CTBUH." },
+  { id: "night", photographer: "Drksll", ru: "Tashkent City ночью", uz: "Tungi Tashkent City", en: "Tashkent City at night",
     factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
-    factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi." },
-  { id: "tower", photographer: "Ruhshona ozodova", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi",
+    factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi.", factEn: "Tashkent City business district covers 80 hectares in the capital’s centre." },
+  { id: "tower", photographer: "Ruhshona ozodova", ru: "Ташкентская телебашня", uz: "Toshkent teleminorasi", en: "Tashkent TV Tower",
     factRu: "375 м. Башню ввели в эксплуатацию 15 января 1985 года.",
-    factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan." },
-  { id: "registan", photographer: "SpeedOfLight", ru: "Регистан, Самарканд", uz: "Registon, Samarqand",
+    factUz: "375 m. Minora 1985-yil 15-yanvarda foydalanishga topshirilgan.", factEn: "The 375 m tower opened on 15 January 1985." },
+  { id: "registan", photographer: "SpeedOfLight", ru: "Регистан, Самарканд", uz: "Registon, Samarqand", en: "Registan, Samarkand",
     factRu: "Медресе Улугбека построили в 1417–1420 годах. Шердор и Тилля-Кари появились в XVII веке.",
-    factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan." },
-  { id: "new-tashkent", ru: "Новый Ташкент", uz: "Yangi Toshkent",
+    factUz: "Ulug‘bek madrasasi 1417–1420-yillarda qurilgan. Sherdor va Tillakori XVII asrda bunyod etilgan.", factEn: "Ulugh Beg Madrasa was built in 1417–1420. Sher-Dor and Tilla-Kari followed in the 17th century." },
+  { id: "new-tashkent", ru: "Новый Ташкент", uz: "Yangi Toshkent", en: "New Tashkent",
     factRu: "Первый камень заложили 18 марта 2023 года. Первый этап рассчитан на 6 000 га. Архитектурная визуализация.",
-    factUz: "Ilk tamal toshi 2023-yil 18-martda qo‘yilgan. Birinchi bosqich 6 000 gektarni qamrab oladi. Me’moriy tasvir." },
-  { id: "park", ru: "Парк «Янги Ўзбекистон»", uz: "«Yangi O‘zbekiston» bog‘i",
+    factUz: "Ilk tamal toshi 2023-yil 18-martda qo‘yilgan. Birinchi bosqich 6 000 gektarni qamrab oladi. Me’moriy tasvir.", factEn: "Construction began on 18 March 2023. The first phase covers 6,000 hectares. Architectural visualization." },
+  { id: "park", ru: "Парк «Янги Ўзбекистон»", uz: "«Yangi O‘zbekiston» bog‘i", en: "Yangi Uzbekistan Park",
     factRu: "Парк площадью 104 га открыли 31 августа 2021 года. Птица Хумо венчает 60-метровый монумент Независимости. Иллюстрация.",
-    factUz: "104 gektarlik bog‘ 2021-yil 31-avgustda ochilgan. Xumo qushi 60 metrlik Mustaqillik monumentini bezab turibdi. Illyustratsiya." },
+    factUz: "104 gektarlik bog‘ 2021-yil 31-avgustda ochilgan. Xumo qushi 60 metrlik Mustaqillik monumentini bezab turibdi. Illyustratsiya.", factEn: "The 104-hectare park opened on 31 August 2021. The Humo bird tops the 60 m Independence Monument. Illustration." },
 ] as const;
 
 function step(index: number, amount: number) {
   return (index + amount + scenes.length) % scenes.length;
 }
 
-export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
+export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -37,6 +37,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
   const [focused, setFocused] = useState(false);
   const scene = scenes[index];
   const russian = lang === "RU";
+  const english = lang === "EN";
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -121,7 +122,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
         </div>
       ))}
     </div>
-    <nav aria-label={russian ? "Виды Узбекистана" : "O‘zbekiston manzaralari"} className="estate-city-controls"
+    <nav aria-label={russian ? "Виды Узбекистана" : english ? "Uzbekistan landmarks" : "O‘zbekiston manzaralari"} className="estate-city-controls"
       onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
@@ -131,16 +132,16 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
         show(step(index, event.key === "ArrowLeft" ? -1 : 1));
       }}>
       <button type="button" className="estate-city-arrow estate-city-prev" onClick={() => show(step(index, -1))}
-        aria-label={russian ? "Предыдущая сцена" : "Oldingi manzara"}>‹</button>
+        aria-label={russian ? "Предыдущая сцена" : english ? "Previous scene" : "Oldingi manzara"}>‹</button>
       <button type="button" className="estate-city-arrow estate-city-next" onClick={() => show(step(index, 1))}
-        aria-label={russian ? "Следующая сцена" : "Keyingi manzara"}>›</button>
+        aria-label={russian ? "Следующая сцена" : english ? "Next scene" : "Keyingi manzara"}>›</button>
       <div className="estate-city-caption">
         <div aria-live={playing && !reduced ? "off" : "polite"}>
-          <strong>{russian ? scene.ru : scene.uz}</strong>
-          <p>{russian ? scene.factRu : scene.factUz}</p>
+          <strong>{russian ? scene.ru : english ? scene.en : scene.uz}</strong>
+          <p>{russian ? scene.factRu : english ? scene.factEn : scene.factUz}</p>
           {"photographer" in scene && (
             <p>
-              {russian ? "Фото" : "Foto"}{" "}
+              {russian ? "Фото" : english ? "Photo" : "Foto"}{" "}
               <a className="underline underline-offset-2" href="/hero-tashkent/credits.txt">
                 {scene.photographer}
               </a>
@@ -150,9 +151,9 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" }) {
       </div>
       <div className="estate-city-buttons">
         {scenes.map((item, position) => <button key={item.id} type="button" className="estate-city-dot"
-          onClick={() => show(position)} aria-label={russian ? item.ru : item.uz} aria-current={position === index ? "true" : undefined} />)}
+          onClick={() => show(position)} aria-label={russian ? item.ru : english ? item.en : item.uz} aria-current={position === index ? "true" : undefined} />)}
         {!reduced && <button type="button" onClick={() => setPlaying(current => !current)}
-          aria-label={playing ? russian ? "Пауза показа" : "Namoyishni to‘xtatish" : russian ? "Продолжить показ" : "Namoyishni davom ettirish"}>
+          aria-label={playing ? russian ? "Пауза показа" : english ? "Pause slideshow" : "Namoyishni to‘xtatish" : russian ? "Продолжить показ" : english ? "Resume slideshow" : "Namoyishni davom ettirish"}>
           {playing ? "Ⅱ" : "▷"}
         </button>}
       </div>

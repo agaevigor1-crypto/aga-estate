@@ -5,6 +5,8 @@ import SiteHeader from "../../components/SiteHeader";
 import { getPublishedProperties } from "../../lib/public-properties";
 import { getDistrictListings, tashkentDistricts } from "../../lib/districts";
 import { listingDisplayTitle } from "../../lib/listing-display";
+import { getSiteLanguage } from "../../lib/site-language-server";
+import { districtText, siteText } from "../../lib/site-language";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function DistrictPage({ params }: PageProps) {
   const { slug } = await params;
+  const language = await getSiteLanguage();
   const data = await getDistrictData(slug);
   if (!data) notFound();
   const { district, listings } = data;
@@ -78,22 +81,22 @@ export default async function DistrictPage({ params }: PageProps) {
         <div className="mx-auto max-w-6xl">
           <nav aria-label="Хлебные крошки" className="text-sm text-[#e0b3bf]">
             <ol className="flex flex-wrap items-center gap-2">
-              <li><Link href="/" className="underline underline-offset-4">Главная</Link></li>
+              <li><Link href="/" className="underline underline-offset-4">{siteText(language, "Главная", "Bosh sahifa", "Home")}</Link></li>
               <li aria-hidden="true">›</li>
-              <li><Link href="/rayony" className="underline underline-offset-4">Все районы</Link></li>
+              <li><Link href="/rayony" className="underline underline-offset-4">{siteText(language, "Все районы", "Barcha tumanlar", "All districts")}</Link></li>
               <li aria-hidden="true">›</li>
-              <li aria-current="page">{district.name} район</li>
+              <li aria-current="page">{districtText(language, district.name)} {siteText(language, "район", "tumani", "District")}</li>
             </ol>
           </nav>
           <p className="mt-5 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
-          <h1 className="mt-3 text-3xl font-semibold md:text-4xl">Недвижимость в {district.inName} районе Ташкента</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">Опубликованные объявления A.G.A. Estate в этом районе. Смотрите цену, площадь, этаж и фотографии каждого объекта.</p>
+          <h1 className="mt-3 text-3xl font-semibold md:text-4xl">{siteText(language, `Недвижимость в ${district.inName} районе Ташкента`, `Toshkent ${districtText(language, district.name)} tumanidagi ko‘chmas mulk`, `Properties in ${districtText(language, district.name)}`)}</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">{siteText(language, "Опубликованные объявления A.G.A. Estate в этом районе. Смотрите цену, площадь, этаж и фотографии каждого объекта.", "Bu tumandagi A.G.A. Estate e’lonlari. Har bir obyektning narxi, maydoni, qavati va suratlarini ko‘ring.", "Published A.G.A. Estate listings in this district. View each property’s price, area, floor and photos.")}</p>
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">Объекты в районе</h2>
-          <span className="text-sm text-[#806b74]">Найдено: {listings.length}</span>
+          <h2 className="text-2xl font-semibold">{siteText(language, "Объекты в районе", "Tumandagi obyektlar", "Properties in this district")}</h2>
+          <span className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {listings.length}</span>
         </div>
         {listings.length ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,13 +104,13 @@ export default async function DistrictPage({ params }: PageProps) {
               <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="aspect-[5/4] bg-[#f3eaed]">
-                    {property.photos[0] ? <img src={property.photos[0]} alt={listingDisplayTitle(property)} className="h-full w-full object-contain" loading="lazy" /> : <div className="flex h-full items-center justify-center text-sm text-[#806b74]">Фотографии пока не добавлены</div>}
+                    {property.photos[0] ? <img src={property.photos[0]} alt={listingDisplayTitle(property)} className="h-full w-full object-contain" loading="lazy" /> : <div className="flex h-full items-center justify-center text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>}
                   </div>
                   <div className="p-4">
                     <p className="text-xl font-bold">{property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}</p>
                     <h3 className="mt-1 line-clamp-2 text-base font-semibold">{listingDisplayTitle(property)}</h3>
-                    <p className="mt-2 text-sm text-[#806b74]">{[property.rooms > 0 ? `${property.rooms} комн.` : "", property.area > 0 ? `${property.area} м²` : "", property.floor > 0 ? `${property.floor}/${property.totalFloors || "—"} этаж` : ""].filter(Boolean).join(" · ")}</p>
-                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">Подробнее об объекте →</span>
+                    <p className="mt-2 text-sm text-[#806b74]">{[property.rooms > 0 ? `${property.rooms} ${siteText(language, "комн.", "xona", "rooms")}` : "", property.area > 0 ? `${property.area} м²` : "", property.floor > 0 ? `${property.floor}/${property.totalFloors || "—"} ${siteText(language, "этаж", "qavat", "floor")}` : ""].filter(Boolean).join(" · ")}</p>
+                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Подробнее об объекте", "Obyekt haqida batafsil", "View property details")} →</span>
                   </div>
                 </Link>
               </article>
@@ -115,7 +118,7 @@ export default async function DistrictPage({ params }: PageProps) {
           </div>
         ) : (
           <div className="rounded-xl bg-white p-8 text-center text-[#806b74]">
-            Сейчас нет опубликованных объявлений с указанным районом. <Link className="text-[#8b304c] underline" href="/catalog">Перейти в каталог</Link>.
+            {siteText(language, "Сейчас нет опубликованных объявлений с указанным районом.", "Bu tuman bo‘yicha e’lonlar hozircha mavjud emas.", "There are no published listings in this district right now.")} <Link className="text-[#8b304c] underline" href="/catalog">{siteText(language, "Перейти в каталог", "Katalogga o‘tish", "Go to listings")}</Link>.
           </div>
         )}
       </section>
