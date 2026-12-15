@@ -17,7 +17,9 @@ export const tashkentDistricts = [
 
 export type TashkentDistrict = (typeof tashkentDistricts)[number];
 
-export function getTashkentDistrict(property: Pick<PublicProperty, "district">) {\n  const value = property.district.trim().toLocaleLowerCase("ru");\n  return tashkentDistricts.find((district) => value.startsWith(district.name.toLocaleLowerCase("ru"))) ?? null;\n}\n\nexport function getDistrictListings(properties: PublicProperty[], district: TashkentDistrict) {
+export function getTashkentDistrict(property: Pick<PublicProperty, "district">) {
+  const value = property.district.trim().toLocaleLowerCase("ru");
+  return tashkentDistricts.find((district) => value.startsWith(district.name.toLocaleLowerCase("ru"))) ?? null;\n}\n\nexport function getDistrictListings(properties: PublicProperty[], district: TashkentDistrict) {
   const expected = district.name.toLocaleLowerCase("ru");
   return properties.filter((property) =>
     property.district.trim().toLocaleLowerCase("ru").startsWith(expected),
