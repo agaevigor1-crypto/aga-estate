@@ -42,6 +42,15 @@ export default async function DistrictPage({ params }: PageProps) {
   const data = await getDistrictData(slug);
   if (!data) notFound();
   const { district, listings } = data;
+  const breadcrumbData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Главная", item: "https://www.agaestate.uz" },
+      { "@type": "ListItem", position: 2, name: "Районы", item: "https://www.agaestate.uz/rayony" },
+      { "@type": "ListItem", position: 3, name: district.name + " район", item: "https://www.agaestate.uz/rayony/" + district.slug },
+    ],
+  };
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -66,7 +75,15 @@ export default async function DistrictPage({ params }: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <section className="bg-[#28171e] px-6 py-12 text-white">
         <div className="mx-auto max-w-6xl">
-          <Link href="/rayony" className="text-sm text-[#e0b3bf] underline underline-offset-4">Все районы</Link>
+          <nav aria-label="Хлебные крошки" className="text-sm text-[#e0b3bf]">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li><Link href="/" className="underline underline-offset-4">Главная</Link></li>
+              <li aria-hidden="true">›</li>
+              <li><Link href="/rayony" className="underline underline-offset-4">Все районы</Link></li>
+              <li aria-hidden="true">›</li>
+              <li aria-current="page">{district.name} район</li>
+            </ol>
+          </nav>
           <p className="mt-5 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
           <h1 className="mt-3 text-3xl font-semibold md:text-4xl">Недвижимость в {district.inName} районе Ташкента</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">Опубликованные объявления A.G.A. Estate в этом районе. Смотрите цену, площадь, этаж и фотографии каждого объекта.</p>
