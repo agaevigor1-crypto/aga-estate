@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 import MortgageCalculator from "./MortgageCalculator";
+import { mortgagePrograms as defaults } from "./programs";
+import { supabase } from "../lib/supabase";
 
 export const metadata: Metadata = {
   title: "Калькулятор ипотеки в Ташкенте",
@@ -16,6 +18,10 @@ export default async function MortgagePage({ searchParams }: {
   const value = typeof price === "string" ? Number(price) : NaN;
   const initialPrice = Number.isFinite(value) && value > 0 ? String(value) : "";
   const initialCurrency = currency === "UZS" ? "UZS" : "USD";
+  const { data: latest } = await supabase.from("mortgage_program_updates").select("programs,uploaded_at")
+    .order("uploaded_at", { ascending: false }).limit(1).maybeSingle();
+  const programs = Array.isArray(latest?.programs) ? latest.programs as (typeof defaults[number])[] : defaults;
+  const updatedAt = typeof latest?.uploaded_at === "string" ? latest.uploaded_at : "2026-12-15";
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
       <SiteHeader />
@@ -23,7 +29,7 @@ export default async function MortgagePage({ searchParams }: {
         <Link href="/catalog" className="text-sm font-semibold text-[#781e38] underline underline-offset-4">Каталог недвижимости</Link>
         <h1 className="mt-4 text-3xl font-semibold sm:text-5xl">Калькулятор ипотеки</h1>
         <p className="mt-3 max-w-2xl text-[#6c525d]">Укажите стоимость жилья, первоначальный взнос, срок и ставку банка. Суммы вводите в одной валюте.</p>
-        <MortgageCalculator key={initialPrice + initialCurrency} initialPrice={initialPrice} initialCurrency={initialCurrency} />
+        <MortgageCalculator key={initialPrice + initialCurrency} initialPrice={initialPrice} initialCurrency={initialCurrency} programs={programs} updatedAt={updatedAt} />
       </div>
     </main>
   );

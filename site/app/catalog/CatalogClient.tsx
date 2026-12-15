@@ -13,7 +13,8 @@ import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
-import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
+import { filterKeys, matchesFilters, numberFilters, readFilters, savedSearch } from "./filters";
+import PropertyAlertButton from "../components/PropertyAlertButton";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -73,6 +74,7 @@ export default function CatalogClientPage({
   const filteredProperties = useMemo(() => properties.filter((property) => matchesFilters(property, filters)), [properties, filters]);
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
     .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
+  const subscription = savedSearch(searchParams);
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
@@ -179,6 +181,9 @@ export default function CatalogClientPage({
             ))}
           </div>
           {invertedRange && <p role="alert" className="mt-4 text-sm text-red-800">Значение «от» должно быть меньше или равно значению «до».</p>}
+          {subscription.query && !invertedRange && <div className="mt-4">
+            <PropertyAlertButton key={subscription.query} query={subscription.query} criteria={subscription.criteria} />
+          </div>}
         </div>
 
         <div className="mb-5 flex items-center justify-between">

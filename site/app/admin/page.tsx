@@ -83,6 +83,20 @@ const districts = [
   "Янгихаётский",
 ];
 
+const districtAliases: Record<string, string> = {
+  almazar: "Алмазарский", olmazor: "Алмазарский", bektemir: "Бектемирский", mirabad: "Мирабадский", mirobo: "Мирабадский", mirobod: "Мирабадский",
+  mirzoulu: "Мирзо-Улугбекский", uchtepa: "Учтепинский", chilanzar: "Чиланзарский", chilonzor: "Чиланзарский", shaykhant: "Шайхантахурский", shayxontohur: "Шайхантахурский",
+  yunusabad: "Юнусабадский", yunusobod: "Юнусабадский", yakkasaray: "Яккасарайский", yakkasaroy: "Яккасарайский", yashnabad: "Яшнабадский", yashnobod: "Яшнабадский", sergeli: "Сергелийский", sirgali: "Сергелийский", yangihayot: "Янгихаётский",
+};
+function resolveDistrict(value: string) {
+  const normalized = value.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/район|ский|ская|ское|ий|ой/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+  if (!normalized) return "";
+  const exact = districts.find((item) => item.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/район|ский|ская|ское|ий|ой/g, "").replace(/[^\p{L}\p{N}]+/gu, "") === normalized);
+  if (exact) return exact;
+  const alias = Object.entries(districtAliases).find(([key]) => normalized.includes(key) || key.includes(normalized));
+  return alias?.[1] ?? "";
+}
+
 const conditions = [
   "Черновая отделка",
   "Под чистовую отделку",
@@ -242,7 +256,7 @@ export default function AdminPage() {
       resetEditor();
       setTitle(draft.title); setCategory(draft.category as Category);
       setUrgency(draft.urgency);
-      setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
+      setDistrict(resolveDistrict(draft.districtText));
       setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
       setDescription(draft.description); setPrice(draft.price);
       setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
@@ -391,8 +405,7 @@ export default function AdminPage() {
           : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
               : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
-        const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
-        const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
+        const nextDistrict = resolveDistrict(value("district"));
         resetEditor();
         setTitle(importedTitle);
         setCategory(nextCategory);
@@ -739,6 +752,11 @@ export default function AdminPage() {
 
     if (!title.trim()) {
       setNotice("Укажи название объекта.");
+      return;
+    }
+
+    if (!district || (!districts.includes(district) && district !== "Другой")) {
+      setNotice("Выбери район в обязательном списке районов перед сохранением карточки.");
       return;
     }
 
@@ -1209,6 +1227,7 @@ export default function AdminPage() {
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
         </Link>
+        <Link href="/admin/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">Ипотека / Банки</Link>
         <button
           onClick={logout}
           className="rounded-full border border-white/30 px-4 py-2 text-sm"
@@ -1309,9 +1328,11 @@ export default function AdminPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
-              Район
+              Район *
               <select
                 className={fieldClass}
+                required
+                aria-label="Обязательный район объекта"
                 value={district}
                 onChange={(event) => setDistrict(event.target.value)}
               >
@@ -1321,7 +1342,7 @@ export default function AdminPage() {
                     {item}
                   </option>
                 ))}
-                <option value="Другой">Другой / не указан</option>
+                <option value="Другой">Другой район (уточнить в адресе)</option>
               </select>
             </label>
 

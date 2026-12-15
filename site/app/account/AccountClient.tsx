@@ -297,6 +297,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
       <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">Выйти</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
+        <Link href="/account/alerts" className="mb-3 inline-flex rounded-full border border-[#eadde1] bg-white px-4 py-2 text-sm font-semibold text-[#781e38]">
+          Уведомления
+        </Link>
         <p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">Личный кабинет</p><h1 className="mt-2 text-3xl font-semibold">Привет!</h1>
         <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", "Подать объявление"], ["favorites", `Избранное (${favorites.length})`], ["listings", `Мои объявления (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
