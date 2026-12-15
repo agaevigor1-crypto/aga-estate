@@ -179,6 +179,9 @@ export default async function PropertyPage({ params }: PageProps) {
                 Телефон продавца не указан
               </p>
             )}
+            <Link href={`/messages?object=${property.id}`} className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
+              Написать по объекту
+            </Link>
           </div>
         </div>
 
