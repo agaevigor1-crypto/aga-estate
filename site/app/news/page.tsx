@@ -26,6 +26,12 @@ export default async function NewsPage() {
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold text-[#252020] sm:text-5xl">Новости недвижимости</h1>
         <a href={telegramChannel} className="mt-4 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">Канал A.G.A. Estate в Telegram</a>
+        <aside className="mt-6 rounded-xl border border-[#eadde1] bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#a34d68]">Покупателям</p>
+          <h2 className="mt-2 text-lg font-semibold text-[#28171e]">Готовитесь к просмотру квартиры?</h2>
+          <p className="mt-2 text-sm leading-6 text-[#66525a]">Сохраните практический чеклист и сравнивайте объекты по одним и тем же пунктам.</p>
+          <a href="/guides/checklist-osmotra-kvartiry" className="mt-3 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">Открыть чеклист осмотра →</a>
+        </aside>
         <section id="promotions" aria-labelledby="promotions-heading" className="mt-8 scroll-mt-40 rounded-2xl border border-[#eadde1] bg-[#fff8fa] p-5 sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="promotions-heading" className="text-xl font-semibold text-[#781e38] sm:text-2xl">Акции застройщиков</h2>
