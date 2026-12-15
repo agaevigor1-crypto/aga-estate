@@ -53,12 +53,12 @@ export default function MortgageProgramAdmin() {
     {loading ? <p>Проверяем доступ…</p> : !allowed ? <p role="status">{status}</p> : <>
       <section className="space-y-3 rounded-2xl border border-[#eadde1] bg-white p-5">
         <h2 className="text-xl font-semibold">Ежемесячное обновление</h2>
-        <p className="text-sm text-[#6c525d]">Загрузи Excel-файл .xlsx. Дата и время обновятся автоматически после успешной загрузки; новые условия сразу появятся в калькуляторе.</p>
+        <p className="text-sm text-[#6c525d]">Загрузи актуальную банковскую книгу .xlsx с листом сводной таблицы и отдельными листами программ. Ставки, пороги суммы кредита, первоначальный взнос и сроки будут прочитаны из листов. Дата обновится автоматически, а новые условия появятся в калькуляторе.</p>
         <label className="block text-sm font-semibold">Файл программ банков
           <input className="mt-2 block w-full" type="file" accept=".xlsx" disabled={busy}
             onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void upload(file); }} />
         </label>
-        <p className="text-xs text-[#6c525d]">В первой строке таблицы нужны столбцы «Банк», «Программа», «Ставка/условия»; остальные поля (тип, лимит, срок, взнос) распознаются автоматически. До 8 МБ.</p>
+        <p className="text-xs text-[#6c525d]">Не меняй структуру листов книги. До 8 МБ.</p>
         {updatedAt && <p className="rounded-lg bg-[#f8edf0] p-3 text-sm">Последняя загрузка: {new Date(updatedAt).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent" })} · {count} программ</p>}
         {status && <p role="status" className="text-sm">{status}</p>}
       </section>
