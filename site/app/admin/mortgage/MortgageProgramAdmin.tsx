@@ -53,7 +53,7 @@ export default function MortgageProgramAdmin() {
     {loading ? <p>Проверяем доступ…</p> : !allowed ? <p role="status">{status}</p> : <>
       <section className="space-y-3 rounded-2xl border border-[#eadde1] bg-white p-5">
         <h2 className="text-xl font-semibold">Ежемесячное обновление</h2>
-        <p className="text-sm text-[#6c525d]">Загрузи актуальную банковскую книгу .xlsx с листом сводной таблицы и отдельными листами программ. Ставки, пороги суммы кредита, первоначальный взнос и сроки будут прочитаны из листов. Дата обновится автоматически, а новые условия появятся в калькуляторе.</p>
+        <p className="text-sm text-[#6c525d]">Каждый месяц открой Админка → «Ипотека / Банки» или перейди прямо по адресу <code>/admin/mortgage</code>. Загрузи актуальную банковскую книгу .xlsx с листом сводной таблицы и отдельными листами программ. Ставки, пороги суммы кредита, первоначальный взнос и сроки будут прочитаны из листов. Дата обновится автоматически, а новые условия появятся в калькуляторе.</p>
         <label className="block text-sm font-semibold">Файл программ банков
           <input className="mt-2 block w-full" type="file" accept=".xlsx" disabled={busy}
             onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void upload(file); }} />

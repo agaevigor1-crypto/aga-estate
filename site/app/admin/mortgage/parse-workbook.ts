@@ -90,7 +90,7 @@ function extractPlans(sheet: Sheet, programId: string, defaultDown: number): Mor
       for (let col = 6; col <= 11; col++) {
         const months = cellNumber(sheet, `${colName(col - 1)}3`);
         const rate = rateFromCell(sheet, `${colName(col - 1)}${row}`);
-        if (!months || !sheet.cells.has(`${colName(col - 1)}${row}`)) continue;
+        if (!months || rate <= 0 || !sheet.cells.has(`${colName(col - 1)}${row}`)) continue;
         plans.push({ id: `down${down}-term${months}`, downPercent: down, months, label: `Взнос ${down}% · ${months} мес.`, segments: [{ loanUpTo: cellNumber(sheet, "B3") || 200e6, rate, months }] });
       }
     }
@@ -104,7 +104,9 @@ function extractPlans(sheet: Sheet, programId: string, defaultDown: number): Mor
       for (let row = 4; row <= 8; row++) {
         const months = cellNumber(sheet, `F${row}`);
         if (!months) continue;
-        plans.push({ id: `down${down}-term${months}`, downPercent: down, months, label: `Взнос ${down}% · ${months} мес.`, segments: [{ loanUpTo: cellNumber(sheet, "B3") || 10e9, rate: rateFromCell(sheet, `${colName(col - 1)}${row}`), months }] });
+        const rate = rateFromCell(sheet, `${colName(col - 1)}${row}`);
+        if (rate <= 0) continue;
+        plans.push({ id: `down${down}-term${months}`, downPercent: down, months, label: `Взнос ${down}% · ${months} мес.`, segments: [{ loanUpTo: cellNumber(sheet, "B3") || 10e9, rate, months }] });
       }
     }
     return plans;
@@ -118,15 +120,41 @@ function extractPlans(sheet: Sheet, programId: string, defaultDown: number): Mor
       const months = cellNumber(sheet, "I14") || 240;
       plans.push({ id: `down${down}-term${months}`, downPercent: down, months, label: `Взнос ${down}%`, segments: [{ loanUpTo: cellNumber(sheet, "E12") || 420e6, rate, months }, { loanUpTo: (cellNumber(sheet, "E12") || 420e6) + (cellNumber(sheet, "E14") || 480e6), rate, months: cellNumber(sheet, "J14") || months }] });
     }
+    const summaryDown = Math.round(cellNumber(sheet, "B6") * 100);
+    const summaryRate = rateFromCell(sheet, "B12");
+    const summaryMonths = cellNumber(sheet, "B9");
+    if (summaryDown && summaryRate > 0 && summaryMonths > 0) {
+      plans.push({ id: `down${summaryDown}-term${summaryMonths}-summary`, downPercent: summaryDown, months: summaryMonths,
+        label: `${sheet.name} · ${summaryDown}%`, segments: [{ loanUpTo: cellNumber(sheet, "B3") || 2e9, rate: summaryRate, months: summaryMonths }] });
+    }
     if (plans.length) return plans;
+  }
+
+  if (programId === "asaka-harakat" && /harakat/.test(title + details)) {
+    const cap30to39 = details.match(/30%\s*до\s*39%[\s\S]{0,60}?до\s*([\d.]+)\s*млрд/)?.[1];
+    const cap40 = details.match(/40%[\s\S]{0,60}?до\s*([\d.]+)\s*млрд/)?.[1];
+    const limits = [...details.matchAll(/(?:взнос|пв)\s*от\s*(\d+)%[\s\S]{0,35}?до\s*(\d+)\s*месяц/g)]
+      .map((match) => ({ minimumDown: Number(match[1]), months: Number(match[2]) }));
+    const rates = cellNumber(sheet, "B10");
+    for (const down of [30, 35, 40]) {
+      const cap = Number(down >= 40 ? cap40 : cap30to39) * 1e9;
+      if (!(cap > 0)) continue;
+      for (const rule of limits) {
+        if (down < rule.minimumDown) continue;
+        plans.push({ id: `down${down}-term${rule.months}`, downPercent: down, months: rule.months,
+          label: `Взнос ${down}% · ${rule.months} мес.`, segments: [{ loanUpTo: cap, rate: rates, months: rule.months }] });
+      }
+    }
+    return plans;
   }
 
   const firstCap = cellNumber(sheet, "E12");
   const secondCap = cellNumber(sheet, "E14");
   const firstRate = rateFromCell(sheet, "I12");
   const secondRate = rateFromCell(sheet, "J12");
-  const firstMonths = cellNumber(sheet, "I14");
-  const secondMonths = cellNumber(sheet, "J14");
+  const fallbackMonths = cellNumber(sheet, "B16") || cellNumber(sheet, "B9");
+  const firstMonths = cellNumber(sheet, "I14") || fallbackMonths;
+  const secondMonths = cellNumber(sheet, "J14") || firstMonths;
   const down = Math.round((cellNumber(sheet, "C10") || cellNumber(sheet, "B6") || defaultDown / 100) * 100);
   if (firstCap > 0 && secondCap > 0 && firstRate > 0 && secondRate > 0 && firstMonths > 0 && secondMonths > 0) {
     const totalLimit = firstCap + secondCap;

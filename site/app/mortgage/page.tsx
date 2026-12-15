@@ -52,7 +52,7 @@ export default async function MortgagePage({ searchParams }: {
       <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <Link href="/catalog" className="text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Каталог недвижимости", "Ko‘chmas mulk katalogi", "Property listings")}</Link>
         <h1 className="mt-4 text-3xl font-semibold sm:text-5xl">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</h1>
-        <p className="mt-3 max-w-2xl text-[#6c525d]">{siteText(language, "Укажите стоимость жилья, первоначальный взнос, срок и ставку банка. Суммы вводите в одной валюте.", "Uy narxi, boshlang‘ich to‘lov, muddat va bank foizini kiriting. Barcha summalarni bir valyutada kiriting.", "Enter the property price, down payment, term and bank rate. Use the same currency for all amounts.")}</p>
+        <p className="mt-3 max-w-2xl text-[#6c525d]">{siteText(language, "Укажите стоимость и сумму взноса, выберите программу банка. Калькулятор применит подходящий тариф и рассчитает кредитный остаток.", "Uy narxi va boshlang‘ich to‘lov summasini kiriting, bank dasturini tanlang. Kalkulyator mos tarifni qo‘llab, kredit qoldig‘ini hisoblaydi.", "Enter the property price and down payment, then choose a bank program. The calculator applies the matching tariff and calculates the remaining loan.")}</p>
         <MortgageCalculator key={initialPrice + initialCurrency} initialPrice={initialPrice} initialCurrency={initialCurrency} programs={programs} updatedAt={updatedAt} />
       </div>
     </main>
