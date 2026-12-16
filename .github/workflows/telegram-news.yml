@@ -2,10 +2,12 @@ name: Publish website news to Telegram
 on:
   schedule:
     - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/telegram-news.yml']
   workflow_dispatch:
 permissions:
   contents: read
-  actions: write
 concurrency:
   group: website-news-telegram
   cancel-in-progress: false
@@ -26,6 +28,8 @@ jobs:
           key: news-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             news-state-
+      - name: Test news selection
+        run: node --test scripts/publish-news-telegram.test.mjs
       - name: Publish recent stories
         id: publish
         env:

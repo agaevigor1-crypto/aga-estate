@@ -141,7 +141,7 @@ async function loadTelegramChannel(): Promise<PropertyNews[]> {
     const post = card.match(/data-post="orient_luxury_uz\/(\d+)"/)?.[1];
     const timestamp = card.match(/<time[^>]*datetime="([^"]+)"/)?.[1];
     const markup = card.match(/class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1];
-    if (!post || !timestamp || !markup) continue;
+    if (!post || !timestamp || !markup || /agaestate\.uz\/news#news-/i.test(markup)) continue;
 
     const body = decodeText(markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " "))
       .replace(/[\t ]+/g, " ").trim();

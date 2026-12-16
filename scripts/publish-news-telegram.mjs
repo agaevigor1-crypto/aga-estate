@@ -20,7 +20,7 @@ export function messageFor(item) {
   return [
     item.title,
     item.summary?.slice(0, 700),
-    "Источник: " + item.source.name,
+    "Источник: " + item.source.name + "\n" + item.source.url,
     site + "/news#" + item.id,
   ].filter(Boolean).join("\n\n");
 }
