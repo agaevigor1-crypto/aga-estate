@@ -1,3 +1,4 @@
+import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PropertyComments from "../../components/PropertyComments";
@@ -223,6 +224,7 @@ export default async function PropertyPage({ params }: PageProps) {
             </p>
           </section>
         )}
+        <ListingVotes key={"votes-" + property.id} listing={property.id} />
         <PropertyComments key={property.id} propertyId={property.id} />
       </section>
 
