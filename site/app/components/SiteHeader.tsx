@@ -20,9 +20,9 @@ const districts = [
 ] as const;
 
 const labels = {
-  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Админка" },
-  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Admin paneli" },
-  EN: { home: "Home", contacts: "Contacts", account: "Account", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Admin" },
+  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Администратор" },
+  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Administrator" },
+  EN: { home: "Home", contacts: "Contacts", account: "Account", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Administrator" },
 } as const;
 
 export default function SiteHeader() {
@@ -45,16 +45,18 @@ export default function SiteHeader() {
           </div>
         </div>
         <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 text-xs font-medium text-[#781e38] lg:order-last lg:shrink-0">
-            {socialLinks.map(({ label, href }) => (
-              <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
-              {label}
-              </a>
-            ))}
-            <Link href="/admin" className="underline-offset-4 hover:underline focus-visible:underline">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:order-last lg:shrink-0">
+            <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-[#781e38]">
+              {socialLinks.map(({ label, href }) => (
+                <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <Link href="/admin" className="text-[#75666b] underline-offset-4 hover:text-[#781e38] hover:underline focus-visible:underline 2xl:absolute 2xl:bottom-3 2xl:right-4">
               {t.admin}
             </Link>
-          </nav>
+          </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
             {categories.map(([, href], index) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.categories[index]}</Link>
