@@ -42,6 +42,8 @@ const translations = {
     accent: "для новой жизни",
     subtitle:
       "Недвижимость Ташкента. Проверенные предложения, удобный поиск и профессиональное сопровождение.",
+    developerHeading: "Официальные сайты девелоперов",
+    developerNote: "Проекты и рендеры",
     search: "Найти недвижимость",
     location: "Район или ориентир",
     all: "Все районы",
@@ -59,6 +61,8 @@ const translations = {
     accent: "yangi hayot uchun",
     subtitle:
       "Toshkent ko'chmas mulki. Ishonchli takliflar, qulay qidiruv va professional xizmat.",
+    developerHeading: "Quruvchilarning rasmiy saytlari",
+    developerNote: "Loyihalar va renderlar",
     search: "Ko'chmas mulkni izlash",
     location: "Tuman yoki mo'ljal",
     all: "Barcha tumanlar",
@@ -75,6 +79,8 @@ const translations = {
     title: "Find your space",
     accent: "for a new life",
     subtitle: "Tashkent real estate. Verified listings, easy search and professional support.",
+    developerHeading: "Official developer websites",
+    developerNote: "Projects and renderings",
     search: "Find property",
     location: "District or landmark",
     all: "All districts",
@@ -97,6 +103,12 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
   const [category, setCategory] = useState<Category>("sale");
   const [district, setDistrict] = useState("");
   const t = translations[lang];
+  const developerLinks = [
+    { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "NRG-BI", href: "https://nrg-bi.uz/uz-ru", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "MILLENNIUM HOUSE", href: "https://millenniumhouse.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "AVALON RESIDENCE", href: "https://aparto.uz/uz-cyrl/new-buildings/avalon-residence-329", label: lang === "RU" ? "Карточка проекта" : lang === "UZ" ? "Loyiha sahifasi" : "Project page" },
+  ];
 
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
@@ -148,6 +160,24 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-8 text-white/65">{t.subtitle}</p>
+            <div className="mt-7 max-w-xl">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">{t.developerHeading}</h2>
+                <span className="text-[10px] text-white/45">{t.developerNote}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {developerLinks.map((developer) => (
+                  <a key={developer.name} href={developer.href} target="_blank" rel="noreferrer"
+                    className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 transition hover:border-[#d6a1af]/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6a1af]">
+                    <span>
+                      <span className="block text-xs font-semibold tracking-wide text-white">{developer.name}</span>
+                      <span className="mt-1 block text-[10px] text-white/55">{developer.label}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-sm text-[#e1b2bf] transition-transform group-hover:translate-x-0.5">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
             <div className="mt-9 flex items-center gap-4 text-sm text-white/60">
               <span className="h-px w-12 bg-[#c28b9b]" />
               A.G.A ESTATE
