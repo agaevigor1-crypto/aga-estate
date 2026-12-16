@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { useSiteLanguage } from "./SiteLanguage";
 import { siteText } from "../lib/site-language";
@@ -12,6 +12,8 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const dateFormat = new Intl.DateTimeFormat(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU", { dateStyle: "medium", timeZone: "Asia/Tashkent" });
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [count, setCount] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -31,11 +33,12 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
 
   useEffect(() => {
     let active = true;
-    supabase.from("property_comments").select("id,body,created_at")
+    supabase.from("property_comments").select("id,body,created_at", { count: "exact" })
       .eq("property_id", propertyId).eq("status", "approved")
       .order("created_at", { ascending: false }).limit(50)
-      .then(({ data, error }) => {
+      .then(({ data, error, count }) => {
         if (active) {
+          setCount(count);
           setComments(data ?? []);
           setLoadFailed(Boolean(error));
         }
@@ -76,8 +79,22 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
   }
 
   return (
-    <section aria-labelledby="comments-heading" className="mt-12 max-w-3xl border-t border-[#eadde1] pt-7">
-      <h2 id="comments-heading" className="text-2xl font-bold">{txt("Комментарии", "Izohlar", "Comments")}</h2>
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => {
+        dialog.current?.showModal();
+        setRevision(value => value + 1);
+      }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dcbfc9] bg-white px-3 text-sm font-semibold text-[#781e38] hover:border-[#781e38]">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/></svg>
+        <span className="sr-only sm:not-sr-only">{txt("Комментарии", "Izohlar", "Comments")}</span> <strong>{count ?? "—"}</strong>
+      </button>
+      <dialog ref={dialog} aria-labelledby="comments-heading" onClick={e => {
+        if (e.target === e.currentTarget) dialog.current?.close();
+      }} className="m-auto max-h-[85dvh] w-[min(94vw,34rem)] overflow-y-auto overscroll-contain rounded-3xl bg-white text-[#28171e] shadow-xl backdrop:bg-black/55">
+      <div className="px-5 pb-5">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#eadde1] bg-white py-3">
+          <h2 id="comments-heading" className="text-xl font-bold">{txt("Комментарии", "Izohlar", "Comments")}</h2>
+          <button type="button" aria-label={txt("Закрыть", "Yopish", "Close")} className="size-10 rounded-full bg-[#faf4f5] text-2xl" onClick={() => dialog.current?.close()}>×</button>
+        </div>
       {loadFailed ? <p className="mt-4 text-sm text-gray-600">{txt("Комментарии сейчас недоступны.", "Izohlar hozir mavjud emas.", "Comments are currently unavailable.")}</p> : (
         <>
           {signedIn === true && (
@@ -108,6 +125,8 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
             </ul>}
         </>
       )}
-    </section>
+      </div>
+      </dialog>
+    </>
   );
 }
