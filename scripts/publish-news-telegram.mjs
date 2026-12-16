@@ -31,12 +31,35 @@ function saveState(sent) {
 }
 
 async function main() {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const candidates = [...new Set([
+    process.env.TELEGRAM_BOT_TOKEN, process.env.AGA_ESTATE_PUBLISHER_BOT_TOKEN,
+    process.env.TELEGRAM_TOKEN, process.env.TG_BOT_TOKEN, process.env.BOT_TOKEN,
+  ].map(value => value?.trim()).filter(value => value && /^\d+:[A-Za-z0-9_-]+$/.test(value)))];
+  let token;
+  for (const candidate of candidates) {
+    try {
+      const base = "https://api.telegram.org/bot" + candidate + "/";
+      const me = await (await fetch(base + "getMe", { signal: AbortSignal.timeout(15000) })).json();
+      if (!me.ok || !me.result?.id) continue;
+      const response = await fetch(base + "getChatMember", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: channel, user_id: me.result.id }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const member = await response.json();
+      if (member.ok && (member.result.status === "creator" ||
+          (member.result.status === "administrator" && member.result.can_post_messages))) {
+        token = candidate;
+        break;
+      }
+    } catch {
+      // Never log a URL containing a bot token.
+    }
+  }
   if (!token) {
-    console.log("::warning::TELEGRAM_BOT_TOKEN is not configured. No messages sent.");
+    console.log("::warning::No configured bot secret has permission to post to the target channel. No messages sent.");
     return;
   }
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) throw new Error("Invalid bot token format");
   const sent = new Set(existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : []);
   // Recover messages sent before a previous run could save its state.
   const preview = await fetch("https://t.me/s/orient_luxury_uz", { signal: AbortSignal.timeout(20000) });

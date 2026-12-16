@@ -34,6 +34,10 @@ jobs:
         id: publish
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          AGA_ESTATE_PUBLISHER_BOT_TOKEN: ${{ secrets.AGA_ESTATE_PUBLISHER_BOT_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: node scripts/publish-news-telegram.mjs
       - uses: actions/cache/save@v4
         if: always() && steps.publish.outputs.state_ready == 'true'
