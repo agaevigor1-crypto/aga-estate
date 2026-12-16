@@ -59,7 +59,7 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
       });
       if (error) {
         const messages: Record<string, string> = {
-          comment_login_required: txt("Войдите и подтвердите электронную почту.", "Kiring va elektron pochtangizni tasdiqlang.", "Sign in and verify your email."),
+          comment_login_required: txt("Войдите и подтвердите почту или телефон.", "Kiring va elektron pochta yoki telefonni tasdiqlang.", "Sign in and verify your email or phone."),
           comment_invalid_length: txt("Напишите от 3 до 1000 символов.", "3 dan 1000 tagacha belgi kiriting.", "Write between 3 and 1,000 characters."),
           comment_language: txt("Уберите мат и оскорбления, затем попробуйте снова.", "Haqoratli so‘zlarni olib tashlab, qayta urinib ko‘ring.", "Remove abusive language and try again."),
           comment_unavailable: txt("Комментарии к этому объявлению недоступны.", "Bu e’longa izoh yozib bo‘lmaydi.", "Comments are unavailable for this listing."),
