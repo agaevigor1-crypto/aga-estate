@@ -1,0 +1,91 @@
+{
+  "name": "AGA Estate Publisher",
+  "version": "1.3.0",
+  "entry": "src/service.mjs",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "C2265696563B1769A00BC79AEDF9C7CDA5BC1C7EEACF0C73560B3EB7757AC30C"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "A79691A93B46E49CE460C26EF22AFCC03D6ECA1E63BF2EDBC20E96159510F6C9"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "E2B3B69152C88A60D596C2C14C67396549A88FB28CBABBBF9D3AE7B925980A74"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "04F037FB1F61A39AB95AAB830EB8C4A9648234BE6A891D5A5453AB1CD85C9BF6"
+    },
+    {
+      "path": "install.ps1",
+      "sha256": "1A8B0D643A9EB355D9C6B0BBC28A74F934CB1FD48ECEDD2BA0FB71F6AAB97E57"
+    },
+    {
+      "path": "package.json",
+      "sha256": "40699AEA90ED6C83013C50F416C06DE92CC4789235B2486BA9B44EC2F16AB903"
+    },
+    {
+      "path": "README.md",
+      "sha256": "855531D5B1A9B1BECC5BCC8AC40150E0A80FAB0D9BB97D7F2E4D8B70B2C17FFA"
+    },
+    {
+      "path": "run.ps1",
+      "sha256": "BA1523DB23A0E69FCF7ED69C0E6960677F465C8A7E667C175F61B3734A2FD327"
+    },
+    {
+      "path": "src/catalog-scan.mjs",
+      "sha256": "12306D7CE247FDEBB59C7B4CC99DDAEF56D13AD5D03F97504F828130B67C91BF"
+    },
+    {
+      "path": "src/catalog-seed.json",
+      "sha256": "A5D9747CA3E6D66520B34DACEC12E01C32998B5D2CC80988769E02E6C3A546B6"
+    },
+    {
+      "path": "src/catalog.mjs",
+      "sha256": "9A37EF93BD4B3710568F447EF68200E153E257B54E52A22B3A01263BD9238D7B"
+    },
+    {
+      "path": "src/dialog.mjs",
+      "sha256": "DED02B7B05BC269F62F8F9A33084EB41BE5854EB5F0676F9C7FB21BCE948BD6B"
+    },
+    {
+      "path": "src/service.mjs",
+      "sha256": "FDF832AC6750D9D5B088B707613ADF5743F260CC7AACC14BBDB61D8A6A02CFD3"
+    },
+    {
+      "path": "test/catalog-flow.test.mjs",
+      "sha256": "7E9A95C2871DC811D5F321BCB74FA12566D317E95F7AEA4FADCEC4FFF00493B7"
+    },
+    {
+      "path": "test/catalog.test.mjs",
+      "sha256": "19B6516F071FACCFD9EF351A3F67114F5B8B261028A79BA964245F6E505AD0F6"
+    },
+    {
+      "path": "test/dialog.test.mjs",
+      "sha256": "5B5DBC8E7398912F22C7C08B7A55B4A264112160CD3AA9C5D975AB1D7B2A4414"
+    },
+    {
+      "path": "test/flow.test.mjs",
+      "sha256": "68459617E9AE1CD959026AE2DB41FF928A77640E814638EC5910B90D8BD55860"
+    },
+    {
+      "path": "test/mock-catalog.mjs",
+      "sha256": "3AD176DF0752CA8F4EC89B8476452429395937A03197AA4EE1B8E62FA1EFAFEF"
+    },
+    {
+      "path": "test/mock-flow.mjs",
+      "sha256": "B4AE6F9034FA8532DCDE767274052F2EA958C464EFAF399D8C6000B0D877431C"
+    },
+    {
+      "path": "test/mock-telegram.mjs",
+      "sha256": "F1BFA37E54F1AE5291062E7A04F1512B743F5FB1DC86F0314FA4727B814A445E"
+    },
+    {
+      "path": "test/service.test.mjs",
+      "sha256": "0546582336E5314512095C179BAA25B33724C4DE6AF4016A8B0ED12AAE8C20F5"
+    }
+  ]
+}

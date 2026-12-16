@@ -1,0 +1,659 @@
+[
+  {
+    "id": 2844,
+    "district": null,
+    "rooms": 2,
+    "area": 40,
+    "price": 61000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2838,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 2,
+    "area": 90,
+    "price": 135000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2830,
+    "district": "Юнусабадский",
+    "rooms": 3,
+    "area": 77.75,
+    "price": 133000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2823,
+    "district": "Юнусабадский",
+    "rooms": 4,
+    "area": 110,
+    "price": 112300,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2815,
+    "district": "Юнусабадский",
+    "rooms": 4,
+    "area": 92,
+    "price": 147000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2806,
+    "district": null,
+    "rooms": 2,
+    "area": 56.04,
+    "price": 60900,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2796,
+    "district": null,
+    "rooms": 4,
+    "area": 90,
+    "price": 175000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2789,
+    "district": null,
+    "rooms": 3,
+    "area": 70,
+    "price": 105000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2781,
+    "district": null,
+    "rooms": 3,
+    "area": 75,
+    "price": 97000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2779,
+    "district": null,
+    "rooms": null,
+    "area": null,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2772,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 75,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2762,
+    "district": null,
+    "rooms": 3,
+    "area": 100,
+    "price": 173000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2752,
+    "district": null,
+    "rooms": 2,
+    "area": 93.4,
+    "price": 126000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2745,
+    "district": "Юнусабадский",
+    "rooms": 4,
+    "area": 120,
+    "price": 98500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2737,
+    "district": null,
+    "rooms": 2,
+    "area": 40,
+    "price": 77000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2727,
+    "district": "Мирзо-Улугбекский",
+    "rooms": null,
+    "area": 80,
+    "price": 80000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2712,
+    "district": "Яккасарайский",
+    "rooms": null,
+    "area": null,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2702,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 2,
+    "area": null,
+    "price": 700,
+    "rent": 1,
+    "newbuild": 0
+  },
+  {
+    "id": 2701,
+    "district": null,
+    "rooms": null,
+    "area": null,
+    "price": 2020,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2692,
+    "district": "Юнусабадский",
+    "rooms": 3,
+    "area": 100,
+    "price": 132500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2685,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 40,
+    "price": 53000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2675,
+    "district": "Чиланзарский",
+    "rooms": 2,
+    "area": 46,
+    "price": 70000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2670,
+    "district": "Юнусабадский",
+    "rooms": 2,
+    "area": 56,
+    "price": 70000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2662,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 68,
+    "price": 70000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2651,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 40,
+    "price": 53000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2641,
+    "district": "Алмазарский",
+    "rooms": 2,
+    "area": 62,
+    "price": 105000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2632,
+    "district": "Юнусабадский",
+    "rooms": 3,
+    "area": 100,
+    "price": 132500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2613,
+    "district": null,
+    "rooms": null,
+    "area": null,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2609,
+    "district": "Юнусабадский",
+    "rooms": 1,
+    "area": 43,
+    "price": 55500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2601,
+    "district": "Яшнабадский",
+    "rooms": 1,
+    "area": 31.5,
+    "price": 26000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2591,
+    "district": null,
+    "rooms": 2,
+    "area": 60,
+    "price": 88000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2579,
+    "district": null,
+    "rooms": null,
+    "area": 69.5,
+    "price": 76000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2571,
+    "district": "Юнусабадский",
+    "rooms": 2,
+    "area": 53,
+    "price": 150000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2561,
+    "district": null,
+    "rooms": 3,
+    "area": 69.5,
+    "price": 76000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2551,
+    "district": "Яккасарайский",
+    "rooms": 2,
+    "area": 52.64,
+    "price": 105000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2550,
+    "district": null,
+    "rooms": null,
+    "area": null,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2540,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 2,
+    "area": 46,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2530,
+    "district": "Юнусабадский",
+    "rooms": 2,
+    "area": 52,
+    "price": 65000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2512,
+    "district": "Яшнабадский",
+    "rooms": 3,
+    "area": 64,
+    "price": 77000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2503,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 67.39,
+    "price": 64000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2493,
+    "district": "Яккасарайский",
+    "rooms": 3,
+    "area": 47,
+    "price": 78000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2483,
+    "district": null,
+    "rooms": 2,
+    "area": 60,
+    "price": 88000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2476,
+    "district": null,
+    "rooms": 2,
+    "area": 76,
+    "price": 68000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2468,
+    "district": "Яшнабадский",
+    "rooms": 1,
+    "area": 31.5,
+    "price": 26000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2461,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 67,
+    "price": 80000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2459,
+    "district": "Шайхантахурский",
+    "rooms": 3,
+    "area": 78,
+    "price": 140000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2452,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 67,
+    "price": 80000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2450,
+    "district": "Шайхантахурский",
+    "rooms": 3,
+    "area": 78,
+    "price": 140000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2439,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 67.39,
+    "price": 64000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2432,
+    "district": null,
+    "rooms": 3,
+    "area": 68,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2426,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 46.7,
+    "price": 51500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2416,
+    "district": null,
+    "rooms": 2,
+    "area": 60,
+    "price": 88000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2406,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 82,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2396,
+    "district": null,
+    "rooms": null,
+    "area": 37,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2387,
+    "district": null,
+    "rooms": 1,
+    "area": 35,
+    "price": 500,
+    "rent": 1,
+    "newbuild": 1
+  },
+  {
+    "id": 2377,
+    "district": "Яшнабадский",
+    "rooms": 3,
+    "area": 46,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2367,
+    "district": "Яккасарайский",
+    "rooms": 2,
+    "area": 47,
+    "price": 78000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2339,
+    "district": null,
+    "rooms": 3,
+    "area": 68,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2333,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 46.7,
+    "price": 51500,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2317,
+    "district": "Мирабадский",
+    "rooms": 3,
+    "area": 65,
+    "price": 115000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2307,
+    "district": "Яккасарайский",
+    "rooms": null,
+    "area": 66,
+    "price": 155000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2298,
+    "district": "Яккасарайский",
+    "rooms": 3,
+    "area": 68,
+    "price": 121000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2292,
+    "district": "Яшнабадский",
+    "rooms": 2,
+    "area": 46.7,
+    "price": 51500,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2285,
+    "district": "Юнусабадский",
+    "rooms": 3,
+    "area": 73,
+    "price": 65500,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2275,
+    "district": null,
+    "rooms": 2,
+    "area": 60,
+    "price": 88000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2267,
+    "district": "Мирзо-Улугбекский",
+    "rooms": 3,
+    "area": 57,
+    "price": null,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2257,
+    "district": "Яшнабадский",
+    "rooms": 3,
+    "area": 46,
+    "price": null,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2256,
+    "district": "Мирзо-Улугбекский",
+    "rooms": null,
+    "area": 105,
+    "price": 100000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2246,
+    "district": null,
+    "rooms": null,
+    "area": 76,
+    "price": 115000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2236,
+    "district": null,
+    "rooms": null,
+    "area": 150,
+    "price": 795000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2227,
+    "district": "Яккасарайский",
+    "rooms": null,
+    "area": 74,
+    "price": 175000,
+    "rent": 0,
+    "newbuild": 1
+  },
+  {
+    "id": 2217,
+    "district": "Яккасарайский",
+    "rooms": null,
+    "area": 118,
+    "price": 175000,
+    "rent": 0,
+    "newbuild": 0
+  },
+  {
+    "id": 2212,
+    "district": "Мирзо-Улугбекский",
+    "rooms": null,
+    "area": 110,
+    "price": 110000,
+    "rent": 0,
+    "newbuild": 1
+  }
+]
