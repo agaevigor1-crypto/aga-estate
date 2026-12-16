@@ -1,6 +1,8 @@
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, content-type, webhook-id, webhook-timestamp, webhook-signature",
+  "Cache-Control": "no-store",
   "Content-Type": "application/json",
 };
 
@@ -46,6 +48,21 @@ async function verifyHookSignature(request: Request, rawBody: string, secret: st
 
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method === "GET") {
+    let ready = false;
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (url && anonKey && Deno.env.get("TELEGRAM_SMS_HOOK_SECRET") && Deno.env.get("TELEGRAM_GATEWAY_TOKEN")) {
+      try {
+        const response = await fetch(`${url}/auth/v1/settings`, {
+          headers: { apikey: anonKey }, signal: AbortSignal.timeout(1500),
+        });
+        const settings = response.ok ? await response.json() : null;
+        ready = settings?.external?.phone === true;
+      } catch { /* Keep the Telegram option hidden when Auth is unavailable. */ }
+    }
+    return new Response(JSON.stringify({ ready }), { headers: corsHeaders });
+  }
   if (request.method !== "POST") return jsonError(405, "Method not allowed.");
 
   const hookSecret = Deno.env.get("TELEGRAM_SMS_HOOK_SECRET");

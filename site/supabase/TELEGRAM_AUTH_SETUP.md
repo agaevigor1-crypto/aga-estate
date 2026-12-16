@@ -1,19 +1,17 @@
 # Вход в кабинет через Telegram Gateway
 
-Supabase создаёт и проверяет одноразовый код. Подписанный Send SMS Hook передаёт код в Telegram Gateway. Вход по email остаётся доступен. Аккаунты по email и телефону автоматически не объединяются.
+Supabase создаёт и проверяет одноразовый код. Подписанный Send SMS Hook передаёт код в Telegram Gateway. Вход по email остаётся доступным. Аккаунты по email и телефону автоматически не объединяются.
 
-## Проверка в Preview
+## Настройка Supabase
 
-1. Выберите отдельный тестовый проект Supabase. Проверьте текущие миграции и определения `save_property_submission` и `submit_property_comment`, затем примените `migrations/202612160005_phone_auth.sql` к тестовой базе.
-2. Разверните `telegram-sms-hook` из каталога `site` командой `supabase functions deploy telegram-sms-hook --project-ref <TEST_PROJECT_REF>`. В `config.toml` отключена проверка JWT только для этой функции. Функция проверяет подпись запроса Supabase Auth.
-3. В Edge Function Secrets добавьте `TELEGRAM_GATEWAY_TOKEN` и `TELEGRAM_SMS_HOOK_SECRET`. Первый берётся из настроек Telegram Gateway. Второй должен содержать секрет HTTP Auth Hook в формате `v1,whsec_<base64>`. Используйте случайный секрет и одно и то же значение в настройках Hook и Edge Function. Префикс `SUPABASE_` зарезервирован.
-4. В Authentication включите Phone provider, оставьте автоматическое подтверждение телефона выключенным. В Hooks подключите Send SMS к `https://<TEST_PROJECT_REF>.supabase.co/functions/v1/telegram-sms-hook` и задайте тот же секрет.
-5. В Vercel задайте `NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED=true` для Preview, использующего тестовый Supabase, и выполните новый деплой. Проверьте регистрацию, повторный вход, неверный и просроченный код, сохранение объявления и комментарий.
+1. Сравните определения `save_property_submission` и `submit_property_comment` в базе с миграциями репозитория и сохраните резервную копию. Примените `migrations/202612160005_phone_auth.sql`.
+2. Из каталога `site` разверните функцию командой `supabase functions deploy telegram-sms-hook --project-ref <PROJECT_REF>`. В `config.toml` проверка JWT отключена только для этой функции. Запросы Send SMS Hook проверяются по подписи.
+3. В Edge Function Secrets добавьте `TELEGRAM_GATEWAY_TOKEN` из настроек Telegram Gateway и `TELEGRAM_SMS_HOOK_SECRET`. Для второго используйте случайный секрет вида `v1,whsec_<base64>`. То же значение укажите в настройках HTTP Auth Hook. Префикс `SUPABASE_` зарезервирован.
+4. В Authentication включите Phone provider, оставьте автоматическое подтверждение телефона выключенным. Подключите Send SMS Hook к `https://<PROJECT_REF>.supabase.co/functions/v1/telegram-sms-hook` с тем же секретом.
+5. Проверьте лимиты Auth и расходы Gateway. Проверьте регистрацию, повторный вход, неверный и просроченный код, сохранение объявления и комментарий. Telegram может списывать средства за отправку сторонним номерам.
 
-## Production
+Сайт показывает Telegram после успешной проверки функции, наличия двух секретов и включённого Phone provider. Проверка готовности не подтверждает доставку сообщения. Для аварийного отключения интерфейса задайте в Vercel `NEXT_PUBLIC_TELEGRAM_AUTH_DISABLED=true` и пересоберите сайт.
 
-После проверки Preview сделайте резервную копию и сравните определения функций в production с миграциями репозитория. Повторите шаги для production Supabase с его собственным URL и секретом Hook, затем подключите production-переменную Vercel и пересоберите сайт. До открытия доступа проверьте лимиты Auth и расходы Gateway. На номере владельца Gateway тестовые сообщения бесплатны. Отправка другим пользователям может списывать средства.
-
-Для отката выключите `NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED` и выполните новый деплой Vercel. При необходимости отключите Send SMS Hook и восстановите прежние настройки Phone Auth в Supabase. Миграцию функций базы данных откатывайте по сохранённым определениям после проверки существующих пользователей с телефонными аккаунтами.
+Для отката настроек Hook восстановите предыдущие параметры Auth. Миграцию откатывайте по сохранённым определениям функций после проверки существующих телефонных аккаунтов.
 
 Токены, коды и секреты не должны попадать в Git, клиентские переменные или журналы.

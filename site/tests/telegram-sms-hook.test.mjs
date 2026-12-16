@@ -9,6 +9,29 @@ let handler;
 globalThis.Deno = { env: { get: key => values[key] }, serve: fn => { handler = fn; } };
 await import("../supabase/functions/telegram-sms-hook/index.ts");
 
+test("Telegram option stays hidden until Auth and both secrets are configured", async () => {
+  const originalFetch = globalThis.fetch;
+  values.SUPABASE_URL = "https://example.test";
+  values.SUPABASE_ANON_KEY = "local-anon-key";
+  const status = () => handler(new Request("https://example.test/hook"));
+  try {
+    globalThis.fetch = async () => Response.json({ external: { phone: false } });
+    assert.deepEqual(await (await status()).json(), { ready: false });
+    globalThis.fetch = async () => Response.json({ external: { phone: true } });
+    assert.deepEqual(await (await status()).json(), { ready: true });
+    delete values.TELEGRAM_GATEWAY_TOKEN;
+    assert.deepEqual(await (await status()).json(), { ready: false });
+    values.TELEGRAM_GATEWAY_TOKEN = "local-test-token";
+    globalThis.fetch = async () => { throw new Error("unavailable"); };
+    assert.deepEqual(await (await status()).json(), { ready: false });
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete values.SUPABASE_URL;
+    delete values.SUPABASE_ANON_KEY;
+    values.TELEGRAM_GATEWAY_TOKEN = "local-test-token";
+  }
+});
+
 function request(phone, otp = "123456", options = {}) {
   const body = JSON.stringify({ user: { phone }, sms: { otp } });
   const id = "test-hook-id";
