@@ -1,0 +1,38 @@
+name: Publish website news to Telegram
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: website-news-telegram
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .news-state.json
+          key: news-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            news-state-
+      - name: Publish recent stories
+        id: publish
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node scripts/publish-news-telegram.mjs
+      - uses: actions/cache/save@v4
+        if: always() && steps.publish.outputs.state_ready == 'true'
+        with:
+          path: .news-state.json
+          key: news-state-${{ github.run_id }}-${{ github.run_attempt }}
