@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import TelegramAuth from "./TelegramAuth";
 import FavoriteShare from "./FavoriteShare";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
@@ -28,6 +29,7 @@ type UserSubmission = {
   payload: SavedFields; created_at: string; moderation_note: string | null;
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
+const telegramAuthEnabled = process.env.NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED === "true";
 const bucket = "property-submission-photos";
 type ListingPhoto = { id: string; file?: File; path?: string; name: string };
 const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -47,6 +49,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
           : txt("Архив", "Arxiv", "Archived");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode>("login");
+  const [authChannel, setAuthChannel] = useState<"telegram" | "email">("telegram");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [recoveryMode, setRecoveryMode] = useState(false);
@@ -87,7 +90,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
       setEditing(null); setPhotos([]); setCondition(""); setLayout("");
       setMortgageAvailable(false); setMortgageAmount(""); setPosterType("owner"); setAmenities([]);
     }
-    setUserEmail(user?.email ?? null);
+    setUserEmail(user?.email || user?.phone || null);
     setCheckingAuth(false);
     if (!user) { setFavorites([]); setSubmissions([]); return; }
     const [favoriteResult, submissionResult] = await Promise.all([
@@ -167,7 +170,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     let userId: string | undefined;
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email_confirmed_at) { setError("Войдите и подтвердите email."); return; }
+      if (!user || (!user.email_confirmed_at && !user.phone_confirmed_at)) { setError("Войдите и подтвердите email или телефон."); return; }
       userId = user.id;
       const id = target?.id ?? (draftId.current ??= crypto.randomUUID());
       const payload = { ...draft, phone: draft.phone.trim(), district: draft.district.trim(),
@@ -285,6 +288,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
         <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : mode === "forgot" ? txt("Восстановить пароль", "Parolni tiklash", "Reset password") : txt("Вход в кабинет", "Kabinetga kirish", "Sign in")}</h1>
         <p className="mt-2 text-sm text-[#806b74]">{txt("Избранные объекты и объявления на модерации — в одном месте.", "Saralangan obyektlar va tekshiruvdagi e’lonlar bir joyda.", "Saved properties and listings under review, all in one place.")}</p>
+        {telegramAuthEnabled && <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-[#faf7f7] p-1">
+          <button type="button" aria-pressed={authChannel === "telegram"} onClick={() => { setAuthChannel("telegram"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "telegram" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Telegram</button>
+          <button type="button" aria-pressed={authChannel === "email"} onClick={() => { setAuthChannel("email"); setMode("login"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "email" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Email</button>
+        </div>}
+        {telegramAuthEnabled && authChannel === "telegram" ? <TelegramAuth onAuthenticated={loadPrivateData} /> : <>
         <form onSubmit={handleAuth} className="mt-7 space-y-4">
           <label className="block text-sm">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           {mode !== "forgot" && <label className="block text-sm">{txt("Пароль", "Parol", "Password")}<input className={inputClass} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
@@ -297,6 +305,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
           {mode !== "signup" && <button onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>{txt("Создать аккаунт", "Kabinet yaratish", "Create account")}</button>}
           {mode !== "forgot" && <button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>{txt("Забыли пароль?", "Parolni unutdingizmi?", "Forgot password?")}</button>}
         </div>
+        </>}
         <Link href="/catalog" className="mt-7 inline-block text-sm text-[#806b74]">← {txt("Вернуться в каталог", "Katalogga qaytish", "Back to listings")}</Link>
       </section>
     </main>
