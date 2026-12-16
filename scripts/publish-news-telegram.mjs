@@ -4,6 +4,8 @@ import { pathToFileURL } from "node:url";
 export const channel = "@orient_luxury_uz";
 const site = "https://www.agaestate.uz";
 const statePath = ".news-state.json";
+// Published during setup. The public Telegram preview can lag behind delivery.
+const initialPublishedIds = ["news-b5de002e5dea53a8"];
 
 export function selectNews(items, now, sent) {
   const cutoff = now.getTime() - 24 * 60 * 60 * 1000;
@@ -61,7 +63,10 @@ async function main() {
     console.log("::warning::No configured bot secret has permission to post to the target channel. No messages sent.");
     return;
   }
-  const sent = new Set(existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : []);
+  const sent = new Set([
+    ...initialPublishedIds,
+    ...(existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : []),
+  ]);
   // Recover messages sent before a previous run could save its state.
   const preview = await fetch("https://t.me/s/orient_luxury_uz", { signal: AbortSignal.timeout(20000) });
   if (!preview.ok) throw new Error("Channel preview unavailable; refusing to risk duplicate posts");
