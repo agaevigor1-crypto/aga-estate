@@ -4,7 +4,7 @@ on:
     - cron: '17,47 * * * *'
   push:
     branches: [main]
-    paths: ['.github/workflows/telegram-news.yml']
+    paths: ['.github/workflows/telegram-news.yml', 'scripts/publish-news-telegram.mjs']
   workflow_dispatch:
 permissions:
   contents: read
