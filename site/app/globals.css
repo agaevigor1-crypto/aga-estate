@@ -88,3 +88,15 @@ a[href]:not([aria-disabled="true"]):active {
     scale: none;
   }
 }
+
+@keyframes listing-heart-pop {
+  0% { opacity: 0; transform: scale(.25) rotate(-12deg); }
+  24% { opacity: 1; transform: scale(1.15); }
+  42%, 70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.85) translateY(-16px); }
+}
+.listing-heart { animation: listing-heart-pop 850ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .listing-heart { animation: listing-heart-fade 700ms both; }
+}
+@keyframes listing-heart-fade { to { opacity: 0; } }

@@ -1,10 +1,8 @@
 import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
-import PropertyComments from "../../components/PropertyComments";
 import FavoriteButton from "../../account/FavoriteButton";
 import { notFound } from "next/navigation";
-import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
@@ -189,7 +187,7 @@ export default async function PropertyPage({ params }: PageProps) {
         </div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">
-          <PropertyGallery photos={property.photos} title={property.title} />
+          <ListingVotes key={property.id} listing={property.id} photos={property.photos} title={property.title} />
           <div>
             <h2 className="text-2xl font-bold">{siteText(language, "Характеристики объекта", "Obyekt xususiyatlari", "Property details")}</h2>
             <div className="mt-5 divide-y divide-gray-200 border-y border-gray-200">
@@ -224,8 +222,6 @@ export default async function PropertyPage({ params }: PageProps) {
             </p>
           </section>
         )}
-        <ListingVotes key={"votes-" + property.id} listing={property.id} />
-        <PropertyComments key={property.id} propertyId={property.id} />
       </section>
 
       <footer className="mt-16 bg-[#28171e] px-6 py-8 text-center text-white">
