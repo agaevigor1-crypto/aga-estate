@@ -1,47 +1,54 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fresh, handle, view, preview } from './dialog.mjs';
+import { fresh, handle, view, preview, normalizePhone } from './dialog.mjs';
 
 const token=process.env.BOT_TOKEN;
 const admin=process.env.ADMIN_CHAT_ID;
 const channel=process.env.CHANNEL_ID;
 const expected='AGA_Estate_Publisher_01_bot';
-if(!token || !admin || !/^\d+$/.test(admin) || !channel) {
+if(!token||!admin||!/^\d+$/.test(admin)||!channel) {
   console.error('Set BOT_TOKEN, ADMIN_CHAT_ID and CHANNEL_ID before starting.');
   process.exit(1);
 }
-const path=resolve(process.env.PUBLISHER_DB || './data/publisher.sqlite');
+const path=resolve(process.env.PUBLISHER_DB||'./data/publisher.sqlite');
 mkdirSync(dirname(path),{recursive:true});
 const db=new DatabaseSync(path);
-db.exec(`
-  PRAGMA journal_mode=WAL;
-  CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, state TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS submissions (
-    id TEXT PRIMARY KEY, chat TEXT NOT NULL, state TEXT NOT NULL,
-    status TEXT NOT NULL, created INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS seen (id INTEGER PRIMARY KEY);
-  CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY, chat TEXT NOT NULL, payload TEXT NOT NULL);
-`);
+db.exec([
+  'PRAGMA journal_mode=WAL',
+  'CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, state TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, chat TEXT NOT NULL, state TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS seen (id INTEGER PRIMARY KEY)',
+  'CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY, chat TEXT NOT NULL, payload TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS profiles (chat TEXT PRIMARY KEY, phone TEXT NOT NULL, shared_at INTEGER NOT NULL)',
+  "INSERT OR IGNORE INTO meta VALUES('moderation','off')"
+].join(';'));
 const getChat=db.prepare('SELECT state FROM chats WHERE id=?');
 const saveChat=db.prepare('INSERT OR REPLACE INTO chats(id,state) VALUES(?,?)');
 const getSubmission=db.prepare('SELECT * FROM submissions WHERE id=?');
 const setStatus=db.prepare('UPDATE submissions SET status=? WHERE id=?');
+const getPhone=db.prepare('SELECT phone FROM profiles WHERE chat=?');
+const savePhone=db.prepare('INSERT OR REPLACE INTO profiles VALUES(?,?,?)');
+const getMeta=db.prepare('SELECT value FROM meta WHERE key=?');
+const setMeta=db.prepare('INSERT OR REPLACE INTO meta VALUES(?,?)');
 const seen=db.prepare('SELECT id FROM seen WHERE id=?');
 const markSeen=db.prepare('INSERT OR IGNORE INTO seen(id) VALUES(?)');
 const putInbox=db.prepare('INSERT OR IGNORE INTO inbox(id,chat,payload) VALUES(?,?,?)');
 const removeInbox=db.prepare('DELETE FROM inbox WHERE id=?');
+const moderation=()=>getMeta.get('moderation')?.value!=='off';
+const phoneFor=chat=>getPhone.get(String(chat))?.phone;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const contactKeyboard={keyboard:[[{text:'Поделиться своим номером',request_contact:true}],[{text:'Главное меню'}]],one_time_keyboard:true,resize_keyboard:true};
+const removeKeyboard={remove_keyboard:true};
 let stopping=false;
 process.on('SIGINT',()=>{stopping=true});
 process.on('SIGTERM',()=>{stopping=true});
 
-// Never log request URLs or Telegram response bodies. They may contain credentials.
-async function api(method, body={}, timeout=15000) {
-  let response, result;
+// Never log request URLs, token values, phone numbers or Telegram response bodies.
+async function api(method,body={},timeout=15000) {
+  let response,result;
   try {
     response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{
       method:'POST',headers:{'content-type':'application/json'},
@@ -60,7 +67,7 @@ async function api(method, body={}, timeout=15000) {
 async function send(chat_id,text,reply_markup) {
   try { return await api('sendMessage',{chat_id,text,...(reply_markup?{reply_markup}:{})}); }
   catch(e) {
-    if(e.code===429 && e.retryAfter && e.retryAfter<=30) {
+    if(e.code===429&&e.retryAfter&&e.retryAfter<=30) {
       await wait(e.retryAfter*1000);
       return api('sendMessage',{chat_id,text,...(reply_markup?{reply_markup}:{})});
     }
@@ -71,8 +78,33 @@ function getState(chat) {
   const row=getChat.get(String(chat));
   try { return row?JSON.parse(row.state):fresh(); } catch { return fresh(); }
 }
-function show(chat,s,error='') {
-  const v=view(s,error);
+async function photos(chat,files,caption='') {
+  if(!files.length) return;
+  if(files.length===1) return api('sendPhoto',{chat_id:chat,photo:files[0],...(caption?{caption}:{})});
+  return api('sendMediaGroup',{chat_id:chat,media:files.map((media,i)=>({
+    type:'photo',media,...(i===0&&caption?{caption}:{})
+  }))});
+}
+// The exact same renderer is used for the private preview and the channel post.
+async function sendContent(chat,s) {
+  const body=preview(s),files=s.photos||[];
+  if(files.length&&body.length<=1024) await photos(chat,files,body);
+  else {
+    if(files.length) await photos(chat,files);
+    await send(chat,body);
+  }
+}
+async function show(chat,s,error='',render=false) {
+  const v=view(s,error,{phone:phoneFor(chat),moderation:moderation()});
+  if(s.stage==='review'&&render&&!error) {
+    try { await sendContent(chat,s); }
+    catch {
+      await send(chat,'Не удалось показать предпросмотр. Попробуйте снова.',{
+        inline_keyboard:[[{text:'Повторить',callback_data:'aga:'+s.rev+':preview_again'}]]
+      });
+      return;
+    }
+  }
   return send(chat,v.text,v.reply_markup);
 }
 function moderationKeyboard(id) {
@@ -81,54 +113,53 @@ function moderationKeyboard(id) {
     {text:'Отклонить',callback_data:'mod:reject:'+id}
   ]]};
 }
-async function photos(chat,files,caption='') {
-  if(!files.length) return;
-  if(files.length===1) {
-    return api('sendPhoto',{chat_id:chat,photo:files[0],...(caption?{caption}:{})});
-  }
-  return api('sendMediaGroup',{chat_id:chat,media:files.map((media,i)=>({
-    type:'photo',media,...(i===0&&caption?{caption}:{})
-  }))});
-}
 async function review(id) {
   const row=getSubmission.get(id);
   if(!row) return;
-  const s=JSON.parse(row.state);
-  await photos(admin,s.photos);
-  await send(admin,'Заявка '+id+'\n'+preview(s),
-    row.status==='pending'?moderationKeyboard(id):undefined);
+  await sendContent(admin,JSON.parse(row.state));
+  await send(admin,'Заявка '+id,row.status==='pending'?moderationKeyboard(id):undefined);
+}
+async function publish(id) {
+  const row=getSubmission.get(id);
+  if(!row||!['pending','publishing'].includes(row.status)) return;
+  setStatus.run('publishing',id);
+  let delivery='published';
+  try {
+    await sendContent(channel,JSON.parse(row.state));
+    setStatus.run('published',id);
+  } catch {
+    delivery='uncertain';
+    setStatus.run('publish_uncertain',id);
+    await send(admin,'Проверьте канал вручную. Результат публикации заявки '+id+' неизвестен.').catch(()=>{});
+  }
+  const current=getState(row.chat);
+  if(current.stage==='sent'&&current.submissionId===id)
+    saveChat.run(row.chat,JSON.stringify({...current,delivery}));
+  const text=delivery==='published'?'Объявление опубликовано в канале.':
+    'Не удалось подтвердить публикацию. Проверьте канал перед повтором.';
+  await send(row.chat,text).catch(()=>console.error('Publication notification failed.'));
 }
 async function moderate(q) {
-  const chat=String(q.message?.chat?.id||'');
-  if(chat!==admin || String(q.from?.id)!==admin) return;
+  if(String(q.message?.chat?.id||'')!==admin||String(q.from?.id)!==admin) return;
   const [,action,id]=q.data.split(':');
   const row=getSubmission.get(id);
-  if(!row || row.status!=='pending') return send(admin,'Заявка уже обработана.');
+  if(!row||row.status!=='pending') return send(admin,'Заявка уже обработана.');
   if(action==='reject') {
     setStatus.run('rejected',id);
     await send(admin,'Заявка отклонена.');
     await send(row.chat,'Объявление отклонено модератором.').catch(()=>{});
-    return;
+  } else if(action==='approve') {
+    await publish(id);
+    await send(admin,'Статус заявки '+id+' · '+getSubmission.get(id).status);
   }
-  if(action!=='approve') return;
-  const s=JSON.parse(row.state);
-  // Do not retry an ambiguous Telegram publish. An operator can inspect the channel.
-  setStatus.run('publishing',id);
+}
+function commitChat(chat,state,updateId) {
+  db.exec('BEGIN IMMEDIATE');
   try {
-    const body=preview(s);
-    if(s.photos.length && body.length<=1024) await photos(channel,s.photos,body);
-    else {
-      if(s.photos.length) await photos(channel,s.photos);
-      await send(channel,body);
-    }
-    setStatus.run('published',id);
-  } catch {
-    setStatus.run('publish_uncertain',id);
-    await send(admin,'Результат публикации неизвестен. Проверьте канал вручную. Заявка '+id);
-    return;
-  }
-  await send(admin,'Опубликовано. '+id);
-  await send(row.chat,'Объявление опубликовано.').catch(()=>{});
+    saveChat.run(chat,JSON.stringify(state));
+    markSeen.run(updateId);
+    db.exec('COMMIT');
+  } catch(e) { db.exec('ROLLBACK'); throw e; }
 }
 async function processUpdate(u) {
   if(seen.get(u.update_id)) return;
@@ -138,18 +169,23 @@ async function processUpdate(u) {
     markSeen.run(u.update_id);
     return;
   }
-  const m=u.message || q?.message;
-  if(!m || m.chat?.type!=='private' || !q && !u.message) {
-    markSeen.run(u.update_id);
-    return;
+  const m=u.message||q?.message;
+  if(!m||m.chat?.type!=='private') { markSeen.run(u.update_id); return; }
+  const chat=String(m.chat.id),text=m.text||'';
+  const isAdmin=chat===admin&&String(m.from?.id)===admin&&!q;
+  if(isAdmin&&/^\/moderation(?:@\w+)?(?:\s|$)/i.test(text)) {
+    const arg=text.trim().split(/\s+/)[1]?.toLowerCase();
+    if(arg==='on'||arg==='off') setMeta.run('moderation',arg);
+    await send(admin,'Модерация '+(moderation()?'включена.':'отключена.')+
+      '\nКоманды /moderation on и /moderation off.');
+    markSeen.run(u.update_id); return;
   }
-  const chat=String(m.chat.id), text=m.text||'';
-  if(!q && chat===admin && /^\/pending(?:\s|$)/.test(text)) {
+  if(isAdmin&&/^\/pending(?:\s|$)/.test(text)) {
     const rows=db.prepare("SELECT id,status FROM submissions WHERE status IN ('pending','publish_uncertain','publishing') ORDER BY created DESC LIMIT 20").all();
     await send(admin,rows.length?rows.map(r=>'/review '+r.id+' · '+r.status).join('\n'):'Нет заявок.');
     markSeen.run(u.update_id); return;
   }
-  if(!q && chat===admin && /^\/review [a-f0-9-]{36}$/.test(text)) {
+  if(isAdmin&&/^\/review [a-f0-9-]{36}$/.test(text)) {
     await review(text.split(' ')[1]);
     markSeen.run(u.update_id); return;
   }
@@ -158,34 +194,56 @@ async function processUpdate(u) {
   if(q) {
     if(!q.data?.startsWith('aga:')) { markSeen.run(u.update_id); return; }
     input={type:'callback',data:q.data};
-  } else if(/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)) input={type:'start'};
-  else if(m.photo?.length) input={type:'photo',fileId:m.photo.at(-1).file_id,caption:m.caption};
+  } else if(/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/i.test(text)||text==='Главное меню') input={type:'menu'};
+  else if(/^\/phone(?:@\w+)?(?:\s|$)/i.test(text)) {
+    await send(chat,'Поделитесь своим номером Telegram для следующих объявлений.',contactKeyboard);
+    markSeen.run(u.update_id); return;
+  } else if(m.contact) {
+    const phone=normalizePhone(m.contact.phone_number);
+    if(!phone||String(m.contact.user_id||'')!==String(m.from?.id||'')||String(m.from?.id)!==chat) {
+      await send(chat,'Поделитесь своим контактом через кнопку. Чужой номер не сохраняется.');
+      markSeen.run(u.update_id); return;
+    }
+    savePhone.run(chat,phone,Date.now());
+    if(state.stage!=='contact') {
+      await send(chat,'Ваш номер сохранён для следующих объявлений.',removeKeyboard);
+      markSeen.run(u.update_id); return;
+    }
+    input={type:'contact',phone};
+  } else if(m.photo?.length) input={type:'photo',fileId:m.photo.at(-1).file_id,caption:m.caption};
   else input={type:'text',text};
-  const result=handle(state,input);
-  if(result.submit) {
+  const result=handle(state,input,{phone:phoneFor(chat)});
+  if(result.intent) {
+    const direct=!moderation();
+    // A button shown under an earlier moderation setting never changes its meaning.
+    if((result.intent==='publish')!==direct) {
+      commitChat(chat,state,u.update_id);
+      await send(chat,'Режим публикации изменился. Выберите действие снова.');
+      await show(chat,state,'',true);
+      return;
+    }
     const id=randomUUID();
+    const sent={...result.state,submissionId:id,delivery:direct?'publishing':'pending'};
     db.exec('BEGIN IMMEDIATE');
     try {
-      db.prepare('INSERT INTO submissions VALUES(?,?,?,?,?)').run(id,chat,JSON.stringify(result.submission),'pending',Date.now());
-      saveChat.run(chat,JSON.stringify(result.state));
+      db.prepare('INSERT INTO submissions VALUES(?,?,?,?,?)').run(id,chat,JSON.stringify(result.submission),direct?'publishing':'pending',Date.now());
+      saveChat.run(chat,JSON.stringify(sent));
       markSeen.run(u.update_id);
       db.exec('COMMIT');
     } catch(e) { db.exec('ROLLBACK'); throw e; }
-    await Promise.all([
-      show(chat,result.state).catch(()=>console.error('Submission confirmation failed.')),
+    if(direct) await publish(id);
+    else await Promise.all([
+      show(chat,sent).catch(()=>console.error('Submission confirmation failed.')),
       review(id).catch(()=>console.error('Review notification failed; use /pending.'))
     ]);
     return;
   }
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    saveChat.run(chat,JSON.stringify(result.state));
-    markSeen.run(u.update_id);
-    db.exec('COMMIT');
-  } catch(e) { db.exec('ROLLBACK'); throw e; }
-  // Photo uploads are accumulated silently. The existing Preview button remains active.
-  if(input.type!=='photo' || result.error) {
-    await show(chat,result.state,result.stale?'Кнопка устарела.\n':result.error||'');
+  commitChat(chat,result.state,u.update_id);
+  if(state.stage==='contact'&&result.state.stage!=='contact'&&!q)
+    await send(chat,'Контактный ввод завершён.',removeKeyboard).catch(()=>{});
+  if(input.type!=='photo'||result.error) {
+    const render=result.state.stage==='review'&&!result.stale&&result.state.rev!==state.rev;
+    await show(chat,result.state,result.stale?'Кнопка устарела.\n':result.error||'',render);
   } else {
     clearTimeout(photoTimers.get(chat));
     const rev=result.state.rev;
@@ -196,9 +254,7 @@ async function processUpdate(u) {
     },800));
   }
 }
-
-const workers=new Map();
-const photoTimers=new Map();
+const workers=new Map(),photoTimers=new Map();
 function drain() {
   const chats=db.prepare('SELECT DISTINCT chat FROM inbox').all();
   for(const {chat} of chats) {
@@ -209,7 +265,6 @@ function drain() {
         if(!row) break;
         try { await processUpdate(JSON.parse(row.payload)); removeInbox.run(row.id); }
         catch(e) {
-          // A committed update must never be applied to the next field after a send failure.
           if(seen.get(row.id)) removeInbox.run(row.id);
           console.error('Update failed:',e.message);
           if(!seen.get(row.id)) break;
@@ -220,21 +275,20 @@ function drain() {
     worker.finally(()=>workers.delete(chat)).catch(()=>{});
   }
 }
-
 async function main() {
   const me=await api('getMe');
   if(me.username?.toLowerCase()!==expected.toLowerCase()) throw new Error('Unexpected bot identity.');
   const hook=await api('getWebhookInfo');
   if(hook.url) throw new Error('A webhook is configured. Stop and check the existing deployment.');
+  if(process.env.PUBLISHER_READY_FILE)
+    writeFileSync(process.env.PUBLISHER_READY_FILE,JSON.stringify({pid:process.pid,started:Date.now(),bot:me.username}));
   console.log('Publisher ready for @'+me.username);
-  const offsetRow=db.prepare("SELECT value FROM meta WHERE key='offset'").get();
-  let offset=Number(offsetRow?.value||0);
+  let offset=Number(getMeta.get('offset')?.value||0);
   while(!stopping) {
     try {
       drain();
       const updates=await api('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query']},35000);
       if(!updates.length) continue;
-      // Acknowledge immediately. Network delivery runs independently for each chat.
       for(const u of updates.filter(u=>u.callback_query))
         api('answerCallbackQuery',{callback_query_id:u.callback_query.id},5000).catch(()=>{});
       const nextOffset=Math.max(...updates.map(u=>u.update_id))+1;
@@ -244,12 +298,11 @@ async function main() {
           const chat=String(u.message?.chat?.id||u.callback_query?.message?.chat?.id||u.update_id);
           putInbox.run(u.update_id,chat,JSON.stringify(u));
         }
-        db.prepare('INSERT OR REPLACE INTO meta VALUES(?,?)').run('offset',String(nextOffset));
+        setMeta.run('offset',String(nextOffset));
         db.exec('COMMIT');
       } catch(e) { db.exec('ROLLBACK'); throw e; }
       offset=nextOffset;
       drain();
-      // Keep recent update IDs for restart deduplication.
       db.prepare('DELETE FROM seen WHERE id < ?').run(Math.max(0,offset-10000));
     } catch(e) {
       console.error(e.message);

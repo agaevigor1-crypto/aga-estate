@@ -19,7 +19,7 @@ globalThis.fetch=async (url,options)=>{
       if(body.text.includes('Как хотите')) choice=buttons.find(b=>b.text==='Создать объявление');
       else if(body.text.includes('Тип сделки')) choice=buttons.find(b=>b.text==='Продажа');
       else if(body.text.includes('Тип недвижимости')) choice=buttons.find(b=>b.text==='Квартира');
-      else if(body.text.includes('Район Ташкента')) {
+      else if(body.text.includes('Район')) {
         console.log('MOCK_DISTRICTS:'+buttons.filter(b=>b.text!=='Главное меню').length);
         choice=buttons.find(b=>b.text==='Юнусабадский');
       } else if(body.text.includes('Ориентир')) console.log('MOCK_NEXT_STEP');
