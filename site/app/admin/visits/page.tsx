@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import SiteHeader from "../../components/SiteHeader";
 import { supabase } from "../../lib/supabase";
 
 type Visit = {
@@ -69,7 +68,6 @@ export default function VisitsAdminPage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return <>
-    <SiteHeader />
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

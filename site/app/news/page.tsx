@@ -1,6 +1,5 @@
 import { telegramChannel } from "../lib/social-links";
 import type { Metadata } from "next";
-import SiteHeader from "../components/SiteHeader";
 import { getDeveloperPromotions, getPropertyNews } from "../lib/property-news-feed";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
@@ -18,7 +17,6 @@ export default async function NewsPage() {
   const publicationLocaleFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tashkent" });
   return (
     <>
-      <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold text-[#252020] sm:text-5xl">{siteText(language, "Новости недвижимости", "Ko‘chmas mulk yangiliklari", "Real estate news")}</h1>
         <a href={telegramChannel} className="mt-4 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Канал A.G.A. Estate в Telegram", "A.G.A. Estate Telegram kanali", "A.G.A. Estate on Telegram")}</a>

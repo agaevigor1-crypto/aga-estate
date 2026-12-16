@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "../components/SiteHeader";
 import MortgageCalculator from "./MortgageCalculator";
 import { mortgagePrograms as defaults, type MortgageProgram, type MortgageRatePlan } from "./programs";
 import { supabase } from "../lib/supabase";
@@ -48,7 +47,6 @@ export default async function MortgagePage({ searchParams }: {
   const updatedAt = typeof latest?.uploaded_at === "string" ? latest.uploaded_at : "2026-12-15";
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
       <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <Link href="/catalog" className="text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Каталог недвижимости", "Ko‘chmas mulk katalogi", "Property listings")}</Link>
         <h1 className="mt-4 text-3xl font-semibold sm:text-5xl">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</h1>

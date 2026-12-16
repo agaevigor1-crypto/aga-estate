@@ -1,5 +1,4 @@
 import Link from "next/link";
-import SiteHeader from "../components/SiteHeader";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
 
@@ -12,7 +11,6 @@ export default async function PrivacyPage() {
   const language = await getSiteLanguage();
   return (
     <>
-      <SiteHeader />
       <main className="mx-auto w-full max-w-4xl space-y-8 px-4 py-12 text-[#30232a] sm:px-6">
         <div>
           <Link href="/" className="text-sm text-[#781e38] underline">← {siteText(language, "На главную", "Bosh sahifaga", "Home")}</Link>

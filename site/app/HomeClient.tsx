@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
-import SiteHeader from "./components/SiteHeader";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
@@ -119,7 +118,6 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
 
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
-      <SiteHeader />
 
       {tickerNews.length > 0 && (
         <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : lang === "EN" ? "Real estate news" : "Новости недвижимости"}

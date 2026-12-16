@@ -4,6 +4,7 @@ import Link from "next/link";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
 import { districtText, siteText } from "../lib/site-language";
+import AdminHeaderLink from "./AdminHeaderLink";
 
 const categories = [
   ["Продажа", "/catalog?category=sale"],
@@ -31,15 +32,15 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
-          <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Link href="/" aria-label={`A.G.A. Estate — ${t.home}`} className="flex shrink-0 items-center gap-2 text-[#781e38]">
             <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
             <span className="border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a]">/ Этажи</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
             <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline md:inline">{t.contacts}</Link>
-            <LanguageSelector />
+            <LanguageSelector /><AdminHeaderLink />
             <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{t.account}</Link>
             <Link href="/account?next=submit" className="hidden items-center rounded-full bg-[#781e38] px-4 py-2 text-xs font-black tracking-wide text-white shadow-md transition hover:bg-[#5e1429] hover:shadow-lg active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#781e38] sm:inline-flex">{t.submit}</Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>

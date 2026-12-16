@@ -6,7 +6,6 @@ import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
-import SiteHeader from "../components/SiteHeader";
 import { useMemo } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
@@ -81,7 +80,6 @@ export default function CatalogClientPage({
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
 
       <section className="bg-[#28171e] px-6 py-14 text-white">
         <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">

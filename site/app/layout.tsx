@@ -1,3 +1,5 @@
+import SiteHeader from "./components/SiteHeader";
+import { getSiteLanguage } from "./lib/site-language-server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -84,9 +86,10 @@ const organizationStructuredData = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const language = await getSiteLanguage();
   return (
-    <html lang="ru" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={language.toLowerCase()} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <VisitTracker />
         <MetricaTracker />
@@ -96,7 +99,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: JSON.stringify(organizationStructuredData).replace(/</g, "\\u003c"),
           }}
         />
-        <SiteLanguageProvider>{children}</SiteLanguageProvider>
+        <SiteLanguageProvider initialLanguage={language}>
+          <SiteHeader />
+          {children}
+        </SiteLanguageProvider>
       </body>
     </html>
   );

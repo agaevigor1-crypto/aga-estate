@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PropertyComments from "../../components/PropertyComments";
 import FavoriteButton from "../../account/FavoriteButton";
-import SiteHeader from "../../components/SiteHeader";
 import { notFound } from "next/navigation";
 import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
@@ -156,7 +155,6 @@ export default async function PropertyPage({ params }: PageProps) {
         }}
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
-      <SiteHeader />
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         <nav aria-label="Хлебные крошки" className="mb-2 text-sm text-[#806b74]">
@@ -223,6 +221,9 @@ export default async function PropertyPage({ params }: PageProps) {
                 {siteText(language, "Рассчитать ипотеку", "Ipoteka hisob-kitobi", "Calculate mortgage")}
               </Link>
             )}
+            <Link href={`/messages?object=${property.id}`} className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
+              {siteText(language, "Написать по объекту", "Obyekt haqida yozish", "Message about property")}
+            </Link>
           </div>
         </div>
 

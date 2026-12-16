@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "../components/SiteHeader";
 import { getPublishedProperties } from "../lib/public-properties";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText, districtText } from "../lib/site-language";
@@ -47,7 +46,6 @@ export default async function DistrictDirectoryPage() {
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <section className="bg-[#28171e] px-6 py-12 text-white">
         <div className="mx-auto max-w-6xl">

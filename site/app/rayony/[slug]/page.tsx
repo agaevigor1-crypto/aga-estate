@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SiteHeader from "../../components/SiteHeader";
 import { getPublishedProperties } from "../../lib/public-properties";
 import { getDistrictListings, tashkentDistricts } from "../../lib/districts";
 import { listingDisplayTitle } from "../../lib/listing-display";
@@ -74,7 +73,6 @@ export default async function DistrictPage({ params }: PageProps) {
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
       <section className="bg-[#28171e] px-6 py-12 text-white">

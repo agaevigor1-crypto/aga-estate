@@ -12,6 +12,7 @@ import {
   type FormEvent,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { useAdminAccess } from "../lib/use-admin-access";
 import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
@@ -189,8 +190,8 @@ function PhotoPreview({ file, alt }: { file: File; alt: string }) {
 }
 
 export default function AdminPage() {
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const access = useAdminAccess();
+  const loggedIn = access === "allowed";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showResetForm, setShowResetForm] = useState(false);
@@ -322,36 +323,23 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-
-      const authenticated = Boolean(data.session);
-      setLoggedIn(authenticated);
-      setChecking(false);
-
-      if (authenticated) void loadItems();
-    });
-
     const { data: authListener } =
-      supabase.auth.onAuthStateChange((event, session) => {
+      supabase.auth.onAuthStateChange((event) => {
         if (event === "PASSWORD_RECOVERY") {
           setRecoveryMode(true);
           setNotice("");
         }
 
-        setLoggedIn(Boolean(session));
-
-        if (session) void loadItems();
-        else setItems([]);
       });
 
     return () => {
-      mounted = false;
       authListener.subscription.unsubscribe();
     };
-  }, [loadItems]);
+  }, []);
+
+  useEffect(() => {
+    if (loggedIn && !recoveryMode) void loadItems();
+  }, [loadItems, loggedIn, recoveryMode]);
 
   useEffect(() => {
     const receiveJoymeeDraft = (event: MessageEvent) => {
@@ -478,8 +466,6 @@ export default function AdminPage() {
     if (error) {
       setNotice("Не удалось войти: " + error.message);
     } else {
-      setLoggedIn(true);
-      await loadItems();
       setNotice("Вход выполнен.");
     }
 
@@ -525,9 +511,7 @@ export default function AdminPage() {
       setNewPassword("");
       setConfirmNewPassword("");
       setRecoveryMode(false);
-      setLoggedIn(true);
       setNotice("Пароль обновлён.");
-      await loadItems();
     }
 
     setBusy(false);
@@ -1065,11 +1049,10 @@ export default function AdminPage() {
 
   async function logout() {
     await supabase.auth.signOut();
-    setLoggedIn(false);
     setItems([]);
   }
 
-  if (checking) {
+  if (access === "checking") {
     return <div className="p-10">Проверка авторизации...</div>;
   }
 
@@ -1112,6 +1095,21 @@ export default function AdminPage() {
             {busy ? "Сохраняем..." : "Сохранить новый пароль"}
           </button>
         </form>
+      </main>
+    );
+  }
+
+  if (access === "denied") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#28171e] p-6">
+        <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-8">
+          <h1 className="text-2xl font-bold text-[#781e38]">Админка</h1>
+          <p>Для входа нужен аккаунт с правами администратора.</p>
+          <button type="button" onClick={logout} className="font-semibold text-[#781e38] underline">
+            Выйти и сменить аккаунт
+          </button>
+          <Link href="/" className="block text-[#781e38] underline">На главную</Link>
+        </div>
       </main>
     );
   }
@@ -1231,6 +1229,9 @@ export default function AdminPage() {
           Посещения сайта
         </Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
+        <Link href="/messages" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Сообщения
+        </Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
         </Link>
