@@ -1,0 +1,59 @@
+{
+  "name": "AGA Estate Publisher",
+  "version": "1.0.0",
+  "entry": "src/service.mjs",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "C2265696563B1769A00BC79AEDF9C7CDA5BC1C7EEACF0C73560B3EB7757AC30C"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "A79691A93B46E49CE460C26EF22AFCC03D6ECA1E63BF2EDBC20E96159510F6C9"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "E2B3B69152C88A60D596C2C14C67396549A88FB28CBABBBF9D3AE7B925980A74"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "CCAB5B36A86695DA9FBA994900B3BC6ED4C84358F6233CA5590A310C93D9285B"
+    },
+    {
+      "path": "install.ps1",
+      "sha256": "1A8B0D643A9EB355D9C6B0BBC28A74F934CB1FD48ECEDD2BA0FB71F6AAB97E57"
+    },
+    {
+      "path": "package.json",
+      "sha256": "8B35A54971E9FAFFE30DD479A14086928EC455F1217E27C71615AEEEC0E37BE1"
+    },
+    {
+      "path": "README.md",
+      "sha256": "8E282EFA5218E6B61D9D8A31D7DD3C6AF3ADD09698778CBB0BDDBD4548869CD7"
+    },
+    {
+      "path": "run.ps1",
+      "sha256": "15620562A1A2DD1AA01EF3DBAE5A106514DB2AA35C62E78F39BA035A079B37D5"
+    },
+    {
+      "path": "src/dialog.mjs",
+      "sha256": "67D023A33719310A4649EA1628CDFBE67C70609B45D234136788D561D9002C0A"
+    },
+    {
+      "path": "src/service.mjs",
+      "sha256": "13E61F93E2BB9133895FE707E6D826CB69414405E35B56F324880C87F5DD2C50"
+    },
+    {
+      "path": "test/dialog.test.mjs",
+      "sha256": "E1E752A45A1FCD90A5AAB58B1666A73370D95DDE0A803EA2FEBC1C029743158A"
+    },
+    {
+      "path": "test/mock-telegram.mjs",
+      "sha256": "AB74DD54353090E08915C3B27885BF71EE87FC2DB49C85DA888887A906CC7407"
+    },
+    {
+      "path": "test/service.test.mjs",
+      "sha256": "0546582336E5314512095C179BAA25B33724C4DE6AF4016A8B0ED12AAE8C20F5"
+    }
+  ]
+}

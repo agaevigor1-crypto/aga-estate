@@ -1,0 +1,11 @@
+{
+  "name": "aga-estate-telegram-publisher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/service.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
