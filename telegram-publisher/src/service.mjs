@@ -1,8 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fresh, handle, view, preview, normalizePhone } from './dialog.mjs';
+import { classify,createCatalog,catalogStart,catalogView,catalogHandle } from './catalog.mjs';
+import { scanCatalog } from './catalog-scan.mjs';
 
 const token=process.env.BOT_TOKEN;
 const admin=process.env.ADMIN_CHAT_ID;
@@ -38,6 +40,7 @@ const markSeen=db.prepare('INSERT OR IGNORE INTO seen(id) VALUES(?)');
 const putInbox=db.prepare('INSERT OR IGNORE INTO inbox(id,chat,payload) VALUES(?,?,?)');
 const removeInbox=db.prepare('DELETE FROM inbox WHERE id=?');
 const moderation=()=>getMeta.get('moderation')?.value!=='off';
+const catalog=createCatalog(db,JSON.parse(readFileSync(new URL('./catalog-seed.json',import.meta.url),'utf8')));
 const phoneFor=chat=>getPhone.get(String(chat))?.phone;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const contactKeyboard={keyboard:[[{text:'Поделиться своим номером',request_contact:true}],[{text:'Главное меню'}]],one_time_keyboard:true,resize_keyboard:true};
@@ -88,10 +91,10 @@ async function photos(chat,files,caption='') {
 // The exact same renderer is used for the private preview and the channel post.
 async function sendContent(chat,s) {
   const body=preview(s),files=s.photos||[];
-  if(files.length&&body.length<=1024) await photos(chat,files,body);
+  if(files.length&&body.length<=1024) return photos(chat,files,body);
   else {
     if(files.length) await photos(chat,files);
-    await send(chat,body);
+    return send(chat,body);
   }
 }
 async function show(chat,s,error='',render=false) {
@@ -125,8 +128,13 @@ async function publish(id) {
   setStatus.run('publishing',id);
   let delivery='published';
   try {
-    await sendContent(channel,JSON.parse(row.state));
+    const state=JSON.parse(row.state),message=await sendContent(channel,state);
     setStatus.run('published',id);
+    try {
+      const messageId=Array.isArray(message)?message[0]?.message_id:message?.message_id;
+      const listing=messageId&&classify(preview(state),messageId,Number(state.values.rooms)||null);
+      if(listing) catalog.add(listing);
+    } catch { console.error('Catalog indexing failed for a published message.'); }
   } catch {
     delivery='uncertain';
     setStatus.run('publish_uncertain',id);
@@ -161,6 +169,16 @@ function commitChat(chat,state,updateId) {
     db.exec('COMMIT');
   } catch(e) { db.exec('ROLLBACK'); throw e; }
 }
+async function showCatalog(chat,state,error='') {
+  const v=catalogView(state,catalog,error);
+  return send(chat,v.text,v.reply_markup);
+}
+async function openSubmissionMenu(chat,updateId) {
+  catalog.remove(chat);
+  const state=handle(getState(chat),{type:'menu'}).state;
+  commitChat(chat,state,updateId);
+  await show(chat,state);
+}
 async function processUpdate(u) {
   if(seen.get(u.update_id)) return;
   const q=u.callback_query;
@@ -189,6 +207,38 @@ async function processUpdate(u) {
     await review(text.split(' ')[1]);
     markSeen.run(u.update_id); return;
   }
+  const start=!q&&text.match(/^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]+))?\s*$/i);
+  if(start) {
+    const payload=start[1]||'catalog';
+    if(payload==='submit') return openSubmissionMenu(chat,u.update_id);
+    const sections={catalog:'main',catalog_districts:'districts',catalog_new:'new',catalog_rent:'rent',catalog_all:'all'};
+    const legacy=payload.match(/^room_([0-3])$/);
+    if(sections[payload]||legacy) {
+      const state=catalogStart(legacy?'districts':sections[payload]);
+      if(legacy) state.rooms=Number(legacy[1])+1;
+      catalog.save(chat,state);
+      markSeen.run(u.update_id);
+      return showCatalog(chat,state);
+    }
+    return openSubmissionMenu(chat,u.update_id);
+  }
+  if(q?.data?.startsWith('cat:')) {
+    const state=catalog.get(chat)||catalogStart();
+    const result=catalogHandle(state,{type:'callback',data:q.data});
+    if(result.submit) return openSubmissionMenu(chat,u.update_id);
+    catalog.save(chat,result.state);
+    markSeen.run(u.update_id);
+    return showCatalog(chat,result.state,result.error||'');
+  }
+  const activeCatalog=catalog.get(chat);
+  if(!q&&activeCatalog&&!text.startsWith('/')&&text!=='Главное меню'&&!m.contact&&!m.photo) {
+    const result=catalogHandle(activeCatalog,{type:'text',text});
+    catalog.save(chat,result.state);
+    markSeen.run(u.update_id);
+    return showCatalog(chat,result.state,result.error||'');
+  }
+  if(!q&&(/^\/menu(?:@\w+)?(?:\s|$)/i.test(text)||text==='Главное меню')) catalog.remove(chat);
+  if(q?.data?.startsWith('aga:')) catalog.remove(chat);
   const state=getState(chat);
   let input;
   if(q) {
@@ -283,6 +333,9 @@ async function main() {
   if(process.env.PUBLISHER_READY_FILE)
     writeFileSync(process.env.PUBLISHER_READY_FILE,JSON.stringify({pid:process.pid,started:Date.now(),bot:me.username}));
   console.log('Publisher ready for @'+me.username);
+  if(process.env.PUBLISHER_CATALOG_SCAN==='1')
+    scanCatalog(catalog,()=>Number(getMeta.get('catalog_cursor')?.value||0),
+      n=>setMeta.run('catalog_cursor',String(n)),()=>stopping).catch(()=>console.error('Catalog scan stopped.'));
   let offset=Number(getMeta.get('offset')?.value||0);
   while(!stopping) {
     try {

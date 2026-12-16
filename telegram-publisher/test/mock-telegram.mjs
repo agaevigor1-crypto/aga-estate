@@ -1,6 +1,6 @@
 // Test-only in-memory Telegram API. No external requests are made.
 let seq=1;
-const queue=[{update_id:seq++,message:{chat:{id:42,type:'private'},text:'/start'}}];
+const queue=[{update_id:seq++,message:{chat:{id:42,type:'private'},text:'/start submit'}}];
 globalThis.fetch=async (url,options)=>{
   const method=String(url).split('/').at(-1);
   const body=JSON.parse(options.body);

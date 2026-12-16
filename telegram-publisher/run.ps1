@@ -7,6 +7,7 @@ try {
     $env:ADMIN_CHAT_ID = $config.AdminChatId
     $env:CHANNEL_ID = $config.ChannelId
     $env:PUBLISHER_DB = Join-Path $homeDir 'data/publisher.sqlite'
+    $env:PUBLISHER_CATALOG_SCAN = '1'
     $env:PUBLISHER_READY_FILE = Join-Path $homeDir 'publisher-ready.json'
     $node = (Get-Command node.exe -ErrorAction Stop).Source
     $log = Join-Path $homeDir 'publisher.log'
@@ -16,8 +17,8 @@ try {
             Move-Item -LiteralPath $file -Destination ($file + '.previous') -Force
         }
     }
-    $outputStream = [IO.File]::Open($log,[IO.FileMode]::Append,[IO.FileAccess]::Write,[IO.FileShare]::ReadWrite)
-    $errorStream = [IO.File]::Open($errorLog,[IO.FileMode]::Append,[IO.FileAccess]::Write,[IO.FileShare]::ReadWrite)
+    $outputStream = [IO.FileStream]::new($log,[IO.FileMode]::Append,[IO.FileAccess]::Write,[IO.FileShare]::ReadWrite,1)
+    $errorStream = [IO.FileStream]::new($errorLog,[IO.FileMode]::Append,[IO.FileAccess]::Write,[IO.FileShare]::ReadWrite,1)
     try {
         $info = [Diagnostics.ProcessStartInfo]::new()
         $info.FileName = $node

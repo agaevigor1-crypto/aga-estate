@@ -11,7 +11,7 @@ function click(button,from=user) {
   queue.push({update_id:seq++,callback_query:{id:String(seq),from,data:button.callback_data,
     message:{chat:privateChat(from.id),message_id:seq}}});
 }
-message('/start');
+message('/start submit');
 if(process.env.MOCK_MODE==='moderated') message('/moderation on',admin);
 let previews=[],reviewed=false,phoneRequested=false;
 globalThis.fetch=async (url,options)=>{
