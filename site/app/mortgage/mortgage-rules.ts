@@ -16,7 +16,7 @@ export type MortgageInputs = {
 export type LoanPart = { amount: number; rate: number; months: number; payment: number; interest: number };
 export type MortgageQuote = {
   status: "ok" | "ineligible" | "needs-rate";
-  reason?: "input" | "down" | "term" | "limit" | "minimum" | "rate" | "commercial-rate" | "income" | "phase";
+  reason?: "input" | "down" | "down-range" | "term" | "limit" | "minimum" | "rate" | "commercial-rate" | "income" | "phase";
   requiredDown?: number;
   loan: number;
   parts: LoanPart[];
@@ -69,10 +69,11 @@ export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): 
   if (input.income === "unverified" && program.incomeRules && loan > program.incomeRules.unverifiedMaxLoan) return fail("income");
   const minDown = requiredDown(program, loan, input.cardTurnover, input.income);
   if (input.downPercent + 1e-8 < minDown) return fail("down", minDown);
-  if (input.months > program.maxMonths) return fail("term");
+  if (program.maxDownExclusive !== undefined && input.downPercent >= program.maxDownExclusive) return fail("down-range");
+  if (program.maxMonths !== null && input.months > program.maxMonths) return fail("term");
   const tariff = findTariff(program, input);
   if (!tariff) return fail("term");
-  if (loan > Math.min(program.maxLoan, tariff.maxLoan ?? Infinity) + 0.01) return fail("limit");
+  if (loan > Math.min(program.maxLoan ?? Infinity, tariff.maxLoan ?? Infinity) + 0.01) return fail("limit");
   if (loan < (program.minLoan ?? 0)) return fail("minimum");
   let rule = tariff[input.phase];
   if (input.income === "self-employed" && program.selfEmployedRate !== undefined) rule = { base: program.selfEmployedRate };

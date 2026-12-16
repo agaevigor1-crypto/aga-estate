@@ -24,8 +24,8 @@ export type MortgageProgram = {
   kind: "housing" | "parking" | "commercial";
   developer?: string;
   minLoan?: number;
-  maxLoan: number;
-  maxMonths: number;
+  maxLoan: number | null;
+  maxMonths: number | null;
   minDownAboveThreshold?: number;
   threshold?: number;
   noCardTurnoverMinDown?: number;
@@ -34,6 +34,9 @@ export type MortgageProgram = {
   selfEmployedRate?: number;
   phases?: ("construction" | "registered")[];
   archived?: boolean;
+  userProvided?: boolean;
+  maxDownExclusive?: number;
+  nrg?: boolean;
   source?: string;
   tariffs: MortgageTariff[];
 };
@@ -68,7 +71,7 @@ const historical = (id: string, bank: string, name: string, down: number, thresh
 
 // Thresholds apply to the loan after the down payment. Split rates apply to
 // the respective portions of the loan. Sources are linked in the calculator.
-export const mortgagePrograms: MortgageProgram[] = [
+export const mortgagePrograms: MortgageProgram[] = ([
   {
     id: "ofb-nadezhnaya", bank: "OFB", name: "Надёжная ипотека", kind: "housing",
     maxLoan: 1.06e9, maxMonths: 240, threshold: 480e6, minDownAboveThreshold: 25,
@@ -77,32 +80,37 @@ export const mortgagePrograms: MortgageProgram[] = [
     tariffs: [{ minDown: 15, construction: split(480e6, 20, 24), registered: split(480e6, "refinance", 24) }],
   },
   {
-    id: "asaka-siz", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI",
+    id: "asaka-siz", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI", nrg: true,
     maxLoan: 2e9, maxMonths: 240, threshold: 420e6,
     source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-siz-uchun-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
     tariffs: [{ minDown: 15, construction: flat(20), registered: { ...split(420e6, 16.5, 21.5), confirmExcess: true } }],
   },
   {
-    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI",
+    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI", nrg: true,
     maxLoan: 2e9, maxMonths: 240, phases: ["construction"],
     source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-orzudagi-uy-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
     tariffs: [same(30, 17), same(50, 15.5)],
   },
   {
-    id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group",
+    id: "user-nrg-30", bank: "Банк не указан", name: "NRG-BI · 30% / 17,5%", kind: "housing",
+    developer: "NRG-BI", nrg: true, maxLoan: null, maxMonths: null, userProvided: true, maxDownExclusive: 50,
+    tariffs: [same(30, 17.5)],
+  },
+  {
+    id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group", nrg: true,
     minLoan: 50e6, maxLoan: 1.7e9, maxMonths: 240, threshold: 480e6, noCardTurnoverMinDown: 50,
     selfEmployedMinDown: 30, selfEmployedRate: 23,
     source: "https://www.ipotekabank.uz/ru/crediting/mortgage/imkoniyat/maftun-makon/",
     tariffs: [{ minDown: 15, construction: split(480e6, 20, 23), registered: split(480e6, 18, 23) }],
   },
   {
-    id: "infin-nrg", bank: "InfinBank", name: "Ипотека с NRG", kind: "housing", developer: "NRG-BI",
+    id: "infin-nrg", bank: "InfinBank", name: "Ипотека с NRG", kind: "housing", developer: "NRG-BI", nrg: true,
     maxLoan: 1.5e9, maxMonths: 240, threshold: 420e6,
     source: "https://www.infinbank.com/ru/private/credits/nrg_mortgage/",
     tariffs: [{ minDown: 20, construction: flat(20), registered: split(420e6, "cbu+2.5", 20) }],
   },
   {
-    id: "ofb-parking", bank: "OFB", name: "Паркинг / кладовка NRG-BI", kind: "parking", developer: "NRG-BI",
+    id: "ofb-parking", bank: "OFB", name: "Паркинг / кладовка NRG-BI", kind: "parking", developer: "NRG-BI", nrg: true,
     maxLoan: 200e6, maxMonths: 60,
     source: "https://www.ofb.uz/kreditlar/omborxonalar-va-avtoturargohlarni-sotib-olish-uchun-ipoteka",
     tariffs: parkingTariffs,
@@ -131,4 +139,5 @@ export const mortgagePrograms: MortgageProgram[] = [
   historical("archive-ipoteka-18", "Ipoteka-bank", "Imkoniyat · 18% / 23%", 30, 420e6, 1.7e9, 18, 23, 232, 232),
   historical("archive-infin-20", "InfinBank", "NRG · 20% / 20%", 30, 420e6, 1.26e9, 20, 20, 240, 240),
   historical("archive-infin-1699", "InfinBank", "NRG · 16,99% / 22%", 30, 420e6, 1.5e9, 16.99, 22, 232, 232),
-];
+] satisfies MortgageProgram[]).map((program) => program.id.startsWith("archive-ofb-nrg") || program.id.startsWith("archive-infin") ||
+  program.id.startsWith("archive-asaka") ? { ...program, nrg: true } : program);

@@ -23,6 +23,21 @@ test("NRG Orzudagi Uy uses the 50% down-payment tier", () => {
   assert.equal(quoteMortgage(nrg, input({ phase: "registered" })).reason, "phase");
 });
 
+test("user-supplied NRG 30% / 17.5% scenario remains separate from bank offers", () => {
+  const nrg = program("user-nrg-30");
+  assert.equal(nrg.userProvided, true);
+  assert.equal(quoteMortgage(nrg, input({ downPercent: 30 })).parts[0].rate, 17.5);
+  assert.equal(quoteMortgage(nrg, input({ downPercent: 50 })).reason, "down-range");
+});
+
+test("NRG programs are explicitly grouped separately from general bank offers", () => {
+  for (const id of ["asaka-orzu", "asaka-siz", "infin-nrg", "user-nrg-30", "ofb-parking"]) {
+    assert.equal(program(id).nrg, true);
+  }
+  assert.notEqual(program("ofb-nadezhnaya").nrg, true);
+  assert.notEqual(program("ofb-parking-standard").nrg, true);
+});
+
 test("OFB uses loan amount, not price, for the 480m threshold", () => {
   const ofb = program("ofb-nadezhnaya");
   assert.equal(quoteMortgage(ofb, input()).parts[0].rate, 20);

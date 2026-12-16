@@ -24,6 +24,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
   const pct = (value: number) => fmt(value, 2) + "%";
   const [kind, setKind] = useState<MortgageProgram["kind"]>("housing");
   const [bank, setBank] = useState("");
+  const [group, setGroup] = useState<"all" | "banks" | "nrg">("all");
   const [basis, setBasis] = useState<"price" | "loan">("price");
   const [amount, setAmount] = useState(initialCurrency === "UZS" ? initialPrice : "");
   const [downUnit, setDownUnit] = useState<"percent" | "amount">("percent");
@@ -61,7 +62,9 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
   const validInput = hasAmount && Number.isFinite(price) && price > 0 &&
     Number.isFinite(downPercent) && downPercent >= 0 && downPercent < 100 &&
     Number.isInteger(input.months) && input.months > 0 && input.months <= 360;
-  const kindPrograms = mortgagePrograms.filter((program) => program.kind === kind && (showArchived || !program.archived));
+  const availablePrograms = mortgagePrograms.filter((program) => program.kind === kind && (showArchived || !program.archived));
+  const hasNrg = availablePrograms.some((program) => program.nrg);
+  const kindPrograms = availablePrograms.filter((program) => group === "all" || (group === "nrg" ? program.nrg : !program.nrg));
   const banks = [...new Set(kindPrograms.map((program) => program.bank))];
   const entries = kindPrograms.filter((program) => !bank || program.bank === bank).map((program) => ({
     program, quote: validInput ? quoteMortgage(program, input) : null,
@@ -77,7 +80,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
   const schedule = active?.quote?.status === "ok" ? paymentSchedule(active.quote.parts, input.months) : [];
 
   function changeKind(next: MortgageProgram["kind"]) {
-    setKind(next); setBank(""); setSelected("");
+    setKind(next); setBank(""); setSelected(""); setGroup("all");
     setMonths(next === "housing" ? "240" : next === "parking" ? "36" : "60");
   }
   function changeBasis(next: "price" | "loan") {
@@ -93,6 +96,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
     ? t("Жильё", "Uy-joy", "Housing") : value === "parking"
       ? t("Паркинг и кладовые", "Avtoturargoh va ombor", "Parking and storage")
       : t("Коммерческая недвижимость", "Tijorat ko‘chmas mulki", "Commercial property");
+  const bankName = (name: string) => name === "Банк не указан" ? t("Банк не указан", "Bank ko‘rsatilmagan", "Bank unspecified") : name;
   const productName = (program: MortgageProgram) => program.id === "ofb-nadezhnaya"
     ? t("Надёжная ипотека", "Ishonchli ipoteka", "Reliable mortgage")
     : program.id === "infin-nrg" ? t("Ипотека с NRG", "NRG ipotekasi", "NRG mortgage")
@@ -114,6 +118,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
   const reasonText = (quote: MortgageQuote) => {
     if (quote.reason === "down") return t(`Взнос от ${pct(quote.requiredDown ?? 0)}.`,
       `Boshlang‘ich to‘lov kamida ${pct(quote.requiredDown ?? 0)}.`, `Minimum down payment is ${pct(quote.requiredDown ?? 0)}.`);
+    if (quote.reason === "down-range") return t("Для этого взноса уточните другой тариф.", "Bu to‘lov uchun boshqa tarifni aniqlang.", "Confirm the applicable tier for this down payment.");
     if (quote.reason === "term") return t("Для этого срока нет тарифа.", "Bu muddat uchun tarif yo‘q.", "No tariff for this term.");
     if (quote.reason === "limit") return t("Сумма выше лимита программы.", "Summa dastur limitidan yuqori.", "Loan exceeds the program limit.");
     if (quote.reason === "minimum") return t("Сумма ниже минимума программы.", "Summa dastur minimumidan past.", "Loan is below the program minimum.");
@@ -140,10 +145,10 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
               {(["housing", "parking", "commercial"] as const).map((item) => <option key={item} value={item}>{kindName(item)}</option>)}
             </select>
           </label>
-          <label className="text-sm">{t("Банк", "Bank", "Bank")}
+          <label className="text-sm">{group === "nrg" ? t("Банк-партнёр", "Hamkor bank", "Partner bank") : t("Банк", "Bank", "Bank")}
             <select className={field} value={bank} onChange={(event) => { setBank(event.target.value); setSelected(""); }}>
               <option value="">{t("Все банки", "Barcha banklar", "All banks")}</option>
-              {banks.map((item) => <option key={item}>{item}</option>)}
+              {banks.map((item) => <option key={item} value={item}>{bankName(item)}</option>)}
             </select>
           </label>
           <label className="text-sm">{t("Что указать", "Nimani kiritish", "Amount type")}
@@ -177,6 +182,22 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
             </select>
           </label>}
         </div>
+        {hasNrg && <div className="mt-4">
+          <div className="flex flex-wrap gap-2" aria-label={t("Группа программ", "Dasturlar guruhi", "Program group")}>
+            {([
+              ["all", t("Все программы", "Barcha dasturlar", "All programs")],
+              ["banks", t("Банки", "Banklar", "Banks")],
+              ["nrg", "NRG-BI"],
+            ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={group === value}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold ${group === value ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#dfccd3] text-[#781e38]"}`}
+              onClick={() => { setGroup(value); setBank(""); setSelected(""); }}>{label}</button>)}
+          </div>
+          {group === "nrg" && <p className="mt-2 text-sm text-[#6c525d]">{t(
+            "Только первичный рынок объектов NRG-BI. Условия зависят от проекта и банка-партнёра.",
+            "Faqat NRG-BI obyektlarining birlamchi bozori. Shartlar loyiha va hamkor bankka bog‘liq.",
+            "Only primary-market NRG-BI properties. Terms depend on the development and partner bank."
+          )}</p>}
+        </div>}
         {kind === "housing" && <div className="mt-4 space-y-3 text-sm text-[#4b3540]">
           <label className="block">{t("Тип дохода", "Daromad turi", "Income type")}
             <select className={field} value={income} onChange={(event) => setIncome(event.target.value as NonNullable<MortgageInputs["income"]>)}>
@@ -239,7 +260,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
 
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">{t("Программы банков", "Bank dasturlari", "Bank programs")}</h2>
+          <h2 className="text-xl font-semibold">{t("Ипотечные программы", "Ipoteka dasturlari", "Mortgage programs")}</h2>
           <div className="flex flex-wrap gap-3 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={showUnavailable} onChange={(event) => setShowUnavailable(event.target.checked)} />
               {t("Показать неподходящие", "Mos kelmaydiganlarni ko‘rsatish", "Show ineligible programs")}</label>
@@ -250,18 +271,32 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
         <p className="mt-2 text-xs text-[#6c525d]">{t("Дата обновления данных", "Ma’lumotlar yangilangan sana", "Data updated")}{" "}
           <time dateTime={mortgageSheetDate}>16.12.2026</time>. {t("Подтвердите доступность в банке.", "Mavjudligini bankdan tasdiqlang.", "Confirm availability with the bank.")}</p>
         {filtered.length === 0 && <p role="status" className="mt-4 text-sm">{t("Нет программ по заданным условиям. Измените фильтры или покажите неподходящие.", "Shartlarga mos dastur yo‘q. Filtrlarni o‘zgartiring.", "No matching programs. Adjust the filters or show ineligible programs.")}</p>}
-        <div className="mt-4 grid gap-3">
-          {filtered.map(({ program, quote }) => {
+        <div className="mt-4 space-y-5">
+          {[false, true].map((isNrg) => {
+            const groupEntries = filtered.filter(({ program }) => Boolean(program.nrg) === isNrg);
+            if (!groupEntries.length) return null;
+            return <section key={String(isNrg)} className={isNrg ? "rounded-2xl border border-[#dfccd3] bg-[#fff8fa] p-4" : ""}>
+              <h3 className="mb-2 font-semibold text-[#781e38]">{isNrg ? "NRG-BI" : t("Программы банков", "Bank dasturlari", "Bank programs")}</h3>
+              {isNrg && <p className="mb-3 text-sm text-[#6c525d]">{t(
+                "Только первичный рынок объектов NRG-BI. Условия зависят от проекта и банка-партнёра.",
+                "Faqat NRG-BI obyektlarining birlamchi bozori. Shartlar loyiha va hamkor bankka bog‘liq.",
+                "Only primary-market NRG-BI properties. Terms depend on the development and partner bank."
+              )}</p>}
+              <div className="grid gap-3">
+          {groupEntries.map(({ program, quote }) => {
             const tariff = findTariff(program, input);
             const preview = tariff ?? program.tariffs[0];
             const minimum = requiredDown(program, validInput ? loan : 0, cardTurnover, income);
             return <article key={program.id} className={`rounded-xl border p-4 ${active?.program.id === program.id ? "border-[#781e38] bg-[#fffafb]" : "border-[#eadde1]"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-semibold text-[#28171e]">{program.bank} · {productName(program)}</h3>
+                  <h3 className="font-semibold text-[#28171e]">{bankName(program.bank)} · {productName(program)}</h3>
                   {program.archived && <p className="text-xs text-amber-900">{t("Архивная сетка · подтвердите в банке", "Arxiv jadvali · bankdan tasdiqlang", "Archived rates · confirm with the bank")}</p>}
+                  {program.userProvided && <p className="text-xs text-amber-900">{t("По вашим данным · банк, срок и этап уточните", "Sizning ma’lumotlaringiz · bank, muddat va bosqichni aniqlang", "Your supplied terms · confirm bank, term and stage")}</p>}
                   <p className="mt-1 text-xs text-[#6c525d]">{program.developer ? program.developer + " · " : ""}
-                    {t("до", "gacha", "up to")} {money(program.maxLoan)} · {program.maxMonths} {t("мес.", "oy", "months")} · {t("взнос от", "to‘lov kamida", "down from")} {pct(minimum)}</p>
+                    {program.maxLoan !== null && <>{t("до", "gacha", "up to")} {money(program.maxLoan)} · </>}
+                    {program.maxMonths !== null && <>{program.maxMonths} {t("мес.", "oy", "months")} · </>}
+                    {t("взнос от", "to‘lov kamida", "down from")} {pct(minimum)}</p>
                 </div>
                 {quote?.status === "ok" && <div className="text-right"><p className="font-bold text-[#781e38]">{money(quote.payment)}</p>
                   <p className="text-xs text-[#6c525d]">{t("в месяц, ориентировочно", "oyiga, taxminan", "per month, estimate")}</p></div>}
@@ -277,13 +312,15 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
                 {program.tariffs.filter((item, index, all) => !item.months || all.findIndex((x) => x.minDown === item.minDown && x.months === item.months) === index)
                   .map((item) => <div key={`${item.minDown}-${item.months ?? "any"}`} className="rounded-lg bg-[#faf3f6] p-2">
                     <strong>{t("Взнос от", "Boshlang‘ich to‘lov kamida", "Down from")} {pct(item.minDown)}{item.months ? ` · ${item.months} ${t("мес.", "oy", "months")}` : ""}</strong>
-                    <p>{t("До кадастра", "Kadastrgacha", "Before registration")}: {ruleText(item.construction)}</p>
-                    <p>{t("После кадастра", "Kadastrdan keyin", "After registration")}: {ruleText(item.registered)}</p>
+                    {program.userProvided ? <p>{t("Ориентир для взноса 30%. Для промежуточных взносов условия уточняйте.", "30% to‘lov uchun mo‘ljal. Oraliq to‘lovlarni aniqlang.", "Indicative rate for 30% down. Confirm terms for intermediate amounts.")} {ruleText(item.construction)}</p> : <>
+                      <p>{t("До кадастра", "Kadastrgacha", "Before registration")}: {ruleText(item.construction)}</p>
+                      <p>{t("После кадастра", "Kadastrdan keyin", "After registration")}: {ruleText(item.registered)}</p>
+                    </>}
                     {item.maxLoan && <p>{t("Лимит", "Limit", "Limit")}: {money(item.maxLoan)}</p>}
                   </div>)}
                 {program.source && <a href={program.source} target="_blank" rel="noreferrer" className="inline-block text-[#781e38] underline">
                   {t("Источник условий", "Shartlar manbasi", "Source of terms")}</a>}
-                {!program.source && <p className="text-[#6c525d]">{t("Ранее внесённая таблица. Уточните тариф у банка.", "Avval kiritilgan jadval. Tarifni bankdan aniqlang.", "Previously entered tariff table. Confirm terms with the bank.")}</p>}
+                {!program.source && !program.userProvided && <p className="text-[#6c525d]">{t("Ранее внесённая таблица. Уточните тариф у банка.", "Avval kiritilgan jadval. Tarifni bankdan aniqlang.", "Previously entered tariff table. Confirm terms with the bank.")}</p>}
                 {quote?.status === "ok" && <div className="space-y-1">
                   {quote.parts.map((part, index) => <p key={index}>{t("Часть кредита", "Kredit qismi", "Loan portion")} {money(part.amount)} · {pct(part.rate)} · {part.months} {t("мес.", "oy", "mo.")} · {money(part.payment)} / {t("мес.", "oy", "mo.")}</p>)}
                   <p>{t("Проценты за срок", "Muddatdagi foizlar", "Total interest")}: {money(quote.interest)}</p>
@@ -291,9 +328,12 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
               </div>}
             </article>;
           })}
+              </div>
+            </section>;
+          })}
         </div>
         {active?.quote?.status === "ok" && schedule.length > 0 && <details className="mt-4">
-          <summary className="cursor-pointer font-semibold text-[#781e38]">{t("График платежей", "To‘lov jadvali", "Payment schedule")} · {active.program.bank}</summary>
+          <summary className="cursor-pointer font-semibold text-[#781e38]">{t("График платежей", "To‘lov jadvali", "Payment schedule")} · {bankName(active.program.bank)}</summary>
           <div className="mt-3 max-h-80 overflow-auto">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="sticky top-0 bg-[#faf3f6]"><tr>{[
