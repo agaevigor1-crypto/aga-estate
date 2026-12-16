@@ -73,13 +73,13 @@ const translations = {
     footer: "Ko'chmas mulk bo'yicha ishonchli hamkoringiz.",
   },
   EN: {
-    developerHeading: "Official developer websites",
-    developerNote: "Projects and renderings",
     tagline: "TASHKENT REAL ESTATE",
     nav: ["For sale", "Rent", "New builds", "Houses", "Commercial properties"],
     title: "Find your space",
     accent: "for a new life",
     subtitle: "Tashkent real estate. Verified listings, easy search and professional support.",
+    developerHeading: "Official developer websites",
+    developerNote: "Projects and renderings",
     search: "Find property",
     location: "District or landmark",
     all: "All districts",
@@ -103,10 +103,10 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
   const [district, setDistrict] = useState("");
   const t = translations[lang];
   const developerLinks = [
-    { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
-    { name: "NRG-BI", href: "https://nrg-bi.uz/uz-ru", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
-    { name: "MILLENNIUM HOUSE", href: "https://millenniumhouse.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
-    { name: "AVALON RESIDENCE", href: "https://aparto.uz/uz-cyrl/new-buildings/avalon-residence-329", label: lang === "RU" ? "Карточка проекта" : lang === "EN" ? "Project page" : "Loyiha sahifasi" },
+    { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "NRG-BI", href: "https://nrg-bi.uz/uz-ru", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "MILLENNIUM HOUSE", href: "https://millenniumhouse.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "UZ" ? "Rasmiy sayt" : "Official website" },
+    { name: "AVALON RESIDENCE", href: "https://aparto.uz/uz-cyrl/new-buildings/avalon-residence-329", label: lang === "RU" ? "Карточка проекта" : lang === "UZ" ? "Loyiha sahifasi" : "Project page" },
   ];
 
   function openCatalog(selectedCategory: Category = category) {

@@ -79,4 +79,3 @@ export default function ListingVotes({ listing, photos, title }: { listing: stri
     </PropertyGallery>
   );
 }
-

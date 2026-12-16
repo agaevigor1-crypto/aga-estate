@@ -5,6 +5,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { compressPhoto } from "../../lib/property-photo";
 import { categories, fingerprint, problems, readArchive, type Listing, type Row } from "./archive";
+import TelegramListingPreview from "./TelegramListingPreview";
 
 const inputs = [
   ["title", "Заголовок"], ["district", "Район"], ["price", "Цена, USD"],
@@ -126,6 +127,7 @@ export default function BulkImportPage() {
                     </select></label>
                   </div>
                   <label className="block">Описание<textarea className={fieldClass} value={row.listing.description} onChange={(event) => update(row.folder, { listing: { ...row.listing!, description: event.target.value } })} /></label>
+                  <TelegramListingPreview listing={row.listing} />
                   {row.listing.seller_phone !== undefined && <label className="block">Телефон продавца<input type="tel" className={fieldClass} value={row.listing.seller_phone} onChange={(event) => update(row.folder, { listing: { ...row.listing!, seller_phone: event.target.value.replace(/\s/g, "") } })} /></label>}
                   {!!problems(row).length && <p className="text-red-800">Проверьте: {problems(row).join(", ")}.</p>}
                 </fieldset>

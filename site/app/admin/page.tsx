@@ -12,6 +12,7 @@ import {
   type FormEvent,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { useAdminAccess } from "../lib/use-admin-access";
 import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
@@ -82,6 +83,20 @@ const districts = [
   "Яшнабадский",
   "Янгихаётский",
 ];
+
+const districtAliases: Record<string, string> = {
+  almazar: "Алмазарский", olmazor: "Алмазарский", bektemir: "Бектемирский", mirabad: "Мирабадский", mirobo: "Мирабадский", mirobod: "Мирабадский",
+  mirzoulu: "Мирзо-Улугбекский", uchtepa: "Учтепинский", chilanzar: "Чиланзарский", chilonzor: "Чиланзарский", shaykhant: "Шайхантахурский", shayxontohur: "Шайхантахурский",
+  yunusabad: "Юнусабадский", yunusobod: "Юнусабадский", yakkasaray: "Яккасарайский", yakkasaroy: "Яккасарайский", yashnabad: "Яшнабадский", yashnobod: "Яшнабадский", sergeli: "Сергелийский", sirgali: "Сергелийский", yangihayot: "Янгихаётский",
+};
+function resolveDistrict(value: string) {
+  const normalized = value.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/район|ский|ская|ское|ий|ой/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+  if (!normalized) return "";
+  const exact = districts.find((item) => item.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/район|ский|ская|ское|ий|ой/g, "").replace(/[^\p{L}\p{N}]+/gu, "") === normalized);
+  if (exact) return exact;
+  const alias = Object.entries(districtAliases).find(([key]) => normalized.includes(key) || key.includes(normalized));
+  return alias?.[1] ?? "";
+}
 
 const conditions = [
   "Черновая отделка",
@@ -175,8 +190,8 @@ function PhotoPreview({ file, alt }: { file: File; alt: string }) {
 }
 
 export default function AdminPage() {
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const access = useAdminAccess();
+  const loggedIn = access === "allowed";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showResetForm, setShowResetForm] = useState(false);
@@ -242,7 +257,7 @@ export default function AdminPage() {
       resetEditor();
       setTitle(draft.title); setCategory(draft.category as Category);
       setUrgency(draft.urgency);
-      setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
+      setDistrict(resolveDistrict(draft.districtText));
       setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
       setDescription(draft.description); setPrice(draft.price);
       setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
@@ -308,36 +323,23 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-
-      const authenticated = Boolean(data.session);
-      setLoggedIn(authenticated);
-      setChecking(false);
-
-      if (authenticated) void loadItems();
-    });
-
     const { data: authListener } =
-      supabase.auth.onAuthStateChange((event, session) => {
+      supabase.auth.onAuthStateChange((event) => {
         if (event === "PASSWORD_RECOVERY") {
           setRecoveryMode(true);
           setNotice("");
         }
 
-        setLoggedIn(Boolean(session));
-
-        if (session) void loadItems();
-        else setItems([]);
       });
 
     return () => {
-      mounted = false;
       authListener.subscription.unsubscribe();
     };
-  }, [loadItems]);
+  }, []);
+
+  useEffect(() => {
+    if (loggedIn && !recoveryMode) void loadItems();
+  }, [loadItems, loggedIn, recoveryMode]);
 
   useEffect(() => {
     const receiveJoymeeDraft = (event: MessageEvent) => {
@@ -391,8 +393,7 @@ export default function AdminPage() {
           : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
               : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
-        const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
-        const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
+        const nextDistrict = resolveDistrict(value("district"));
         resetEditor();
         setTitle(importedTitle);
         setCategory(nextCategory);
@@ -465,8 +466,6 @@ export default function AdminPage() {
     if (error) {
       setNotice("Не удалось войти: " + error.message);
     } else {
-      setLoggedIn(true);
-      await loadItems();
       setNotice("Вход выполнен.");
     }
 
@@ -512,9 +511,7 @@ export default function AdminPage() {
       setNewPassword("");
       setConfirmNewPassword("");
       setRecoveryMode(false);
-      setLoggedIn(true);
       setNotice("Пароль обновлён.");
-      await loadItems();
     }
 
     setBusy(false);
@@ -742,6 +739,11 @@ export default function AdminPage() {
       return;
     }
 
+    if (!district || (!districts.includes(district) && district !== "Другой")) {
+      setNotice("Выбери район в обязательном списке районов перед сохранением карточки.");
+      return;
+    }
+
     if (editingId && (!price || Number(price) <= 0)) {
       setNotice("Укажи корректную цену.");
       return;
@@ -826,17 +828,24 @@ export default function AdminPage() {
             : null,
         };
 
-      const { error: insertError } = editingId
-        ? await supabase.from("properties").update(propertyPayload).eq("id", propertyId)
-        : await supabase.from("properties").insert({
+      if (editingId) {
+        const { data: saved, error } = await supabase.from("properties")
+          .update(propertyPayload).eq("id", propertyId)
+          .select("id,price,currency,is_published").maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!saved) throw new Error("Карточка не обновлена. Проверьте доступ и обновите список.");
+        if (Number(saved.price) !== propertyPayload.price || saved.currency !== propertyPayload.currency || saved.is_published !== publish) {
+          throw new Error("Сохранённые данные отличаются от введённых. Обновите карточку перед повторной попыткой.");
+        }
+      } else {
+        const { error } = await supabase.from("properties").insert({
           id: propertyId,
           slug: `${Date.now()}-${propertyId.slice(0, 8)}`,
           ...propertyPayload,
         });
-      ;
-
-      if (insertError) throw insertError;
-      propertyInserted = !editingId;
+        if (error) throw new Error(error.message);
+        propertyInserted = true;
+      }
 
       saveStage = "загрузки фотографий";
       const paths = new Array<string>(files.length);
@@ -1040,11 +1049,10 @@ export default function AdminPage() {
 
   async function logout() {
     await supabase.auth.signOut();
-    setLoggedIn(false);
     setItems([]);
   }
 
-  if (checking) {
+  if (access === "checking") {
     return <div className="p-10">Проверка авторизации...</div>;
   }
 
@@ -1087,6 +1095,21 @@ export default function AdminPage() {
             {busy ? "Сохраняем..." : "Сохранить новый пароль"}
           </button>
         </form>
+      </main>
+    );
+  }
+
+  if (access === "denied") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#28171e] p-6">
+        <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-8">
+          <h1 className="text-2xl font-bold text-[#781e38]">Админка</h1>
+          <p>Для входа нужен аккаунт с правами администратора.</p>
+          <button type="button" onClick={logout} className="font-semibold text-[#781e38] underline">
+            Выйти и сменить аккаунт
+          </button>
+          <Link href="/" className="block text-[#781e38] underline">На главную</Link>
+        </div>
       </main>
     );
   }
@@ -1206,9 +1229,13 @@ export default function AdminPage() {
           Посещения сайта
         </Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
+        <Link href="/messages" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Сообщения
+        </Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
         </Link>
+        <Link href="/admin/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">Ипотека / Банки</Link>
         <button
           onClick={logout}
           className="rounded-full border border-white/30 px-4 py-2 text-sm"
@@ -1309,9 +1336,11 @@ export default function AdminPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
-              Район
+              Район *
               <select
                 className={fieldClass}
+                required
+                aria-label="Обязательный район объекта"
                 value={district}
                 onChange={(event) => setDistrict(event.target.value)}
               >
@@ -1321,7 +1350,7 @@ export default function AdminPage() {
                     {item}
                   </option>
                 ))}
-                <option value="Другой">Другой / не указан</option>
+                <option value="Другой">Другой район (уточнить в адресе)</option>
               </select>
             </label>
 

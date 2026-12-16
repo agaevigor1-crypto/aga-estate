@@ -1,13 +1,15 @@
-import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
+import ListingVotes from "../../components/ListingVotes";
 import FavoriteButton from "../../account/FavoriteButton";
 import { notFound } from "next/navigation";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
 import ShareListing from "../../components/ShareListing";
+import PropertyAlertButton from "../../components/PropertyAlertButton";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
+import { listingAgeStyles } from "../../lib/listing-age";
 import { getTashkentDistrict } from "../../lib/districts";
 import { getSiteLanguage } from "../../lib/site-language-server";
 import { siteText } from "../../lib/site-language";
@@ -111,6 +113,7 @@ export default async function PropertyPage({ params }: PageProps) {
     [siteText(language, "Район", "Tuman", "District"), property.district || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Адрес", "Manzil", "Address"), cleanListingAddress(property.address) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Ориентир", "Mo‘ljal", "Landmark"), cleanListingLandmark(property.landmark) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Ипотека", "Ipoteka", "Mortgage"), property.mortgageAvailable ? siteText(language, "Да", "Ha", "Yes") : siteText(language, "Нет", "Yo‘q", "No")],
   ];
 
   const structuredData = {
@@ -168,15 +171,18 @@ export default async function PropertyPage({ params }: PageProps) {
           </ol>
         </nav>
 
-        <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
+        <div className="relative mt-6 rounded-2xl bg-[#28171e] p-6 pr-20 text-white md:p-8 md:pr-20">
           <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
-          {property.urgency && (
-            <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
-              Срочность: {getUrgencyOption(property.urgency).label}
-            </span>
-          )}
-          <h1 className="mt-3 break-words text-3xl font-bold md:text-4xl">{listingDisplayTitle(property)}</h1>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {property.urgency && <span className={"inline-flex rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
+              {getUrgencyOption(property.urgency).label}
+            </span>}
+            {property.createdDateLabel && property.ageBand && <span className={"inline-flex rounded-full px-3 py-1 text-sm font-semibold " + listingAgeStyles[property.ageBand]}>
+              {property.ageLabel} · {property.createdDateLabel}
+            </span>}
+          </div>
+          <h1 className="mt-3 max-w-5xl break-words text-2xl font-bold leading-tight md:text-4xl">{listingDisplayTitle(property)}</h1>
           {property.landmark && <p className="mt-4 break-words text-white/75">{cleanListingLandmark(property.landmark)}</p>}
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}
@@ -184,10 +190,11 @@ export default async function PropertyPage({ params }: PageProps) {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
+          {property.price > 0 && <PropertyAlertButton listing={property.id} />}
         </div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">
-          <ListingVotes key={property.id} listing={property.id} photos={property.photos} title={property.title} />
+          <ListingVotes key={property.id} listing={property.id} photos={property.photos} title={listingDisplayTitle(property)} />
           <div>
             <h2 className="text-2xl font-bold">{siteText(language, "Характеристики объекта", "Obyekt xususiyatlari", "Property details")}</h2>
             <div className="mt-5 divide-y divide-gray-200 border-y border-gray-200">
@@ -211,6 +218,9 @@ export default async function PropertyPage({ params }: PageProps) {
                 {siteText(language, "Рассчитать ипотеку", "Ipoteka hisob-kitobi", "Calculate mortgage")}
               </Link>
             )}
+            <Link href={`/messages?object=${property.id}`} className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
+              {siteText(language, "Написать по объекту", "Obyekt haqida yozish", "Message about property")}
+            </Link>
           </div>
         </div>
 
