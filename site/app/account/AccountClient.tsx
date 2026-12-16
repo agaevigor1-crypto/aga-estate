@@ -29,7 +29,6 @@ type UserSubmission = {
   payload: SavedFields; created_at: string; moderation_note: string | null;
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
-const telegramAuthEnabled = process.env.NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED === "true";
 const bucket = "property-submission-photos";
 type ListingPhoto = { id: string; file?: File; path?: string; name: string };
 const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -48,6 +47,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         : status === "rejected" ? txt("Отклонено", "Rad etildi", "Rejected")
           : txt("Архив", "Arxiv", "Archived");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [telegramAuthEnabled, setTelegramAuthEnabled] = useState(false);
   const [mode, setMode] = useState<AuthMode>("login");
   const [authChannel, setAuthChannel] = useState<"telegram" | "email">("telegram");
   const [email, setEmail] = useState("");
@@ -77,6 +77,19 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [posterType, setPosterType] = useState<"owner" | "realtor">("owner");
   const [amenities, setAmenities] = useState<PropertyAmenityId[]>([]);
   const publishedById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties]);
+
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_TELEGRAM_AUTH_DISABLED === "true") return;
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    if (!baseUrl) return;
+    const controller = new AbortController();
+    void fetch(`${baseUrl}/functions/v1/telegram-sms-hook`, { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        if (response.ok && (await response.json()).ready === true) setTelegramAuthEnabled(true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const loadPrivateData = useCallback(async (knownUser?: User | null) => {
     const version = ++loadVersion.current;
