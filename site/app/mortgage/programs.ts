@@ -1,12 +1,134 @@
-export const mortgageSheetDate = "2026-12-15";
+export const mortgageSheetDate = "2026-12-16";
 
-export const mortgagePrograms = [
-  { id: "ofb-nrg", bank: "OFB", name: "NRG BI", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 18–21%, после 16,7–21%." },
-  { id: "asaka-siz", bank: "Asakabank", name: "Siz uchun (New)", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 20%, после 16,5–21,5%." },
-  { id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "Жильё", limit: 2e9, maxMonths: 240, exampleMonths: 240, downPercent: 50, rates: "В таблице: 17% при взносе 30%, 15,5% при взносе 50%." },
-  { id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat", kind: "Жильё", limit: 1.7e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 20–23%, после 18–23%." },
-  { id: "infin-nrg", bank: "InfinBank", name: "Ipoteka NRG", kind: "Жильё", limit: 1.5e9, maxMonths: 240, exampleMonths: 240, downPercent: 30, rates: "До кадастра 20%, после 16,99–22%." },
-  { id: "ofb-parking", bank: "OFB", name: "Паркинг / кладовка", kind: "Паркинг и кладовые", limit: 200e6, maxMonths: 60, exampleMonths: 36, downPercent: 50, rates: "Ставка зависит от взноса и срока. В таблице есть отдельная сетка условий." },
-  { id: "asaka-harakat", bank: "Asakabank", name: "Harakat", kind: "Коммерция", limit: 10e9, maxMonths: 36, exampleMonths: 36, downPercent: 35, rates: "Пример из таблицы: 0% на 36 мес. при взносе 35%. Лимит зависит от взноса." },
-  { id: "ipak-business", bank: "Ipak Yo‘li", name: "Business Ipoteka 1", kind: "Коммерция", limit: 10e9, maxMonths: 120, exampleMonths: 60, downPercent: 30, rates: "Пример из таблицы: 7% на 60 мес. при взносе 30%." },
-] as const;
+export type RateRule = {
+  base: number | "cbu+2.5" | "refinance";
+  threshold?: number;
+  excess?: number;
+  confirmExcess?: boolean;
+  baseMonths?: number;
+  excessMonths?: number;
+};
+
+export type MortgageTariff = {
+  minDown: number;
+  months?: number;
+  maxLoan?: number;
+  construction: RateRule;
+  registered: RateRule;
+};
+
+export type MortgageProgram = {
+  id: string;
+  bank: string;
+  name: string;
+  kind: "housing" | "parking" | "commercial";
+  developer?: string;
+  minLoan?: number;
+  maxLoan: number;
+  maxMonths: number;
+  minDownAboveThreshold?: number;
+  threshold?: number;
+  noCardTurnoverMinDown?: number;
+  incomeRules?: { unverifiedMaxLoan: number; unverifiedMinDown: number; selfEmployedMinDownAbove: number };
+  selfEmployedMinDown?: number;
+  selfEmployedRate?: number;
+  phases?: ("construction" | "registered")[];
+  archived?: boolean;
+  source?: string;
+  tariffs: MortgageTariff[];
+};
+
+const flat = (base: RateRule["base"]): RateRule => ({ base });
+const split = (threshold: number, base: RateRule["base"], excess: number): RateRule => ({ threshold, base, excess });
+const same = (minDown: number, rate: number, months?: number, maxLoan?: number): MortgageTariff => ({
+  minDown, months, maxLoan, construction: flat(rate), registered: flat(rate),
+});
+
+const parkingTariffs = [25, 30, 40, 50, 60].flatMap((down, row) =>
+  [12, 18, 24, 36, 48, 60].map((months, column) => same(
+    down, [[0, 0, 0, 0, 17, 19], [0, 0, 0, 0, 16.5, 18.5],
+      [0, 0, 0, 0, 16, 18], [0, 0, 0, 0, 15.5, 17.5], [0, 0, 0, 0, 15, 17]][row][column], months,
+  )),
+);
+const businessTariffs = [30, 40, 50].flatMap((down, row) =>
+  [60, 84, 120].map((months, column) => same(down, [[7, 13, 16], [3, 10, 15], [0, 5, 12]][row][column], months)),
+);
+const harakatTariffs = [30, 35, 40].flatMap((down) =>
+  [12, 24, 36].filter((months) => down >= 35 || months <= 24)
+    .map((months) => same(down, 0, months, down >= 40 ? 10e9 : 6e9)),
+);
+
+const historical = (id: string, bank: string, name: string, down: number, threshold: number,
+  maxLoan: number, base: number, excess: number, baseMonths: number, excessMonths: number,
+  phases?: MortgageProgram["phases"]): MortgageProgram => {
+  const rule = { ...split(threshold, base, excess), baseMonths, excessMonths };
+  return { id, bank, name, kind: "housing", maxLoan, maxMonths: baseMonths, archived: true, phases,
+    tariffs: [{ minDown: down, construction: rule, registered: rule }] };
+};
+
+// Thresholds apply to the loan after the down payment. Split rates apply to
+// the respective portions of the loan. Sources are linked in the calculator.
+export const mortgagePrograms: MortgageProgram[] = [
+  {
+    id: "ofb-nadezhnaya", bank: "OFB", name: "Надёжная ипотека", kind: "housing",
+    maxLoan: 1.06e9, maxMonths: 240, threshold: 480e6, minDownAboveThreshold: 25,
+    incomeRules: { unverifiedMaxLoan: 480e6, unverifiedMinDown: 25, selfEmployedMinDownAbove: 30 },
+    source: "https://www.ofb.uz/ru/kredity/nadezhnaya-ipoteka",
+    tariffs: [{ minDown: 15, construction: split(480e6, 20, 24), registered: split(480e6, "refinance", 24) }],
+  },
+  {
+    id: "asaka-siz", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI",
+    maxLoan: 2e9, maxMonths: 240, threshold: 420e6,
+    source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-siz-uchun-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
+    tariffs: [{ minDown: 15, construction: flat(20), registered: { ...split(420e6, 16.5, 21.5), confirmExcess: true } }],
+  },
+  {
+    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI",
+    maxLoan: 2e9, maxMonths: 240, phases: ["construction"],
+    source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-orzudagi-uy-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
+    tariffs: [same(30, 17), same(50, 15.5)],
+  },
+  {
+    id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group",
+    minLoan: 50e6, maxLoan: 1.7e9, maxMonths: 240, threshold: 480e6, noCardTurnoverMinDown: 50,
+    selfEmployedMinDown: 30, selfEmployedRate: 23,
+    source: "https://www.ipotekabank.uz/ru/crediting/mortgage/imkoniyat/maftun-makon/",
+    tariffs: [{ minDown: 15, construction: split(480e6, 20, 23), registered: split(480e6, 18, 23) }],
+  },
+  {
+    id: "infin-nrg", bank: "InfinBank", name: "Ипотека с NRG", kind: "housing", developer: "NRG-BI",
+    maxLoan: 1.5e9, maxMonths: 240, threshold: 420e6,
+    source: "https://www.infinbank.com/ru/private/credits/nrg_mortgage/",
+    tariffs: [{ minDown: 20, construction: flat(20), registered: split(420e6, "cbu+2.5", 20) }],
+  },
+  {
+    id: "ofb-parking", bank: "OFB", name: "Паркинг / кладовка NRG-BI", kind: "parking", developer: "NRG-BI",
+    maxLoan: 200e6, maxMonths: 60,
+    source: "https://www.ofb.uz/kreditlar/omborxonalar-va-avtoturargohlarni-sotib-olish-uchun-ipoteka",
+    tariffs: parkingTariffs,
+  },
+  {
+    id: "ofb-parking-standard", bank: "OFB", name: "Паркинг / кладовка · стандарт", kind: "parking",
+    maxLoan: 200e6, maxMonths: 60,
+    source: "https://www.ofb.uz/kreditlar/omborxonalar-va-avtoturargohlarni-sotib-olish-uchun-ipoteka",
+    tariffs: [same(0, 24)],
+  },
+  {
+    id: "asaka-harakat", bank: "Asakabank", name: "Harakat", kind: "commercial",
+    maxLoan: 10e9, maxMonths: 36, tariffs: harakatTariffs,
+  },
+  {
+    id: "ipak-business", bank: "Ipak Yo‘li", name: "Business Ipoteka 1", kind: "commercial",
+    maxLoan: 10e9, maxMonths: 120, tariffs: businessTariffs,
+  },
+  // Saved workbook scenarios. They remain opt-in until the bank confirms current terms.
+  historical("archive-ofb-nrg", "OFB", "NRG BI · 18% / 21%", 30, 480e6, 2e9, 18, 21, 240, 240, ["construction"]),
+  historical("archive-ofb-nrg-alt", "OFB", "NRG BI · 16,7% / 21%", 30, 420e6, 2e9, 16.7, 21, 216, 216),
+  historical("archive-asaka-base", "Asakabank", "Siz uchun · 20% / 20%", 30, 420e6, 1.26e9, 20, 20, 240, 120),
+  historical("archive-asaka-165", "Asakabank", "Siz uchun · 16,5% / 21,5%", 30, 420e6, 1.26e9, 16.5, 21.5, 220, 100),
+  historical("archive-asaka-18", "Asakabank", "Siz uchun · 18% / 23%", 50, 420e6, 900e6, 18, 23, 240, 240),
+  historical("archive-ipoteka-20", "Ipoteka-bank", "Imkoniyat · 20% / 23%", 30, 420e6, 1.7e9, 20, 23, 240, 240),
+  historical("archive-ipoteka-18", "Ipoteka-bank", "Imkoniyat · 18% / 23%", 30, 420e6, 1.7e9, 18, 23, 232, 232),
+  historical("archive-infin-20", "InfinBank", "NRG · 20% / 20%", 30, 420e6, 1.26e9, 20, 20, 240, 240),
+  historical("archive-infin-1699", "InfinBank", "NRG · 16,99% / 22%", 30, 420e6, 1.5e9, 16.99, 22, 232, 232),
+];
