@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { siteText } from "../lib/site-language";
@@ -12,17 +11,29 @@ export default function ListingVotes({ listing }: { listing: string }) {
   const { language } = useSiteLanguage();
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const [totals, setTotals] = useState<Totals | null>(null);
-  const [status, setStatus] = useState<"busy" | "ready" | "login" | "error">("busy");
+  const [status, setStatus] = useState<"busy" | "ready" | "error">("busy");
+  const guest = useRef<string | null>(null);
   const sequence = useRef(0);
 
   const update = useCallback(async (choice?: number) => {
     const request = ++sequence.current;
     setStatus("busy");
     try {
-      const { data, error } = await supabase.rpc("listing_reactions", { listing, choice }).single<Totals>();
+      const key = "aga-vote-" + listing;
+      if (!guest.current) {
+        guest.current = crypto.randomUUID();
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(saved)) guest.current = saved;
+          else localStorage.setItem(key, guest.current);
+        } catch {
+          // Storage may be disabled. Keep the identifier for this page.
+        }
+      }
+      const { data, error } = await supabase.rpc("vote_on_listing", { listing, browser_id: guest.current, choice }).single<Totals>();
       if (request !== sequence.current) return;
       if (error || !data) {
-        setStatus(error?.message === "login_required" ? "login" : "error");
+        setStatus("error");
         return;
       }
       setTotals(data);
@@ -52,7 +63,7 @@ export default function ListingVotes({ listing }: { listing: string }) {
           return (
             <button key={value} type="button" aria-pressed={selected} disabled={!totals || status === "busy"}
               onClick={() => void update(selected ? 0 : value)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dcbfc9] bg-white px-4 text-sm font-semibold text-[#781e38] hover:border-[#781e38] aria-pressed:bg-[#781e38] aria-pressed:text-white">
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dcbfc9] bg-white px-4 text-sm font-semibold text-[#781e38] hover:border-[#781e38] transition active:scale-95 aria-pressed:bg-[#781e38] aria-pressed:text-white">
               <span aria-hidden="true">{up ? "👍" : "👎"}</span>
               {up ? t("Нравится", "Yoqdi", "Like") : t("Не нравится", "Yoqmadi", "Dislike")}
               <strong className="tabular-nums">{totals ? (up ? totals.likes : totals.dislikes) : "—"}</strong>
@@ -60,7 +71,6 @@ export default function ListingVotes({ listing }: { listing: string }) {
           );
         })}
       </div>
-      {status === "login" && <Link className="mt-2 block text-sm underline" href="/account">{t("Войдите в подтверждённый аккаунт, чтобы оценить объявление", "Baholash uchun tasdiqlangan hisobga kiring", "Sign in with a verified account to vote")}</Link>}
       {status === "error" && <button type="button" className="mt-2 text-sm underline" onClick={() => void update()}>{t("Не удалось обновить оценки. Загрузить снова", "Baholar yangilanmadi. Qayta yuklash", "Could not update votes. Reload counts")}</button>}
     </section>
   );
