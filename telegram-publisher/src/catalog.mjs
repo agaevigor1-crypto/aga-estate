@@ -75,12 +75,22 @@ export function createCatalog(db,seed) {
   const remove=db.prepare('DELETE FROM catalog_sessions WHERE chat=?');
   return {add,get:chat=>{try{return JSON.parse(load.get(chat)?.state||'null')}catch{return null}},
     save:(chat,s)=>save.run(chat,JSON.stringify(s)),remove:chat=>remove.run(chat),results:s=>{
+      s=normalizeState(s);
       const where=[],args=[];
       if(s.section==='rent') where.push('rent=1');
       if(s.section==='new') where.push('newbuild=1');
+      if(s.section!=='rent'&&s.deal==='rent') where.push('rent=1');
+      if(s.deal==='sale') where.push('rent=0');
       if(s.district){where.push('district=?');args.push(s.district);}
-      if(s.rooms===4) where.push('rooms>=4');
-      else if(s.rooms){where.push('rooms=?');args.push(s.rooms);}
+      if(s.rooms.length) {
+        const choices=s.rooms.filter(n=>n<4),conditions=[];
+        if(choices.length) {
+          conditions.push('rooms IN ('+choices.map(()=>'?').join(',')+')');
+          args.push(...choices);
+        }
+        if(s.rooms.includes(4)) conditions.push('rooms>=4');
+        where.push('('+conditions.join(' OR ')+')');
+      }
       if(s.area){where.push('area '+(s.area.op==='gt'?'>':'<')+' ?');args.push(s.area.value);}
       if(s.price){where.push('price '+(s.price.op==='gt'?'>=':'<=')+' ?');args.push(s.price.value);}
       const clause=where.length?' WHERE '+where.join(' AND '):'';
@@ -91,10 +101,31 @@ export function createCatalog(db,seed) {
     }};
 }
 const rev=()=>randomBytes(8).toString('hex');
+const roomList=value=>[...new Set((Array.isArray(value)?value:value==null?[]:[value])
+  .map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=4))].sort((a,b)=>a-b);
+function normalizeState(s) {
+  return {...s,rooms:roomList(s.rooms),roomsChosen:s.roomsChosen??(s.rooms!=null||['area','areaValue','price','priceValue','results'].includes(s.stage)),
+    deal:s.deal??(s.section==='rent'?'rent':null),dealChosen:s.dealChosen??(s.section==='rent')};
+}
 export const catalogStart=(section='main')=>({stage:section==='main'?'main':section==='districts'?'district':'rooms',
-  section,district:null,rooms:null,area:null,price:null,page:0,rev:rev()});
+  section,district:null,deal:section==='rent'?'rent':null,dealChosen:section==='rent',
+  rooms:[],roomsChosen:false,area:null,price:null,page:0,rev:rev()});
 const move=(s,stage,patch={})=>({...s,...patch,stage,rev:rev()});
+const sectionNames={districts:'Районы',new:'Новостройки',rent:'Аренда',all:'Все объявления'};
+const dealNames={rent:'Аренда',sale:'Продажа'};
+const roomsText=rooms=>rooms.map(n=>n===4?'4+':String(n)).join(', ');
+function summary(s) {
+  const lines=[];
+  if(s.section&&s.section!=='main') lines.push('Раздел · '+(sectionNames[s.section]||s.section));
+  if(s.district) lines.push('Район · '+s.district);
+  if(s.dealChosen) lines.push('Сделка · '+(dealNames[s.deal]||'любая'));
+  if(s.roomsChosen||s.rooms.length) lines.push('Комнатность · '+(s.rooms.length?roomsText(s.rooms):'любая'));
+  if(s.areaChosen||s.area) lines.push('Площадь · '+(s.area?(s.area.op==='gt'?'>':'<')+' '+s.area.value+' м²':'любая'));
+  if(s.priceChosen||s.price) lines.push('Цена · '+(s.price?(s.price.op==='gt'?'от ':'до ')+s.price.value+' USD':'любая'));
+  return lines.join('\n');
+}
 export function catalogView(s,store,error='') {
+  s=normalizeState(s);
   const b=(text,action)=>({text,callback_data:'cat:'+s.rev+':'+action});
   const rows=[]; let text='';
   const add=(...buttons)=>rows.push(buttons);
@@ -107,11 +138,18 @@ export function catalogView(s,store,error='') {
     text='Выберите район Ташкента';
     for(let i=0;i<districts.length;i+=2) add(...districts.slice(i,i+2).map((d,j)=>b(d,'district.'+(i+j))));
     if(s.section!=='districts') add(b('Все районы','district.all'));
+  } else if(s.stage==='deal') {
+    text='Выберите тип сделки';
+    add(b((s.deal==='sale'&&s.dealChosen?'✓ ':'')+'Продажа','deal.sale'),
+      b((s.deal==='rent'&&s.dealChosen?'✓ ':'')+'Аренда','deal.rent'));
+    add(b((s.deal===null&&s.dealChosen?'✓ ':'')+'Все сделки','deal.all'));
   } else if(s.stage==='rooms') {
-    text='Выберите комнатность';
-    add(b('1','rooms.1'),b('2','rooms.2'),b('3','rooms.3'),b('4+','rooms.4'));
+    text='Отметьте одну или несколько комнатностей.';
+    add(...[1,2,3,4].map(n=>b((s.rooms.includes(n)?'✓ ':'')+(n===4?'4+':n),'rooms.'+n)));
+    if(s.rooms.length) add(b('Готово','rooms.done'));
     add(b('Любая комнатность','rooms.all'));
     if(s.section!=='districts') add(b('Район · '+(s.district||'все'),'district.pick'));
+    if(s.section!=='rent') add(b('Сделка · '+(dealNames[s.deal]||'все'),'deal.pick'));
   } else if(s.stage==='area') {
     text='Площадь · необязательно';
     add(b('Больше','area.gt'),b('Меньше','area.lt'));
@@ -125,10 +163,7 @@ export function catalogView(s,store,error='') {
     add(b('Без ограничения цены','price.all'));
   } else if(s.stage==='results') {
     const {total,page,rows:items}=store.results(s);
-    text='Объявления · '+total+(s.district?'\nРайон · '+s.district:'')+
-      (s.rooms?'\nКомнат · '+(s.rooms===4?'4+':s.rooms):'')+
-      (s.area?'\nПлощадь '+(s.area.op==='gt'?'>':'<')+' '+s.area.value+' м²':'')+
-      (s.price?'\nЦена '+(s.price.op==='gt'?'≥':'≤')+' '+s.price.value+' USD':'');
+    text='Объявления · '+total+'\n\nУже выбрано\n'+summary(s);
     for(const [i,r] of items.entries()) {
       const detail=[r.district,r.rooms?r.rooms+' комн.':null,r.area?r.area+' м²':null,r.price?r.price+' $':null].filter(Boolean).join(' · ');
       add({text:(page*8+i+1)+'. '+(detail||'Открыть объявление'),url:'https://t.me/orient_luxury_uz/'+r.id});
@@ -142,15 +177,22 @@ export function catalogView(s,store,error='') {
     }
     add(b('Изменить фильтры','filters'));
   }
+  if(!['main','results'].includes(s.stage)) {
+    const selected=summary(s);
+    if(selected) text+='\n\nУже выбрано\n'+selected;
+  }
+  if(['area','areaValue','price','priceValue','results'].includes(s.stage))
+    add(b('Изменить комнатность','rooms.pick'));
   if(s.stage!=='main') add(b('Назад','back'),b('Главное','main'));
   return {text:error+text,reply_markup:{inline_keyboard:rows}};
 }
 export function catalogHandle(s,input) {
+  s=normalizeState(s);
   if(input.type==='text'&&['areaValue','priceValue'].includes(s.stage)) {
     const n=number(String(input.text||'').trim());
     if(!n||n>100000000) return {state:s,error:'Введите положительное число.\n'};
-    return {state:s.stage==='areaValue'?move(s,'price',{area:{op:s.op,value:n}}):
-      move(s,'results',{price:{op:s.op,value:n},page:0})};
+    return {state:s.stage==='areaValue'?move(s,'price',{area:{op:s.op,value:n},areaChosen:true}):
+      move(s,'results',{price:{op:s.op,value:n},priceChosen:true,page:0})};
   }
   if(input.type!=='callback') return {state:s,error:'Используйте кнопки.\n'};
   const [,r,a]=String(input.data).split(':');
@@ -159,25 +201,42 @@ export function catalogHandle(s,input) {
   if(a==='submit'&&s.stage==='main') return {submit:true};
   if(s.stage==='main'&&/^section\.(districts|new|rent|all)$/.test(a)) return {state:catalogStart(a.split('.')[1])};
   if(a==='back') {
-    const prev={district:s.returnRooms?'rooms':'main',rooms:s.section==='districts'?'district':'main',
+    const prev={district:s.returnRooms?'rooms':'main',deal:s.dealFromRooms?'rooms':s.section==='districts'?'district':'main',
+      rooms:s.roomsReturn|| (s.section==='districts'?'deal':'main'),
       area:'rooms',areaValue:'area',price:'area',priceValue:'price',results:'price'}[s.stage]||'main';
-    return {state:move(s,prev,{returnRooms:false})};
+    return {state:move(s,prev,{returnRooms:false,dealFromRooms:false,roomsReturn:null})};
   }
   if(s.stage==='district'&&/^district\.(?:all|\d{1,2})$/.test(a)) {
     const k=a.split('.')[1],d=k==='all'?null:districts[+k];
     if(k!=='all'&&!d) return {state:s};
-    return {state:move(s,'rooms',{district:d,returnRooms:false})};
+    return {state:move(s,s.returnRooms?'rooms':s.section==='districts'?'deal':'rooms',{district:d,returnRooms:false})};
   }
   if(s.stage==='rooms'&&a==='district.pick') return {state:move(s,'district',{returnRooms:true})};
-  if(s.stage==='rooms'&&/^rooms\.(?:all|[1-4])$/.test(a))
-    return {state:move(s,'area',{rooms:a==='rooms.all'?null:+a.split('.')[1]})};
+  if(s.stage==='rooms'&&a==='deal.pick'&&s.section!=='rent')
+    return {state:move(s,'deal',{dealFromRooms:true})};
+  if(s.stage==='deal'&&/^deal\.(?:all|sale|rent)$/.test(a)) {
+    const d=a.split('.')[1];
+    return {state:move(s,'rooms',{deal:d==='all'?null:d,dealChosen:true,dealFromRooms:false})};
+  }
+  if(s.stage==='rooms'&&/^rooms\.[1-4]$/.test(a)) {
+    const n=+a.split('.')[1],rooms=s.rooms.includes(n)?s.rooms.filter(x=>x!==n):roomList([...s.rooms,n]);
+    return {state:move(s,'rooms',{rooms,roomsChosen:false})};
+  }
+  if(s.stage==='rooms'&&(a==='rooms.all'||(a==='rooms.done'&&s.rooms.length))) {
+    const target=s.roomsReturn||'area';
+    return {state:move(s,target,{rooms:a==='rooms.all'?[]:s.rooms,roomsChosen:true,roomsReturn:null,page:0})};
+  }
+  if(['area','areaValue','price','priceValue','results'].includes(s.stage)&&a==='rooms.pick') {
+    const target=s.stage==='areaValue'?'area':s.stage==='priceValue'?'price':s.stage;
+    return {state:move(s,'rooms',{roomsReturn:target})};
+  }
   if(s.stage==='area'&&/^area\.(gt|lt|all)$/.test(a)) {
     const op=a.split('.')[1];
-    return {state:op==='all'?move(s,'price',{area:null}):move(s,'areaValue',{op})};
+    return {state:op==='all'?move(s,'price',{area:null,areaChosen:true}):move(s,'areaValue',{op})};
   }
   if(s.stage==='price'&&/^price\.(gt|lt|all)$/.test(a)) {
     const op=a.split('.')[1];
-    return {state:op==='all'?move(s,'results',{price:null,page:0}):move(s,'priceValue',{op})};
+    return {state:op==='all'?move(s,'results',{price:null,priceChosen:true,page:0}):move(s,'priceValue',{op})};
   }
   if(s.stage==='results'&&a==='filters') return {state:move(s,'rooms')};
   if(s.stage==='results'&&/^page\.\d{1,4}$/.test(a)) return {state:move(s,'results',{page:+a.split('.')[1]})};

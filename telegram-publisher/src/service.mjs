@@ -169,8 +169,13 @@ function commitChat(chat,state,updateId) {
     db.exec('COMMIT');
   } catch(e) { db.exec('ROLLBACK'); throw e; }
 }
-async function showCatalog(chat,state,error='') {
+async function showCatalog(chat,state,error='',messageId=null) {
   const v=catalogView(state,catalog,error);
+  if(messageId) {
+    try {
+      return await api('editMessageText',{chat_id:chat,message_id:messageId,text:v.text,reply_markup:v.reply_markup});
+    } catch {}
+  }
   return send(chat,v.text,v.reply_markup);
 }
 async function openSubmissionMenu(chat,updateId) {
@@ -228,7 +233,7 @@ async function processUpdate(u) {
     if(result.submit) return openSubmissionMenu(chat,u.update_id);
     catalog.save(chat,result.state);
     markSeen.run(u.update_id);
-    return showCatalog(chat,result.state,result.error||'');
+    return showCatalog(chat,result.state,result.error||'',q.message?.message_id);
   }
   const activeCatalog=catalog.get(chat);
   if(!q&&activeCatalog&&!text.startsWith('/')&&text!=='Главное меню'&&!m.contact&&!m.photo) {

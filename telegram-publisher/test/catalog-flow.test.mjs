@@ -17,7 +17,7 @@ test('channel deep link opens district catalog through to listing links',async()
     const end=Date.now()+10000;
     while(!out.includes('CAT_LINKS')&&Date.now()<end&&child.exitCode===null)
       await new Promise(r=>setTimeout(r,30));
-    for(const m of ['CAT_DISTRICTS','CAT_ROOMS','CAT_AREA','CAT_PRICE','CAT_LINKS']) assert.ok(out.includes(m),m+'\n'+out+'\n'+err);
+    for(const m of ['CAT_DISTRICTS','CAT_RENT','CAT_ROOMS','CAT_AREA','CAT_PRICE','CAT_LINKS']) assert.ok(out.includes(m),m+'\n'+out+'\n'+err);
   } finally {
     child.kill();await closed;
     if(resolve(dir).startsWith(resolve(tmpdir(),'aga-publisher-test-'))) rmSync(dir,{recursive:true,force:true});

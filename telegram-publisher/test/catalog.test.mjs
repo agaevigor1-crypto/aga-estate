@@ -29,7 +29,9 @@ test('district then rooms, optional area and price, and actual links',()=>{
   assert.match(catalogView(s,store).text,/Каталог/);
   s=click(s,'section.districts');
   s=click(s,'district.8');
+  s=click(s,'deal.all');
   s=click(s,'rooms.2');
+  s=click(s,'rooms.done');
   s=click(s,'area.all');
   s=click(s,'price.all');
   let result=store.results(s);
@@ -43,6 +45,43 @@ test('district then rooms, optional area and price, and actual links',()=>{
   s=catalogHandle(s,{type:'text',text:'130000'}).state;
   assert.equal(store.results(s).rows[0].id,11);
   assert.ok(catalogHandle(s,{type:'callback',data:'cat:old:main'}).error);
+  db.close();
+});
+test('district rent supports multiple rooms and preserves the selected filters',()=>{
+  const db=new DatabaseSync(':memory:');
+  const store=createCatalog(db,[
+    {id:1,district:'Юнусабадский',rooms:1,rent:1,newbuild:0},
+    {id:2,district:'Юнусабадский',rooms:2,rent:1,newbuild:0},
+    {id:3,district:'Юнусабадский',rooms:3,rent:1,newbuild:0},
+    {id:4,district:'Юнусабадский',rooms:2,rent:0,newbuild:0},
+    {id:5,district:'Мирабадский',rooms:1,rent:1,newbuild:0},
+    {id:6,district:'Юнусабадский',rooms:5,rent:1,newbuild:0}]);
+  let s=click(catalogStart('districts'),'district.8');
+  s=click(s,'deal.rent');
+  s=click(s,'rooms.1');
+  s=click(s,'rooms.2');
+  assert.match(catalogView(s,store).text,/Комнатность · 1, 2/);
+  assert.ok(catalogView(s,store).reply_markup.inline_keyboard.flat().some(b=>b.text==='✓ 1'));
+  s=click(s,'rooms.done');
+  assert.match(catalogView(s,store).text,/Сделка · Аренда/);
+  assert.match(catalogView(s,store).text,/Комнатность · 1, 2/);
+  s=click(s,'area.all'); s=click(s,'price.all');
+  assert.deepEqual(store.results(s).rows.map(r=>r.id),[2,1]);
+  s=click(s,'rooms.pick'); s=click(s,'rooms.4'); s=click(s,'rooms.done');
+  assert.equal(s.stage,'results');
+  assert.deepEqual(store.results(s).rows.map(r=>r.id),[6,2,1]);
+  s=click(s,'rooms.pick'); s=click(s,'rooms.all');
+  assert.equal(store.results(s).total,4);
+  db.close();
+});
+test('legacy room selections remain visible and editable',()=>{
+  const db=new DatabaseSync(':memory:'),store=createCatalog(db,[]);
+  let s={stage:'area',section:'districts',district:'Мирабадский',rooms:2,rev:'old'};
+  assert.match(catalogView(s,store).text,/Комнатность · 2/);
+  s=click(s,'rooms.pick');
+  assert.ok(catalogView(s,store).reply_markup.inline_keyboard.flat().some(b=>b.text==='✓ 2'));
+  s=click(s,'rooms.done');
+  assert.equal(s.stage,'area');
   db.close();
 });
 test('new builds and rent are independent catalog sections',()=>{
