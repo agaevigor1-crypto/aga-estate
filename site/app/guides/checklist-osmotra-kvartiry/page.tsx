@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "../../components/SiteHeader";
 
 const siteUrl = "https://www.agaestate.uz";
 const pageUrl = siteUrl + "/guides/checklist-osmotra-kvartiry";
@@ -81,7 +80,6 @@ const checklist = [
 export default function ApartmentViewingGuidePage() {
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleData).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
       <article className="mx-auto max-w-4xl px-5 py-10 sm:px-6 sm:py-14">

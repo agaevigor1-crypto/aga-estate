@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { nrgSpecialOffers, offersSheetDate } from "../lib/nrg-special-offers";
 
-export default function SpecialOffersTicker({ lang }: { lang: "RU" | "UZ" }) {
+export default function SpecialOffersTicker({ lang }: { lang: "RU" | "UZ" | "EN" }) {
   const [paused, setPaused] = useState(false);
   const uz = lang === "UZ";
-  const label = uz ? "Maxsus takliflar" : "Специальные предложения";
+  const en = lang === "EN";
+  const label = uz ? "Maxsus takliflar" : en ? "Special offers" : "Специальные предложения";
   return (
     <section className="flex min-h-12 items-center gap-3 overflow-hidden border-y border-[#eadde1] bg-[#f8edf0] px-4 py-2 text-sm text-[#781e38] sm:px-6" aria-label={label}>
       <div className="max-w-32 shrink-0 sm:max-w-none">
@@ -21,7 +22,7 @@ export default function SpecialOffersTicker({ lang }: { lang: "RU" | "UZ" }) {
               {nrgSpecialOffers.slice(0, 8).map(({ id, project, terms: [offer] }) => (
                 <Link href={`/offers#${id}`} key={id} tabIndex={copy === 1 || !paused ? -1 : undefined}
                   className="whitespace-nowrap px-4 py-1 underline-offset-4 hover:underline">
-                  {project} · {uz ? `${offer.discount}% chegirma` : `скидка ${offer.discount}%`} · {offer.months} {uz ? "oy" : "мес."}
+                  {project} · {uz ? `${offer.discount}% chegirma` : en ? `${offer.discount}% off` : `скидка ${offer.discount}%`} · {offer.months} {uz ? "oy" : en ? "mo." : "мес."}
                 </Link>
               ))}
             </div>
@@ -30,7 +31,7 @@ export default function SpecialOffersTicker({ lang }: { lang: "RU" | "UZ" }) {
       </div>
       <button type="button" onClick={() => setPaused((value) => !value)} aria-pressed={paused}
         className="special-offers-pause shrink-0 rounded border border-[#d2acbb] px-2 py-1 text-xs font-semibold">
-        {paused ? (uz ? "Davom ettirish" : "Продолжить") : (uz ? "Pauza" : "Пауза")}
+        {paused ? (uz ? "Davom ettirish" : en ? "Resume" : "Продолжить") : (uz ? "Pauza" : en ? "Pause" : "Пауза")}
       </button>
     </section>
   );

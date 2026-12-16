@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import CommentModeration from "./CommentModeration";
-import SiteHeader from "../../components/SiteHeader";
 import { supabase } from "../../lib/supabase";
 
 type Submission = {
@@ -30,7 +29,7 @@ export default function ModerationPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  return <><SiteHeader /><main className="mx-auto max-w-5xl px-4 py-8">
+  return <><main className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin" className="text-[#781e38] underline">Вернуться в админку</Link>
     <h1 className="my-4 text-3xl font-bold">Модерация объявлений</h1>
     {error && <p role="alert">{error}</p>}

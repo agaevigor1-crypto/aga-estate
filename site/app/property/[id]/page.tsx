@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PropertyComments from "../../components/PropertyComments";
 import FavoriteButton from "../../account/FavoriteButton";
-import SiteHeader from "../../components/SiteHeader";
 import { notFound } from "next/navigation";
 import PropertyGallery from "../PropertyGallery";
 import { getPublishedPropertyById } from "../../lib/public-properties";
@@ -11,6 +10,8 @@ import ContactButton from "./ContactButton";
 import ShareListing from "../../components/ShareListing";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 import { getTashkentDistrict } from "../../lib/districts";
+import { getSiteLanguage } from "../../lib/site-language-server";
+import { siteText } from "../../lib/site-language";
 export const dynamic = 'force-dynamic';
 
 const siteUrl = "https://www.agaestate.uz";
@@ -84,6 +85,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PropertyPage({ params }: PageProps) {
   const { id } = await params;
+  const language = await getSiteLanguage();
   const property = await getPublishedPropertyById(id);
   if (!property) notFound();
 
@@ -100,16 +102,16 @@ export default async function PropertyPage({ params }: PageProps) {
   const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
 
   const facts: [string, string][] = [
-    ["Категория", (property.dealType === "rent" ? "Аренда" : "Продажа") + " · " + (property.propertyType === "commercial" ? "Коммерческое помещение" : property.propertyType === "newbuild" ? "Новостройка" : property.propertyType === "houses" ? "Дом" : "Квартира")],
-    ["Комнаты", property.rooms ? String(property.rooms) : "Не указано"],
-    ["Планировка", property.layout || "Не указано"],
-    ["Площадь", property.area ? `${property.area} м²` : "Не указано"],
-    ["Этаж", property.floor ? `${property.floor}${property.totalFloors ? ` из ${property.totalFloors}` : ""}` : "Не указано"],
-    ["Состояние", property.renovation || "Не указано"],
-    ["Жилой комплекс", property.complex || "Не указано"],
-    ["Район", property.district || "Не указано"],
-    ["Адрес", cleanListingAddress(property.address) || "Не указано"],
-    ["Ориентир", cleanListingLandmark(property.landmark) || "Не указано"],
+    [siteText(language, "Категория", "Toifa", "Category"), (property.dealType === "rent" ? siteText(language, "Аренда", "Ijara", "Rent") : siteText(language, "Продажа", "Sotuv", "For sale")) + " · " + (property.propertyType === "commercial" ? siteText(language, "Коммерческое помещение", "Tijorat binosi", "Commercial property") : property.propertyType === "newbuild" ? siteText(language, "Новостройка", "Yangi qurilish", "New build") : property.propertyType === "houses" ? siteText(language, "Дом", "Hovli", "House") : siteText(language, "Квартира", "Kvartira", "Apartment"))],
+    [siteText(language, "Комнаты", "Xonalar", "Bedrooms"), property.rooms ? String(property.rooms) : siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Планировка", "Reja", "Layout"), property.layout || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Площадь", "Maydon", "Area"), property.area ? `${property.area} m²` : siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Этаж", "Qavat", "Floor"), property.floor ? `${property.floor}${property.totalFloors ? ` ${siteText(language, "из", "dan", "of")} ${property.totalFloors}` : ""}` : siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Состояние", "Holati", "Condition"), property.renovation || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Жилой комплекс", "Turar joy majmuasi", "Residential complex"), property.complex || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Район", "Tuman", "District"), property.district || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Адрес", "Manzil", "Address"), cleanListingAddress(property.address) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Ориентир", "Mo‘ljal", "Landmark"), cleanListingLandmark(property.landmark) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
   ];
 
   const structuredData = {
@@ -149,18 +151,17 @@ export default async function PropertyPage({ params }: PageProps) {
         }}
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
-      <SiteHeader />
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         <nav aria-label="Хлебные крошки" className="mb-2 text-sm text-[#806b74]">
           <ol className="flex flex-wrap items-center gap-2">
-            <li><Link href="/" className="hover:text-[#8b304c] hover:underline">Главная</Link></li>
+            <li><Link href="/" className="hover:text-[#8b304c] hover:underline">{siteText(language, "Главная", "Bosh sahifa", "Home")}</Link></li>
             <li aria-hidden="true">›</li>
-            <li><Link href="/catalog" className="hover:text-[#8b304c] hover:underline">Каталог</Link></li>
+            <li><Link href="/catalog" className="hover:text-[#8b304c] hover:underline">{siteText(language, "Каталог", "Katalog", "Listings")}</Link></li>
             {district && (
               <>
                 <li aria-hidden="true">›</li>
-                <li><Link href={`/rayony/${district.slug}`} className="hover:text-[#8b304c] hover:underline">{district.name} район</Link></li>
+                <li><Link href={`/rayony/${district.slug}`} className="hover:text-[#8b304c] hover:underline">{district.name} {siteText(language, "район", "tumani", "District")}</Link></li>
               </>
             )}
             <li aria-hidden="true">›</li>
@@ -189,7 +190,7 @@ export default async function PropertyPage({ params }: PageProps) {
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <PropertyGallery photos={property.photos} title={property.title} />
           <div>
-            <h2 className="text-2xl font-bold">Характеристики объекта</h2>
+            <h2 className="text-2xl font-bold">{siteText(language, "Характеристики объекта", "Obyekt xususiyatlari", "Property details")}</h2>
             <div className="mt-5 divide-y divide-gray-200 border-y border-gray-200">
               {facts.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-4">
@@ -202,13 +203,13 @@ export default async function PropertyPage({ params }: PageProps) {
 <ContactButton phone={property.sellerPhone} />
             ) : (
               <p className="mt-7 rounded-xl bg-gray-100 px-6 py-4 text-center text-sm text-gray-500">
-                Телефон продавца не указан
+                {siteText(language, "Телефон продавца не указан", "Sotuvchi telefon raqamini ko‘rsatmagan", "Seller phone number is unavailable")}
               </p>
             )}
             {property.dealType === "sale" && property.price > 0 && ["USD", "UZS"].includes(property.currency.toUpperCase()) && (
               <Link href={`/mortgage?price=${property.price}&currency=${property.currency.toUpperCase()}`}
                 className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
-                Рассчитать ипотеку
+                {siteText(language, "Рассчитать ипотеку", "Ipoteka hisob-kitobi", "Calculate mortgage")}
               </Link>
             )}
           </div>
@@ -216,7 +217,7 @@ export default async function PropertyPage({ params }: PageProps) {
 
         {property.description && (
           <section className="mt-12">
-            <h2 className="text-2xl font-bold">Описание объекта</h2>
+            <h2 className="text-2xl font-bold">{siteText(language, "Описание объекта", "Obyekt tavsifi", "Property description")}</h2>
             <p className="mt-4 max-w-3xl whitespace-pre-line leading-7 text-gray-600">
               {property.description}
             </p>
@@ -227,7 +228,7 @@ export default async function PropertyPage({ params }: PageProps) {
 
       <footer className="mt-16 bg-[#28171e] px-6 py-8 text-center text-white">
         <p className="font-bold tracking-widest">A.G.A. ESTATE</p>
-        <p className="mt-2 text-sm text-white/70">Ваш надёжный партнёр в недвижимости Ташкента.</p>
+        <p className="mt-2 text-sm text-white/70">{siteText(language, "Ваш надёжный партнёр в недвижимости Ташкента.", "Toshkent ko‘chmas mulk bozorida ishonchli hamkoringiz.", "Your trusted real estate partner in Tashkent.")}</p>
         <p className="mt-3 text-sm">© 2026 A.G.A. Estate</p>
       </footer>
     </main>

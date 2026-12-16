@@ -6,7 +6,6 @@ import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
-import SiteHeader from "../components/SiteHeader";
 import { useMemo } from "react";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
@@ -14,6 +13,8 @@ import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
+import { useSiteLanguage } from "../components/SiteLanguage";
+import { districtText, siteText } from "../lib/site-language";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -49,6 +50,7 @@ export default function CatalogClientPage({
   properties: PublicProperty[];
   latestNews: PropertyNews[];
 }) {
+  const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const { category, district, rooms, renovation } = filters;
@@ -76,18 +78,17 @@ export default function CatalogClientPage({
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
 
       <section className="bg-[#28171e] px-6 py-14 text-white">
         <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">
           <div>
             <p className="mb-3 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
-            <h1 className="text-4xl font-semibold md:text-5xl">Каталог недвижимости в Ташкенте</h1>
+            <h1 className="text-4xl font-semibold md:text-5xl">{siteText(language, "Каталог недвижимости в Ташкенте", "Toshkent ko‘chmas mulk katalogi", "Tashkent property listings")}</h1>
             <p className="mt-4 max-w-xl text-sm leading-7 text-[#dfcbd1]">
-              Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.
+              {siteText(language, "Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.", "Sotuv, ijara, yangi qurilishlar va hovlilar. A.G.A. Estate’ning dolzarb takliflari.", "For sale, rentals, new builds and houses. Current listings from A.G.A. Estate.")}
             </p>
-            <nav aria-label="Контакты и социальные сети" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              <Link href="/#contacts" className="font-semibold underline underline-offset-4">Контакты</Link>
+            <nav aria-label={siteText(language, "Контакты и социальные сети", "Aloqa va ijtimoiy tarmoqlar", "Contacts and social networks")} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link href="/#contacts" className="font-semibold underline underline-offset-4">{siteText(language, "Контакты", "Aloqa", "Contacts")}</Link>
               {socialLinks.map(({ label, href }) => (
                 <a key={label} href={href} className="text-[#e0b3bf] underline underline-offset-4 hover:text-white">{label}</a>
               ))}
@@ -95,7 +96,7 @@ export default function CatalogClientPage({
           </div>
 
           <aside aria-labelledby="catalog-news-heading" className="rounded-2xl border border-white/15 bg-white/5 p-5">
-            <h2 id="catalog-news-heading" className="text-lg font-semibold">Новости недвижимости</h2>
+            <h2 id="catalog-news-heading" className="text-lg font-semibold">{siteText(language, "Новости недвижимости", "Ko‘chmas mulk yangiliklari", "Real estate news")}</h2>
             {latestNews.length > 0 && (
               <ul className="mt-2 divide-y divide-white/15">
                 {latestNews.map(({ id, title }) => (
@@ -106,8 +107,8 @@ export default function CatalogClientPage({
               </ul>
             )}
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
-              <Link href="/news" className="underline underline-offset-4">Все новости</Link>
-              <a href={telegramChannel} className="underline underline-offset-4">Канал в Telegram</a>
+              <Link href="/news" className="underline underline-offset-4">{siteText(language, "Все новости", "Barcha yangiliklar", "All news")}</Link>
+              <a href={telegramChannel} className="underline underline-offset-4">{siteText(language, "Канал в Telegram", "Telegram kanali", "Telegram channel")}</a>
             </div>
           </aside>
         </div>
@@ -116,7 +117,7 @@ export default function CatalogClientPage({
       <section className="relative mx-auto max-w-6xl px-6 py-10">
         <CatalogBanners />
         <div className="mb-8 flex flex-wrap gap-3">
-          {categories.map((item) => (
+          {categories.map((item, index) => (
             <button
               key={item.id}
               type="button"
@@ -128,44 +129,44 @@ export default function CatalogClientPage({
                   : "border-[#e4d4da] bg-white text-[#4b3540] hover:border-[#781e38]"
               }`}
             >
-              {item.label}
+              {siteText(language, item.label, ["Barcha obyektlar", "Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"][index], ["All properties", "For sale", "Rent", "New builds", "Houses", "Commercial properties"][index])}
             </button>
           ))}
         </div>
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">Фильтры поиска</h2>
+            <h2 className="text-xl font-semibold">{siteText(language, "Фильтры поиска", "Qidiruv filtrlari", "Search filters")}</h2>
             <div className="flex flex-wrap items-center gap-4 text-sm text-[#781e38]">
-              <Link href="/mortgage" className="underline underline-offset-4">Калькулятор ипотеки</Link>
-              <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">Сбросить фильтры</button>
+              <Link href="/mortgage" className="underline underline-offset-4">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</Link>
+              <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Район</span>
+              <span className="mb-2 block text-[#765d67]">{siteText(language, "Район", "Tuman", "District")}</span>
               <select value={district} onChange={(event) => updateSearch("district", event.target.value)} className={fieldClass}>
-                <option value="">Все районы</option>
-                {availableDistricts.map((item) => <option key={item} value={item}>{item}</option>)}
+                <option value="">{siteText(language, "Все районы", "Barcha tumanlar", "All districts")}</option>
+                {availableDistricts.map((item) => <option key={item} value={item}>{districtText(language, item)}</option>)}
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Комнаты</span>
+              <span className="mb-2 block text-[#765d67]">{siteText(language, "Комнаты", "Xonalar", "Bedrooms")}</span>
               <select value={rooms} onChange={(event) => updateSearch("rooms", event.target.value)} className={fieldClass}>
-                <option value="">Любое количество</option>
-                <option value="1">1 комната</option>
-                <option value="2">2 комнаты</option>
-                <option value="3">3 комнаты</option>
-                <option value="4">4 комнаты</option>
-                <option value="5">5 и более</option>
+                <option value="">{siteText(language, "Любое количество", "Istalgan son", "Any number")}</option>
+                <option value="1">1 {siteText(language, "комната", "xona", "room")}</option>
+                <option value="2">2 {siteText(language, "комнаты", "xona", "rooms")}</option>
+                <option value="3">3 {siteText(language, "комнаты", "xona", "rooms")}</option>
+                <option value="4">4 {siteText(language, "комнаты", "xona", "rooms")}</option>
+                <option value="5">{siteText(language, "5 и более", "5 va undan ko‘p", "5 or more")}</option>
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">Ремонт</span>
+              <span className="mb-2 block text-[#765d67]">{siteText(language, "Ремонт", "Ta’mir", "Renovation")}</span>
               <select value={renovation} onChange={(event) => updateSearch("renovation", event.target.value)} className={fieldClass}>
-                <option value="">Любое состояние</option>
-                <option value="yes">С ремонтом</option>
-                <option value="no">Без ремонта / требует ремонта</option>
+                <option value="">{siteText(language, "Любое состояние", "Istalgan holat", "Any condition")}</option>
+                <option value="yes">{siteText(language, "С ремонтом", "Ta’mirlangan", "Renovated")}</option>
+                <option value="no">{siteText(language, "Без ремонта / требует ремонта", "Ta’mirsiz / ta’mir talab qiladi", "Unrenovated / needs work")}</option>
               </select>
             </label>
           </div>
@@ -178,12 +179,12 @@ export default function CatalogClientPage({
               </label>
             ))}
           </div>
-          {invertedRange && <p role="alert" className="mt-4 text-sm text-red-800">Значение «от» должно быть меньше или равно значению «до».</p>}
+          {invertedRange && <p role="alert" className="mt-4 text-sm text-red-800">{siteText(language, "Значение «от» должно быть меньше или равно значению «до».", "‘Dan’ qiymati ‘gacha’ qiymatidan kichik yoki teng bo‘lishi kerak.", "The minimum value must not exceed the maximum.")}</p>}
         </div>
 
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">Объекты недвижимости</h2>
-          <span aria-live="polite" className="text-sm text-[#806b74]">Найдено: {filteredProperties.length}</span>
+          <h2 className="text-2xl font-semibold">{siteText(language, "Объекты недвижимости", "Ko‘chmas mulk obyektlari", "Properties")}</h2>
+          <span aria-live="polite" className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {filteredProperties.length}</span>
         </div>
 
         {filteredProperties.length > 0 ? (
@@ -196,11 +197,11 @@ export default function CatalogClientPage({
                     {property.photos[0] ? (
                       <img src={property.photos[0]} alt={property.title} className="h-full w-full object-contain" loading="lazy" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">Фотографии пока не добавлены</div>
+                      <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>
                     )}
                     {property.urgency === "urgent" && (
                       <span className="absolute left-4 top-4 z-10 rounded-full bg-red-600 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow">
-                        Срочно
+                        {siteText(language, "Срочно", "Shoshilinch", "Urgent")}
                       </span>
                     )}
                   </div>
@@ -212,9 +213,9 @@ export default function CatalogClientPage({
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
                       <p className="mt-1 text-xs text-[#806b74]">
                         {[
-                          property.rooms > 0 ? property.rooms + " комн." : "",
+                          property.rooms > 0 ? property.rooms + " " + siteText(language, "комн.", "xona", "rooms") : "",
                           property.area > 0 ? property.area + " м²" : "",
-                          property.floor > 0 ? property.floor + "/" + (property.totalFloors || "—") + " этаж" : "",
+                          property.floor > 0 ? property.floor + "/" + (property.totalFloors || "—") + " " + siteText(language, "этаж", "qavat", "floor") : "",
                         ].filter(Boolean).join(" · ")}
                       </p>
                     </div>
@@ -237,7 +238,7 @@ export default function CatalogClientPage({
                       </p>
                     )}
                     {property.landmark && <p className="mt-2 break-words text-sm text-[#806b74]">{cleanListingLandmark(property.landmark)}</p>}
-                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">Подробнее об объекте →</span>
+                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Подробнее об объекте", "Obyekt haqida batafsil", "View property details")} →</span>
                   </div>
                 </Link>
               </article>
@@ -245,7 +246,7 @@ export default function CatalogClientPage({
           </div>
         ) : (
           <div className="rounded-xl bg-white p-10 text-center text-[#806b74]">
-            Опубликованных объектов по выбранным параметрам пока нет.
+            {siteText(language, "Опубликованных объектов по выбранным параметрам пока нет.", "Tanlangan shartlar bo‘yicha e’lonlar topilmadi.", "No published properties match these filters yet.")}
           </div>
         )}
       </section>
