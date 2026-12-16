@@ -56,6 +56,7 @@ async function main() {
       // Never log a URL containing a bot token.
     }
   }
+  console.log("Configured Telegram credential candidates: " + candidates.length);
   if (!token) {
     console.log("::warning::No configured bot secret has permission to post to the target channel. No messages sent.");
     return;
