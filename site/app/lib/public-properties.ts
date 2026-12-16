@@ -1,5 +1,5 @@
 
-import { supabase } from "./supabase";
+import { supabase, publicPropertySupabase } from "./supabase";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
 
@@ -167,7 +167,7 @@ const propertySelect = `
 
 export async function getPublishedProperties(limit?: number, ids?: string[]): Promise<PublicProperty[]> {
   if (ids?.length === 0) return [];
-  let query = supabase
+  let query = publicPropertySupabase
     .from("properties")
     .select(propertySelect)
     .eq("is_published", true)
@@ -186,7 +186,7 @@ export async function getPublishedProperties(limit?: number, ids?: string[]): Pr
 export async function getPublishedPropertyById(
   id: string,
 ): Promise<PublicProperty | null> {
-  const { data, error } = await supabase
+  const { data, error } = await publicPropertySupabase
     .from("properties")
     .select(propertySelect)
     .eq("id", id)

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import FavoriteShare from "./FavoriteShare";
+import FavoriteCompare from "./FavoriteCompare";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { getListingFieldErrors, getListingTextHint } from "../lib/user-listing-check";
@@ -366,7 +367,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
             </div>
           </form>
         </section>}
-        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Избранные объекты", "Saralangan obyektlar", "Saved properties")}</h2><FavoriteShare items={favorites.flatMap((id) => {
+        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Избранные объекты", "Saralangan obyektlar", "Saved properties")}</h2><FavoriteCompare items={favorites.flatMap(id => { const p = publishedById.get(id); return p ? [p] : []; })} /><FavoriteShare items={favorites.flatMap((id) => {
           const item = publishedById.get(id);
           return item ? [{ id: item.id, title: item.title }] : [];
         })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
