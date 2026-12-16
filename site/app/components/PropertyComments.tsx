@@ -12,6 +12,7 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const dateFormat = new Intl.DateTimeFormat(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU", { dateStyle: "medium", timeZone: "Asia/Tashkent" });
+  const [revision, setRevision] = useState(0);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -25,6 +26,11 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (active) setSignedIn(Boolean(session?.user));
     });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     supabase.from("property_comments").select("id,body,created_at")
       .eq("property_id", propertyId).eq("status", "approved")
       .order("created_at", { ascending: false }).limit(50)
@@ -34,8 +40,8 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
           setLoadFailed(Boolean(error));
         }
       });
-    return () => { active = false; subscription.unsubscribe(); };
-  }, [propertyId]);
+    return () => { active = false; };
+  }, [propertyId, revision]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +66,8 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
         return;
       }
       setBody("");
-      setNotice(txt("Комментарий отправлен на модерацию.", "Izoh tekshiruvga yuborildi.", "Comment submitted for review."));
+      setNotice(txt("Комментарий опубликован.", "Izoh e’lon qilindi.", "Comment posted."));
+      setRevision(value => value + 1);
     } catch {
       setError(txt("Не удалось отправить комментарий. Попробуйте ещё раз.", "Izoh yuborilmadi. Qayta urinib ko‘ring.", "Could not post your comment. Try again."));
     } finally {
@@ -77,9 +84,9 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
             <form onSubmit={submit} className="mt-4 space-y-3">
               <label htmlFor="comment-body" className="block text-sm font-semibold">{txt("Ваш комментарий", "Izohingiz", "Your comment")}</label>
               <textarea id="comment-body" required minLength={3} maxLength={1000} rows={3} value={body}
-                onChange={(event) => setBody(event.target.value)}
+                onChange={(event) => { setBody(event.target.value); setNotice(""); }}
                 className="w-full rounded-xl border border-[#eadde1] p-3" />
-              <p className="text-sm text-gray-600">{txt("Пишите по теме объявления. Комментарии проходят проверку.", "E’lon mavzusida yozing. Izohlar tekshiriladi.", "Keep comments relevant. Comments are moderated.")}</p>
+              <p className="text-sm text-gray-600">{txt("Пишите по теме объявления.", "E’lon mavzusida yozing.", "Keep comments relevant.")}</p>
               <button type="submit" disabled={busy || body.trim().length < 3}
                 className="rounded-xl bg-[#781e38] px-4 py-2 font-semibold text-white disabled:opacity-60">
                 {busy ? txt("Отправляем…", "Yuborilmoqda…", "Posting…") : txt("Опубликовать комментарий", "Izohni e’lon qilish", "Post comment")}
