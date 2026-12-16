@@ -13,7 +13,7 @@ const { mortgagePrograms } = require("./programs.ts");
 const { monthlyPayment, quoteMortgage, paymentSchedule } = require("./mortgage-rules.ts");
 const program = (id) => mortgagePrograms.find((item) => item.id === id);
 const input = (overrides = {}) => ({ price: 600e6, downPercent: 20, months: 240,
-  phase: "construction", cardTurnover: true, income: "confirmed", cbuRate: 14, refinanceRate: null, ...overrides });
+  phase: "construction", coBorrower: false, income: "confirmed", cbuRate: 14, refinanceRate: null, ...overrides });
 
 test("NRG Orzudagi Uy uses the 50% down-payment tier", () => {
   const nrg = program("asaka-orzu");
@@ -48,14 +48,15 @@ test("OFB uses loan amount, not price, for the 480m threshold", () => {
   assert.equal(quoteMortgage(ofb, input({ phase: "registered", refinanceRate: 18 })).parts[0].rate, 18);
 });
 
-test("OFB income and Ipoteka-bank card requirements affect eligibility", () => {
+test("OFB income and Ipoteka-bank co-borrower requirements affect eligibility", () => {
   const ofb = program("ofb-nadezhnaya");
   assert.equal(quoteMortgage(ofb, input({ income: "unverified" })).requiredDown, 25);
   assert.equal(quoteMortgage(ofb, input({ price: 800e6, downPercent: 25, income: "unverified" })).reason, "income");
   assert.equal(quoteMortgage(ofb, input({ price: 800e6, downPercent: 25, income: "self-employed" })).requiredDown, 30);
   const ipoteka = program("ipoteka-imkoniyat");
-  assert.equal(quoteMortgage(ipoteka, input({ cardTurnover: false })).requiredDown, 50);
-  assert.equal(quoteMortgage(ipoteka, input({ downPercent: 30, income: "self-employed" })).parts[0].rate, 23);
+  assert.equal(quoteMortgage(ipoteka, input({ income: "self-employed" })).reason, "co-borrower");
+  assert.equal(quoteMortgage(ipoteka, input({ downPercent: 30, income: "self-employed", coBorrower: true })).parts[0].rate, 23);
+  assert.equal(quoteMortgage(ipoteka, input({ downPercent: 20, income: "confirmed" })).status, "ok");
   assert.deepEqual(quoteMortgage(ipoteka, input({ price: 800e6, downPercent: 25, phase: "registered" })).parts.map(p => p.rate), [18, 23]);
 });
 
@@ -82,4 +83,13 @@ test("term grids and amortization preserve principal across different durations"
   const schedule = paymentSchedule(quote.parts, 220);
   assert.equal(schedule.at(-1).balance, 0);
   assert.ok(Math.abs(schedule.reduce((sum, row) => sum + row.principal, 0) - quote.loan) < 0.01);
+});
+
+test("Ipak Yuli NRG business uses published term bands", () => {
+  const ipak = program("ipak-business");
+  assert.equal(ipak.nrg, true);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 30, months: 48 })).parts[0].rate, 0);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 30, months: 51 })).parts[0].rate, 7);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 50, months: 60 })).parts[0].rate, 0);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 40, months: 70 })).parts[0].rate, 10);
 });

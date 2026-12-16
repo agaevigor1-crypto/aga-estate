@@ -28,15 +28,18 @@ export type MortgageProgram = {
   maxMonths: number | null;
   minDownAboveThreshold?: number;
   threshold?: number;
-  noCardTurnoverMinDown?: number;
   incomeRules?: { unverifiedMaxLoan: number; unverifiedMinDown: number; selfEmployedMinDownAbove: number };
   selfEmployedMinDown?: number;
   selfEmployedRate?: number;
+  requiresCoBorrower?: boolean;
   phases?: ("construction" | "registered")[];
   archived?: boolean;
+  archiveUntil?: string;
   userProvided?: boolean;
   maxDownExclusive?: number;
   nrg?: boolean;
+  termBands?: boolean;
+  businessOnly?: boolean;
   source?: string;
   tariffs: MortgageTariff[];
 };
@@ -54,7 +57,7 @@ const parkingTariffs = [25, 30, 40, 50, 60].flatMap((down, row) =>
   )),
 );
 const businessTariffs = [30, 40, 50].flatMap((down, row) =>
-  [60, 84, 120].map((months, column) => same(down, [[7, 13, 16], [3, 10, 15], [0, 5, 12]][row][column], months)),
+  [36, 50, 60, 84, 120].map((months, column) => same(down, [[0, 0, 7, 13, 16], [0, 0, 3, 10, 15], [0, 0, 0, 5, 12]][row][column], months)),
 );
 const harakatTariffs = [30, 35, 40].flatMap((down) =>
   [12, 24, 36].filter((months) => down >= 35 || months <= 24)
@@ -98,8 +101,8 @@ export const mortgagePrograms: MortgageProgram[] = ([
   },
   {
     id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group", nrg: true,
-    minLoan: 50e6, maxLoan: 1.7e9, maxMonths: 240, threshold: 480e6, noCardTurnoverMinDown: 50,
-    selfEmployedMinDown: 30, selfEmployedRate: 23,
+    minLoan: 50e6, maxLoan: 1.7e9, maxMonths: 240, threshold: 480e6,
+    selfEmployedMinDown: 30, selfEmployedRate: 23, requiresCoBorrower: true,
     source: "https://www.ipotekabank.uz/ru/crediting/mortgage/imkoniyat/maftun-makon/",
     tariffs: [{ minDown: 15, construction: split(480e6, 20, 23), registered: split(480e6, 18, 23) }],
   },
@@ -122,11 +125,13 @@ export const mortgagePrograms: MortgageProgram[] = ([
     tariffs: [same(0, 24)],
   },
   {
-    id: "asaka-harakat", bank: "Asakabank", name: "Harakat", kind: "commercial",
+    id: "asaka-harakat", bank: "Asakabank", name: "Harakat", kind: "commercial", developer: "NRG-BI", nrg: true, archived: true, archiveUntil: "31.10.2026",
+    source: "https://nrg-bi.uz/uz-ru/promotion/harakat",
     maxLoan: 10e9, maxMonths: 36, tariffs: harakatTariffs,
   },
   {
-    id: "ipak-business", bank: "Ipak Yo‘li", name: "Business Ipoteka 1", kind: "commercial",
+    id: "ipak-business", bank: "Ipak Yo‘li", name: "Biznes Imkoniyat", kind: "commercial", developer: "NRG-BI", nrg: true, termBands: true, businessOnly: true,
+    source: "https://ru.ipakyulibank.uz/legal/credit/biznes-ipoteka-nrg-bi",
     maxLoan: 10e9, maxMonths: 120, tariffs: businessTariffs,
   },
   // Saved workbook scenarios. They remain opt-in until the bank confirms current terms.

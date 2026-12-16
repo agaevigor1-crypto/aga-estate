@@ -5,7 +5,7 @@ export type MortgageInputs = {
   downPercent: number;
   months: number;
   phase: "construction" | "registered";
-  cardTurnover: boolean;
+  coBorrower?: boolean;
   income?: "confirmed" | "self-employed" | "unverified";
   cbuRate: number;
   refinanceRate: number | null;
@@ -16,7 +16,7 @@ export type MortgageInputs = {
 export type LoanPart = { amount: number; rate: number; months: number; payment: number; interest: number };
 export type MortgageQuote = {
   status: "ok" | "ineligible" | "needs-rate";
-  reason?: "input" | "down" | "down-range" | "term" | "limit" | "minimum" | "rate" | "commercial-rate" | "income" | "phase";
+  reason?: "input" | "down" | "down-range" | "term" | "limit" | "minimum" | "rate" | "commercial-rate" | "income" | "phase" | "co-borrower";
   requiredDown?: number;
   loan: number;
   parts: LoanPart[];
@@ -33,15 +33,15 @@ export function monthlyPayment(principal: number, rate: number, months: number) 
   return Number.isFinite(payment) ? payment : null;
 }
 
-export function requiredDown(program: MortgageProgram, loan: number, cardTurnover: boolean, income: MortgageInputs["income"] = "confirmed") {
+export function requiredDown(program: MortgageProgram, loan: number, income: MortgageInputs["income"] = "confirmed") {
   const base = Math.min(...program.tariffs.map((tariff) => tariff.minDown));
   const above = program.threshold && loan > program.threshold ? program.minDownAboveThreshold ?? 0 : 0;
   const incomeDown = income === "unverified" ? program.incomeRules?.unverifiedMinDown ?? 0
     : income === "self-employed" && program.threshold && loan > program.threshold ? program.incomeRules?.selfEmployedMinDownAbove ?? 0 : 0;
   if (income === "self-employed" && program.selfEmployedMinDown) {
-    return Math.max(program.selfEmployedMinDown, above, incomeDown, cardTurnover ? 0 : program.noCardTurnoverMinDown ?? 0);
+    return Math.max(program.selfEmployedMinDown, above, incomeDown);
   }
-  return Math.max(base, above, incomeDown, cardTurnover ? 0 : program.noCardTurnoverMinDown ?? 0);
+  return Math.max(base, above, incomeDown);
 }
 
 function rateValue(rate: RateRule["base"], input: MortgageInputs) {
@@ -52,8 +52,9 @@ function rateValue(rate: RateRule["base"], input: MortgageInputs) {
 
 export function findTariff(program: MortgageProgram, input: MortgageInputs): MortgageTariff | undefined {
   return program.tariffs.filter((tariff) =>
-    tariff.minDown <= input.downPercent + 1e-8 && (!tariff.months || tariff.months === input.months)
-  ).sort((a, b) => b.minDown - a.minDown)[0];
+    tariff.minDown <= input.downPercent + 1e-8 && (!tariff.months ||
+      (program.termBands ? input.months <= tariff.months : tariff.months === input.months))
+  ).sort((a, b) => b.minDown - a.minDown || (a.months ?? Infinity) - (b.months ?? Infinity))[0];
 }
 
 export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): MortgageQuote {
@@ -65,9 +66,10 @@ export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): 
       input.price <= 0 || input.downPercent < 0 || input.downPercent >= 100 || loan <= 0 ||
       !Number.isInteger(input.months) || input.months < 1) return fail("input");
   if (program.phases && !program.phases.includes(input.phase)) return fail("phase");
+  if (input.income === "self-employed" && program.requiresCoBorrower && !input.coBorrower) return fail("co-borrower");
   if (input.income === "unverified" && program.kind === "housing" && !program.incomeRules) return fail("income");
   if (input.income === "unverified" && program.incomeRules && loan > program.incomeRules.unverifiedMaxLoan) return fail("income");
-  const minDown = requiredDown(program, loan, input.cardTurnover, input.income);
+  const minDown = requiredDown(program, loan, input.income);
   if (input.downPercent + 1e-8 < minDown) return fail("down", minDown);
   if (program.maxDownExclusive !== undefined && input.downPercent >= program.maxDownExclusive) return fail("down-range");
   if (program.maxMonths !== null && input.months > program.maxMonths) return fail("term");
