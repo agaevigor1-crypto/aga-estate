@@ -15,6 +15,7 @@ import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-displa
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { districtText, siteText } from "../lib/site-language";
+import { NewYearRibbon } from "../components/NewYear2027";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -46,18 +47,25 @@ const fieldClass =
 export default function CatalogClientPage({
   properties,
   latestNews,
+  newYearOfferIds,
 }: {
   properties: PublicProperty[];
   latestNews: PropertyNews[];
+  newYearOfferIds: string[];
 }) {
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const { category, district, rooms, renovation } = filters;
+  const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
+  const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
 
   function updateSearch(key?: string, value?: string) {
     const params = new URLSearchParams(window.location.search);
-    if (!key) filterKeys.forEach((filter) => params.delete(filter));
+    if (!key) {
+      filterKeys.forEach((filter) => params.delete(filter));
+      params.delete("newYear");
+    }
     else if (value) params.set(key, value);
     else params.delete(key);
     const query = params.toString();
@@ -72,7 +80,9 @@ export default function CatalogClientPage({
     );
   }, [properties]);
 
-  const filteredProperties = useMemo(() => properties.filter((property) => matchesFilters(property, filters)), [properties, filters]);
+  const filteredProperties = useMemo(() => properties.filter((property) =>
+    matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
+  ), [properties, filters, newYearOfferIds, newYearOnly]);
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
     .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
 
@@ -182,11 +192,22 @@ export default function CatalogClientPage({
           {invertedRange && <p role="alert" className="mt-4 text-sm text-red-800">{siteText(language, "Значение «от» должно быть меньше или равно значению «до».", "‘Dan’ qiymati ‘gacha’ qiymatidan kichik yoki teng bo‘lishi kerak.", "The minimum value must not exceed the maximum.")}</p>}
         </div>
 
-        <div className="mb-5 flex items-center justify-between">
+        <div id="listings" className="mb-5 flex scroll-mt-24 items-center justify-between">
           <h2 className="text-2xl font-semibold">{siteText(language, "Объекты недвижимости", "Ko‘chmas mulk obyektlari", "Properties")}</h2>
           <span aria-live="polite" className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {filteredProperties.length}</span>
         </div>
 
+        {hasNewYearOffers && (
+          <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-[#d7b683] bg-[#fff4df] px-3 py-2 text-sm font-semibold text-[#52172b]">
+            <input
+              type="checkbox"
+              checked={newYearOnly}
+              onChange={(event) => updateSearch("newYear", event.target.checked ? "1" : undefined)}
+              className="accent-[#52172b]"
+            />
+            {siteText(language, "Новогодние предложения", "Yangi yil takliflari", "New Year offers")}
+          </label>
+        )}
         {filteredProperties.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProperties.map((property) => (
@@ -206,6 +227,7 @@ export default function CatalogClientPage({
                     )}
                   </div>
                   <div className="p-4">
+                    {newYearOfferIds.includes(property.id) && <NewYearRibbon language={language} />}
                     <div className="mb-3 border-b border-[#eadde1] pb-3">
                       <p className="text-xl font-bold text-[#28171e]">
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}

@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
+import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
@@ -92,10 +93,12 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews, tickerNews, latestProperties }: {
+export default function HomeClient({ latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
   latestNews: PropertyNews[];
   tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
+  showNewYear: boolean;
+  newYearOfferIds: string[];
 }) {
   const router = useRouter();
   const { language: lang } = useSiteLanguage();
@@ -231,6 +234,12 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
         </div>
       </section>
 
+      {showNewYear && (
+        <div className="px-4 sm:px-6">
+          <NewYearBanner language={lang} hasOffers={newYearOfferIds.length > 0} />
+        </div>
+      )}
+
       {latestProperties.length > 0 && (
         <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
@@ -262,6 +271,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
                     )}
                   </div>
                   <div className="p-4">
+                    {newYearOfferIds.includes(property.id) && <NewYearRibbon language={lang} />}
                     <p className="text-xl font-bold text-[#28171e]">
                       {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
