@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
+import { NewYearHeroDecor } from "./components/NewYearDecor";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
@@ -148,10 +149,11 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
         </section>
       )}
 
-      <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
+      <section className="estate-city-hero aga-winter-hero aga-winter-home relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
+        <NewYearHeroDecor />
 
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
+        <div className="relative z-[2] mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}

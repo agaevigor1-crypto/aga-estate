@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
+import { NewYearSnowSwitch } from "./NewYearDecor";
 import { districtText, siteText } from "../lib/site-language";
 
 const categories = [
@@ -40,14 +41,14 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
             <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
-            <span className="border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a]">/ Этажи</span>
+            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-3 text-sm">
+          <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
-            <Link href="/#contacts" className="text-[#4b3540] hover:text-[#781e38] focus-visible:underline">{t.contacts}</Link>
+            <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline sm:inline">{t.contacts}</Link>
             <LanguageSelector />
             <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{signedIn && <span className="mr-1 text-green-700" aria-hidden="true">●</span>}{t.account}{signedIn && <span className="sr-only"> · {siteText(language, "Вы вошли", "Siz kirdingiz", "Signed in")}</span>}</Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
@@ -61,7 +62,9 @@ export default function SiteHeader() {
                   {label}
                 </a>
               ))}
+              <NewYearSnowSwitch />
             </nav>
+            <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
             <Link href="/admin" className="text-[#75666b] underline-offset-4 hover:text-[#781e38] hover:underline focus-visible:underline 2xl:absolute 2xl:bottom-3 2xl:right-4">
               {t.admin}
             </Link>

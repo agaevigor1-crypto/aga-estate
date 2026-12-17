@@ -92,7 +92,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const language = await getSiteLanguage();
   const { active: showNewYearDecor } = getNewYearCampaign();
   return (
-    <html lang={language.toLowerCase()} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={language.toLowerCase()} data-new-year={showNewYearDecor ? "2027" : undefined} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <VisitTracker />
         <MetricaTracker />
@@ -103,9 +103,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           }}
         />
         <SiteLanguageProvider initialLanguage={language}>
-          <SiteHeader />
-          {showNewYearDecor && <NewYearDecor />}
-          {children}
+          <NewYearDecor active={showNewYearDecor}>
+            <SiteHeader />
+            {children}
+          </NewYearDecor>
         </SiteLanguageProvider>
       </body>
     </html>
