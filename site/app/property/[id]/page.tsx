@@ -11,6 +11,8 @@ import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "
 import { getTashkentDistrict } from "../../lib/districts";
 import { getSiteLanguage } from "../../lib/site-language-server";
 import { siteText } from "../../lib/site-language";
+import { getNewYearCampaign } from "../../lib/new-year-2027";
+import { NewYearRibbon } from "../../components/NewYear2027";
 export const dynamic = 'force-dynamic';
 
 const siteUrl = "https://www.agaestate.uz";
@@ -177,6 +179,9 @@ export default async function PropertyPage({ params }: PageProps) {
             </span>
           )}
           <h1 className="mt-3 break-words text-3xl font-bold md:text-4xl">{listingDisplayTitle(property)}</h1>
+          {getNewYearCampaign().offerIds.includes(property.id) && (
+            <div className="mt-3"><NewYearRibbon language={language} /></div>
+          )}
           {property.landmark && <p className="mt-4 break-words text-white/75">{cleanListingLandmark(property.landmark)}</p>}
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}
