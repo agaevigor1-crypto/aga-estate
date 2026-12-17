@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
+import SaveSearchButton from "./SaveSearchButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
 import { useMemo } from "react";
@@ -149,6 +150,7 @@ export default function CatalogClientPage({
             <h2 className="text-xl font-semibold">{siteText(language, "Фильтры поиска", "Qidiruv filtrlari", "Search filters")}</h2>
             <div className="flex flex-wrap items-center gap-4 text-sm text-[#781e38]">
               <Link href="/mortgage" className="underline underline-offset-4">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</Link>
+              <SaveSearchButton />
               <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>
           </div>
