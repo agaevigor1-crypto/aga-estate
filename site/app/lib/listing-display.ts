@@ -1,3 +1,21 @@
+import type { SiteLanguage } from "../components/SiteLanguage";
+import { districtText, siteText } from "./site-language";
+
+export function listingCardFacts(listing: {
+  district?: string | null; rooms?: number; area?: number; floor?: number; totalFloors?: number;
+}, language: SiteLanguage) {
+  const district = listing.district?.trim() ?? "";
+  const districtLabel = district && language === "RU" && !/район/i.test(district)
+    ? `${district} район` : districtText(language, district);
+  return [
+    districtLabel,
+    listing.rooms && listing.rooms > 0 ? `${listing.rooms} ${siteText(language, "комн.", "xona", "rooms")}` : "",
+    listing.area && listing.area > 0 ? `${listing.area} м²` : "",
+    listing.floor && listing.floor > 0
+      ? `${listing.floor}/${listing.totalFloors || "—"} ${siteText(language, "этаж", "qavat", "floor")}` : "",
+  ].filter(Boolean).join(" · ");
+}
+
 type ListingLocation = {
   title: string;
   district?: string | null;

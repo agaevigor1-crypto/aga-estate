@@ -173,6 +173,9 @@ export default async function PropertyPage({ params }: PageProps) {
         <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
           <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
+          {property.cadastralVerified && <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-900" title={siteText(language, "Объект сверен с кадастровым реестром", "Obyekt kadastr reyestri bilan solishtirilgan", "Property matched to the cadastral register")}>
+              {siteText(language, "ПРОВЕРЕНО", "TEKSHIRILDI", "VERIFIED")}
+            </span>}
           {property.urgency && (
             <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
               Срочность: {getUrgencyOption(property.urgency).label}

@@ -2,14 +2,12 @@ import SiteHeader from "./components/SiteHeader";
 import { getSiteLanguage } from "./lib/site-language-server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import "@fontsource-variable/manrope";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import VisitTracker from "./components/VisitTracker";
 import MetricaTracker from "./components/MetricaTracker";
 import { SiteLanguageProvider } from "./components/SiteLanguage";
-
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 const siteUrl = "https://www.agaestate.uz";
 
@@ -89,7 +87,7 @@ const organizationStructuredData = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getSiteLanguage();
   return (
-    <html lang={language.toLowerCase()} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={language.toLowerCase()} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <VisitTracker />
         <MetricaTracker />

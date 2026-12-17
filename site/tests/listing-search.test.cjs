@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+
+require.extensions['.ts'] = (module, filename) => {
+  const source = fs.readFileSync(filename, 'utf8');
+  const output = ts.transpileModule(source, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
+  module._compile(output, filename);
+};
+const {matchesListingSearch} = require('../app/lib/listing-search.ts');
+const {readFilters, matchesFilters} = require('../app/catalog/filters.ts');
+const listing = {title:'Квартира рядом с метро', district:'Юнусабадский', complex:'OZ Mahall',
+  rooms:2, area:75, floor:10, totalFloors:16, category:'sale', propertyType:'apartment',
+  dealType:'sale', currency:'USD', price:97000, renovation:'Евроремонт'};
+
+test('case, fragments, typo and multiple terms', () => {
+  for (const query of ['ЮНУСАБАД', 'юнуса', 'Mah', 'кваритра', 'квартира на юнусабаде', '2 комн'])
+    assert.equal(matchesListingSearch(query, listing), true, query);
+  assert.equal(matchesListingSearch('Чиланзар', listing), false);
+  assert.equal(matchesListingSearch('юнусабад другой', listing), false);
+});
+test('Russian, Uzbek and English names and terms', () => {
+  for (const query of ['Yunusobod', 'YUNUSABAD', 'apartment Yunusobod', '2 xona', 'sotuv kvartira', 'rent']) {
+    assert.equal(matchesListingSearch(query, listing), query !== 'rent', query);
+  }
+  assert.equal(matchesListingSearch('Chilonzor', {district:'Чиланзарский'}), true);
+  assert.equal(matchesListingSearch('Mirzo Ulug‘bek', {district:'Мирзо-Улугбекский'}), true);
+});
+test('search combines with existing filters and own draft fields', () => {
+  assert.equal(matchesFilters(listing, readFilters(new URLSearchParams('q=yunusobod&rooms=2'))), true);
+  assert.equal(matchesFilters(listing, readFilters(new URLSearchParams('q=yunusobod&rooms=3'))), false);
+  assert.equal(matchesListingSearch('ijara', {category:'rent', district:'Мирабадский'}), true);
+  assert.equal(matchesListingSearch('Mirobod', {category:'rent', district:'Мирабадский'}), true);
+});

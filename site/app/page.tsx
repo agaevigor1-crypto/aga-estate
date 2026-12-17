@@ -12,8 +12,8 @@ export default async function Home() {
     getPublishedProperties(6),
     offerIds.length ? getPublishedProperties(undefined, offerIds) : [],
   ]);
-  const latestProperties = properties.map(({ id, title, price, currency, district, area, rooms, photos }) => ({
-    id, title, price, currency, district, area, rooms, photo: photos[0],
+  const latestProperties = properties.map(({ id, title, price, currency, district, area, rooms, floor, totalFloors, photos, cadastralVerified }) => ({
+    id, title, price, currency, district, area, rooms, floor, totalFloors, cadastralVerified, photo: photos[0],
   }));
   const tickerNews = [...news.slice(0, 3)];
   const nrgNews = news.find(article => article.source.name === "NRG-BI");

@@ -4,14 +4,18 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
+import ListingSearchField from "../components/ListingSearchField";
+import ListingCategorySelect from "../components/ListingCategorySelect";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import PropertyMap from "../components/PropertyMap";
+import { isWithinBounds, type MapBounds } from "../lib/property-location";
 import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
-import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
+import { cleanListingLandmark, listingCardFacts, listingDisplayTitle } from "../lib/listing-display";
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { districtText, siteText } from "../lib/site-language";
@@ -59,6 +63,8 @@ export default function CatalogClientPage({
   const { category, district, rooms, renovation } = filters;
   const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
+  const [mapOpen, setMapOpen] = useState(false);
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
 
   function updateSearch(key?: string, value?: string) {
     const params = new URLSearchParams(window.location.search);
@@ -80,9 +86,13 @@ export default function CatalogClientPage({
     );
   }, [properties]);
 
-  const filteredProperties = useMemo(() => properties.filter((property) =>
+  const matches = useMemo(() => properties.filter((property) =>
     matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
   ), [properties, filters, newYearOfferIds, newYearOnly]);
+  const pins = useMemo(() => matches.flatMap(({ id, title, location }) => location ? [{ id, title, location }] : []), [matches]);
+  const filteredProperties = mapOpen
+    ? matches.filter(({ location }) => location && (!bounds || isWithinBounds(location, bounds)))
+    : matches;
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
     .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
 
@@ -149,8 +159,13 @@ export default function CatalogClientPage({
             <h2 className="text-xl font-semibold">{siteText(language, "Фильтры поиска", "Qidiruv filtrlari", "Search filters")}</h2>
             <div className="flex flex-wrap items-center gap-4 text-sm text-[#781e38]">
               <Link href="/mortgage" className="underline underline-offset-4">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</Link>
-              <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
+              <button type="button" aria-expanded={mapOpen} onClick={() => { setBounds(null); setMapOpen(!mapOpen); }} className={mapOpen ? "rounded-lg bg-[#781e38] px-3 py-2 font-semibold text-white" : "rounded-lg border border-[#eadde1] px-3 py-2 font-semibold"}>{siteText(language, "Карта", "Xarita", "Map")}</button>
+              <button type="button" onClick={() => { setMapOpen(false); setBounds(null); updateSearch(); }} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>
+          </div>
+          <div className="mb-5 grid gap-4 md:grid-cols-[2fr_1fr]">
+            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} />
+            <ListingCategorySelect value={category} onChange={value => updateSearch("category", value === "all" ? "" : value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
@@ -208,6 +223,10 @@ export default function CatalogClientPage({
             {siteText(language, "Новогодние предложения", "Yangi yil takliflari", "New Year offers")}
           </label>
         )}
+        {mapOpen && <div className="mb-5 space-y-2">
+          <p className="text-sm text-[#806b74]">{siteText(language, "Перемещайте карту для поиска. Показаны объявления с точкой в видимой области.", "Qidirish uchun xaritani siljiting. Ko‘rinadigan hududdagi nuqtali e’lonlar ko‘rsatiladi.", "Move the map to search. Listings with pins in the visible area are shown.")}</p>
+          <PropertyMap pins={pins} onBoundsChange={setBounds} />
+        </div>}
         {filteredProperties.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProperties.map((property) => (
@@ -234,11 +253,7 @@ export default function CatalogClientPage({
                       </p>
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
                       <p className="mt-1 text-xs text-[#806b74]">
-                        {[
-                          property.rooms > 0 ? property.rooms + " " + siteText(language, "комн.", "xona", "rooms") : "",
-                          property.area > 0 ? property.area + " м²" : "",
-                          property.floor > 0 ? property.floor + "/" + (property.totalFloors || "—") + " " + siteText(language, "этаж", "qavat", "floor") : "",
-                        ].filter(Boolean).join(" · ")}
+                        {listingCardFacts(property, language)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -248,6 +263,7 @@ export default function CatalogClientPage({
                         : (property.dealType === "rent" ? "Аренда" : "Продажа") + " · " + categoryLabels[property.category]) +
                         (property.complex ? " · " + property.complex : "")}
                     </p>
+                    {property.cadastralVerified && <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900" title={siteText(language, "Объект сверен с кадастровым реестром", "Obyekt kadastr reyestri bilan solishtirilgan", "Property matched to the cadastral register")}>{siteText(language, "ПРОВЕРЕНО", "TEKSHIRILDI", "VERIFIED")}</span>}
                     {property.urgency && property.urgency !== "urgent" && (
                       <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
                         Срочность: {getUrgencyOption(property.urgency).label}

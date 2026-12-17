@@ -12,10 +12,19 @@ import { categoryLabels } from "../lib/public-properties";
 import type { User } from "@supabase/supabase-js";
 import { propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
 import { useSiteLanguage } from "../components/SiteLanguage";
-import { siteText } from "../lib/site-language";
+import { districtText, siteText } from "../lib/site-language";
+import { districts, resolveDistrict } from "../lib/listing-districts";
+import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
+import { PropertyLocationField } from "../components/PropertyMap";
+import ListingSearchField from "../components/ListingSearchField";
+import ListingCategorySelect from "../components/ListingCategorySelect";
+import { matchesListingSearch } from "../lib/listing-search";
+import { listingCardFacts } from "../lib/listing-display";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
+  location?: PropertyLocation | null;
+  cadastral_number?: string;
   title: string; category: "sale" | "rent" | "newbuild" | "houses"; district: string; complex: string;
   rooms: string; area: string; floor: string; totalFloors: string; price: string; phone: string;
   address: string; landmark: string; description: string;
@@ -63,6 +72,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
   const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
+  const [listingQuery, setListingQuery] = useState("");
+  const [listingCategory, setListingCategory] = useState("all");
   const [listingImages, setListingImages] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
@@ -79,6 +90,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [posterType, setPosterType] = useState<"owner" | "realtor">("owner");
   const [amenities, setAmenities] = useState<PropertyAmenityId[]>([]);
   const publishedById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties]);
+  const visibleSubmissions = useMemo(() => submissions.filter(item =>
+    (statusFilter === "all" || item.status === statusFilter) &&
+    (listingCategory === "all" || String(item.payload.category) === listingCategory) &&
+    matchesListingSearch(listingQuery, item.payload)
+  ), [submissions, statusFilter, listingCategory, listingQuery]);
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_TELEGRAM_AUTH_DISABLED === "true") return;
@@ -167,7 +183,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setTouchedFields([]);
     draftId.current = null;
     setEditing(item);
-    setDraft({ ...emptyDraft, ...item?.payload });
+    setDraft({
+      ...emptyDraft, ...item?.payload,
+      district: resolveDistrict(item?.payload.district ?? ""),
+      location: readPropertyLocation(item?.payload.location),
+    });
     setCondition(item?.payload.condition ?? "");
     setLayout(item?.payload.layout ?? "");
     setMortgageAvailable(Boolean(item?.payload.mortgage_available));
@@ -352,20 +372,29 @@ export default function AccountClient({ properties }: { properties: PublicProper
         {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
-            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.name || field.type === "file") return;
+            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !field.name || field.type === "file") return;
             setTouchedFields((current) => current.includes(field.name) ? current : [...current, field.name]);
           }} className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="text-sm sm:col-span-2">{txt("Заголовок", "Sarlavha", "Title")} *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
             <label className="text-sm">{txt("Тип объявления", "E’lon turi", "Listing type")}<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
             <label className="text-sm">{txt("Цена, у.е.", "Narxi, sh.b.", "Price, USD")} *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
             <label className="text-sm">{txt("Жилой комплекс", "Turar joy majmuasi", "Residential complex")}<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
-            <label className="text-sm">{txt("Район", "Tuman", "District")} *<input name="district" aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })} />{fieldMessage("district")}</label>
+            <label className="text-sm">{txt("Район", "Tuman", "District")} *
+              <select name="district" required aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })}>
+                <option value="">{txt("Выберите район", "Tumanni tanlang", "Select district")}</option>
+                {districts.map((item) => <option key={item} value={item}>{districtText(language, item)}</option>)}
+              </select>{fieldMessage("district")}
+            </label>
             <label className="text-sm">{txt("Комнат", "Xonalar", "Bedrooms")}<input className={inputClass} type="number" min="0" value={draft.rooms} onChange={(e) => setDraft({ ...draft, rooms: e.target.value })} /></label>
             <label className="text-sm">{txt("Площадь, м²", "Maydon, m²", "Area, m²")} *<input name="area" aria-invalid={Boolean(fieldErrors.area)} aria-describedby={fieldErrors.area ? "listing-error-area" : undefined} className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />{fieldMessage("area")}</label>
             <label className="text-sm">{txt("Этаж", "Qavat", "Floor")} *<input name="floor" aria-invalid={Boolean(fieldErrors.floor)} aria-describedby={fieldErrors.floor ? "listing-error-floor" : undefined} className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} />{fieldMessage("floor")}</label>
             <label className="text-sm">{txt("Этажность дома", "Uy qavatlari", "Total floors")} *<input name="totalFloors" aria-invalid={Boolean(fieldErrors.totalFloors)} aria-describedby={fieldErrors.totalFloors ? "listing-error-totalFloors" : undefined} className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} />{fieldMessage("totalFloors")}</label>
             <label className="text-sm">{txt("Адрес", "Manzil", "Address")}<input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
             <label className="text-sm">{txt("Ориентир", "Mo‘ljal", "Landmark")}<input className={inputClass} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} /></label>
+            <label className="text-sm">{txt("Кадастровый номер (необязательно)", "Kadastr raqami (ixtiyoriy)", "Cadastral number (optional)")}
+              <input className={inputClass} maxLength={48} value={draft.cadastral_number ?? ""} onChange={(e) => setDraft({ ...draft, cadastral_number: e.target.value })} />
+            </label>
+            <PropertyLocationField value={draft.location ?? null} onChange={(location) => setDraft((current) => ({ ...current, location }))} />
             <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">{txt("Кто размещает объявление?", "E’lonni kim joylashtiryapti?", "Who is posting this listing?")}</legend>
               <div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "owner"} onChange={() => setPosterType("owner")} />{txt("Собственник", "Mulk egasi", "Owner")}</label>
                 <label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "realtor"} onChange={() => setPosterType("realtor")} />{txt("Риелтор", "Rieltor", "Agent")}</label></div>
@@ -404,13 +433,14 @@ export default function AccountClient({ properties }: { properties: PublicProper
         {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Избранные объекты", "Saralangan obyektlar", "Saved properties")}</h2><FavoriteShare items={favorites.flatMap((id) => {
           const item = publishedById.get(id);
           return item ? [{ id: item.id, title: item.title }] : [];
-        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
+        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
         {tab === "listings" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
             {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
-          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+          </select></div><div className="mt-4 grid gap-4 md:grid-cols-[2fr_1fr]"><ListingSearchField personal value={listingQuery} onChange={setListingQuery} /><ListingCategorySelect value={listingCategory} onChange={setListingCategory} /></div>{visibleSubmissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений по выбранным условиям.", "Bu holatda e’lonlar yo‘q.", "No listings match these filters.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleSubmissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
           {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
+          <p className="mt-2 text-sm text-[#806b74]">{listingCardFacts({ district: item.payload.district, rooms: Number(item.payload.rooms), area: Number(item.payload.area), floor: Number(item.payload.floor), totalFloors: Number(item.payload.totalFloors) }, language)}</p>
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
           {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
