@@ -42,7 +42,7 @@ const translations = {
     accent: "для новой жизни",
     subtitle:
       "Недвижимость Ташкента. Проверенные предложения, удобный поиск и профессиональное сопровождение.",
-    developerHeading: "Официальные сайты девелоперов",
+    developerHeading: "Официальные сайты девелоперов-партнёров",
     developerNote: "Проекты и рендеры",
     search: "Найти недвижимость",
     location: "Район или ориентир",
@@ -61,7 +61,7 @@ const translations = {
     accent: "yangi hayot uchun",
     subtitle:
       "Toshkent ko'chmas mulki. Ishonchli takliflar, qulay qidiruv va professional xizmat.",
-    developerHeading: "Quruvchilarning rasmiy saytlari",
+    developerHeading: "Hamkor quruvchilarning rasmiy saytlari",
     developerNote: "Loyihalar va renderlar",
     search: "Ko'chmas mulkni izlash",
     location: "Tuman yoki mo'ljal",
@@ -74,7 +74,7 @@ const translations = {
     footer: "Ko'chmas mulk bo'yicha ishonchli hamkoringiz.",
   },
   EN: {
-    developerHeading: "Official developer websites",
+    developerHeading: "Official developer partner websites",
     developerNote: "Projects and renderings",
     tagline: "TASHKENT REAL ESTATE",
     nav: ["For sale", "Rent", "New builds", "Houses", "Commercial properties"],

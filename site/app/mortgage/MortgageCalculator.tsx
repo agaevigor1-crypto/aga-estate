@@ -5,16 +5,18 @@ import { useState } from "react";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { calculateMortgage } from "./calculation";
-import { mortgagePrograms, mortgageSheetDate, type MortgageProgram, type RateRule } from "./programs";
+import { type MortgageProgram, type RateRule } from "./programs";
+import { formatSheetDate, type MortgageSettings } from "./program-settings";
 import { findTariff, paymentSchedule, quoteMortgage, requiredDown, type MortgageInputs, type MortgageQuote } from "./mortgage-rules";
 
 const field = "mt-2 w-full rounded-xl border border-[#dfccd3] bg-white px-3 py-3 outline-none focus:border-[#781e38] focus:ring-1 focus:ring-[#781e38]";
 const panel = "rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-6";
 const number = (value: string) => value.trim() === "" ? NaN : Number(value);
 
-export default function MortgageCalculator({ initialPrice, initialCurrency }: {
+export default function MortgageCalculator({ initialPrice, initialCurrency, settings }: {
   initialPrice: string;
   initialCurrency: "USD" | "UZS";
+  settings: MortgageSettings;
 }) {
   const { language } = useSiteLanguage();
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
@@ -62,7 +64,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
   const validInput = hasAmount && Number.isFinite(price) && price > 0 &&
     Number.isFinite(downPercent) && downPercent >= 0 && downPercent < 100 &&
     Number.isInteger(input.months) && input.months > 0 && input.months <= 360;
-  const availablePrograms = mortgagePrograms.filter((program) => program.kind === kind && (showArchived || !program.archived));
+  const availablePrograms = settings.programs.filter((program) => program.kind === kind && (showArchived || !program.archived));
   const hasNrg = availablePrograms.some((program) => program.nrg);
   const kindPrograms = availablePrograms.filter((program) => group === "all" || (group === "nrg" ? program.nrg : !program.nrg));
   const banks = [...new Set(kindPrograms.map((program) => program.bank))];
@@ -269,7 +271,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency }: {
           </div>
         </div>
         <p className="mt-2 text-xs text-[#6c525d]">{t("Дата обновления данных", "Ma’lumotlar yangilangan sana", "Data updated")}{" "}
-          <time dateTime={mortgageSheetDate}>16.12.2026</time>. {t("Подтвердите доступность в банке.", "Mavjudligini bankdan tasdiqlang.", "Confirm availability with the bank.")}</p>
+          <time dateTime={settings.sheetDate}>{formatSheetDate(settings.sheetDate)}</time>. {t("Подтвердите доступность в банке.", "Mavjudligini bankdan tasdiqlang.", "Confirm availability with the bank.")}</p>
         {filtered.length === 0 && <p role="status" className="mt-4 text-sm">{t("Нет программ по заданным условиям. Измените фильтры или покажите неподходящие.", "Shartlarga mos dastur yo‘q. Filtrlarni o‘zgartiring.", "No matching programs. Adjust the filters or show ineligible programs.")}</p>}
         <div className="mt-4 space-y-5">
           {[false, true].map((isNrg) => {
