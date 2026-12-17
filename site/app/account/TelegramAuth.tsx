@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
+import { AsYouType, getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js/min";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { supabase } from "../lib/supabase";
@@ -14,7 +15,8 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const [signup, setSignup] = useState(false);
-  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState<CountryCode>("UZ");
+  const [phone, setPhone] = useState("+998");
   const [code, setCode] = useState("");
   const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
@@ -23,6 +25,30 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const seconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const regionNames = new Intl.DisplayNames([language === "RU" ? "ru" : language === "UZ" ? "uz" : "en", "en"], { type: "region" });
+  const countries = getCountries().sort((a, b) => a === b ? 0 : a === "UZ" ? -1 : b === "UZ" ? 1 : (regionNames.of(a) ?? a).localeCompare(regionNames.of(b) ?? b));
+
+  function changeCountry(next: CountryCode) {
+    const prefix = `+${getCountryCallingCode(country)}`;
+    const rest = phone.startsWith(prefix) ? phone.slice(prefix.length) : phone.replace(/^\+\d+/, "");
+    setCountry(next);
+    setPhone(`+${getCountryCallingCode(next)}${rest}`);
+    setError("");
+  }
+
+  function changePhone(value: string) {
+    // A full number pasted after the default prefix should replace it.
+    const lastPlus = value.lastIndexOf("+");
+    const next = lastPlus > 0 ? value.slice(lastPlus) : value;
+    if (next.startsWith("+")) {
+      const formatter = new AsYouType();
+      formatter.input(next);
+      const detected = formatter.getCountry();
+      if (detected && getCountryCallingCode(detected) !== getCountryCallingCode(country)) setCountry(detected);
+    }
+    setPhone(next);
+    setError("");
+  }
 
   useEffect(() => {
     if (!sent) return;
@@ -33,7 +59,8 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
   async function sendCode(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (busy || !consent || (sent && seconds > 0)) return;
-    const normalized = normalizeTelegramPhone(phone);
+    const trimmed = phone.trim();
+    const normalized = normalizeTelegramPhone(trimmed.startsWith("+") ? trimmed : `+${getCountryCallingCode(country)}${trimmed.replace(/\D/g, "")}`);
     if (!normalized) {
       setError(txt("Проверьте номер телефона.", "Telefon raqamini tekshiring.", "Check your phone number."));
       return;
@@ -75,8 +102,13 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
       <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(""); }} className="block text-sm text-[#781e38]">{txt("Изменить номер", "Raqamni o‘zgartirish", "Change number")}</button>
     </form> : <form onSubmit={sendCode} className="space-y-4">
       <h2 className="text-lg font-semibold">{signup ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : txt("Вход по коду", "Kod orqali kirish", "Sign in with a code")}</h2>
+      <label className="block text-sm">{txt("Страна", "Mamlakat", "Country")}
+        <select className={inputClass} value={country} onChange={event => changeCountry(event.target.value as CountryCode)}>
+          {countries.map(code => <option key={code} value={code}>{regionNames.of(code) ?? code} (+{getCountryCallingCode(code)})</option>)}
+        </select>
+      </label>
       <label className="block text-sm">{txt("Номер телефона", "Telefon raqami", "Phone number")}
-        <input className={inputClass} type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" required value={phone} onChange={event => setPhone(event.target.value)} />
+        <input className={inputClass} type="tel" autoComplete="tel" placeholder={`+${getCountryCallingCode(country)}`} required value={phone} onChange={event => changePhone(event.target.value)} />
       </label>
       <label className="flex items-start gap-2 text-xs text-[#806b74]"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} />
         {txt("Согласен получить код на этот номер в Telegram.", "Ushbu raqamga Telegram orqali kod olishga roziman.", "I agree to receive a code on this number via Telegram.")}
