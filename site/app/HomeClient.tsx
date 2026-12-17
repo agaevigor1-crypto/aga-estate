@@ -14,6 +14,7 @@ import { districtText } from "./lib/site-language";
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
   photo?: string;
+  cadastralVerified: boolean;
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
@@ -265,6 +266,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
                     <p className="text-xl font-bold text-[#28171e]">
                       {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
+                    {property.cadastralVerified && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900" title={lang === "UZ" ? "Obyekt kadastr reyestri bilan solishtirilgan" : lang === "EN" ? "Property matched to the cadastral register" : "Объект сверен с кадастровым реестром"}>{lang === "UZ" ? "TEKSHIRILDI" : lang === "EN" ? "VERIFIED" : "ПРОВЕРЕНО"}</span>}
                     <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
                     {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
                   </div>

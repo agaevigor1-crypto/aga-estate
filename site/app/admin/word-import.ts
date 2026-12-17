@@ -1,5 +1,6 @@
 import { unzipSync, strFromU8 } from "fflate";
 import { propertyAmenities } from "../lib/property-amenities";
+import { resolveDistrict } from "../lib/listing-districts";
 
 const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const nodes = (root: Element | Document, name: string) => Array.from(root.getElementsByTagNameNS("*", name));
@@ -213,7 +214,7 @@ export async function readListing(file: File, { bulkImport = false } = {}) {
   return {
     images, title: title.join(" · "), complex, category: listingCategory,
     urgency: /срочн/i.test(description) ? "urgent" as const : "standard" as const,
-    districtText: rawDistrict,
+    districtText: resolveDistrict(field("Район")) || resolveDistrict(addressCandidate) || resolveDistrict(sourceText),
     description: generatedDescription, price: amount,
     currencyConfirmed: !/(?:^|\s)сум(?:\s|$|[.,])/i.test(priceContext),
     mortgageAvailable,

@@ -43,7 +43,7 @@ export default function ModerationPage() {
 const fields: Record<string, string> = {
   title: "Заголовок", category: "Категория", price: "Цена, у.е.", district: "Район", complex: "ЖК",
   rooms: "Комнаты", area: "Площадь", floor: "Этаж", totalFloors: "Этажность", address: "Адрес",
-  landmark: "Ориентир", phone: "Телефон", description: "Описание", condition: "Состояние",
+  landmark: "Ориентир", cadastral_number: "Кадастровый номер", phone: "Телефон", description: "Описание", condition: "Состояние",
   layout: "Планировка", poster_type: "Автор", mortgage_amount: "Ипотека", amenities: "Удобства",
 };
 

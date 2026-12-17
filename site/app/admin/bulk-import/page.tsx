@@ -6,8 +6,10 @@ import { supabase } from "../../lib/supabase";
 import { compressPhoto } from "../../lib/property-photo";
 import { categories, fingerprint, problems, readArchive, type Listing, type Row } from "./archive";
 
+import { districts } from "../../lib/listing-districts";
+
 const inputs = [
-  ["title", "Заголовок"], ["district", "Район"], ["price", "Цена, USD"],
+  ["title", "Заголовок"], ["price", "Цена, USD"],
   ["area", "Площадь, м²"], ["rooms", "Комнат"], ["floor", "Этаж"], ["total_floors", "Этажность"],
   ["address", "Адрес"], ["landmark", "Ориентир"], ["residential_complex", "ЖК"], ["condition", "Ремонт"],
 ] as const;
@@ -118,6 +120,10 @@ export default function BulkImportPage() {
                     {inputs.map(([key, label]) => (
                       <label key={key}>{label}<input className={fieldClass} value={row.listing![key]} onChange={(event) => update(row.folder, { listing: { ...row.listing!, [key]: event.target.value } })} /></label>
                     ))}
+                    <label>Район *<select required className={fieldClass} value={row.listing.district} onChange={(event) => update(row.folder, { listing: { ...row.listing!, district: event.target.value } })}>
+                      <option value="">Выберите район</option>
+                      {districts.map((district) => <option key={district}>{district}</option>)}
+                    </select></label>
                     <label>Категория<select className={fieldClass} value={row.listing.category} onChange={(event) => update(row.folder, { listing: { ...row.listing!, category: event.target.value as Listing["category"] } })}>
                       {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select></label>
