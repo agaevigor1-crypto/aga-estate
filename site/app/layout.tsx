@@ -8,6 +8,8 @@ import "leaflet/dist/leaflet.css";
 import VisitTracker from "./components/VisitTracker";
 import MetricaTracker from "./components/MetricaTracker";
 import { SiteLanguageProvider } from "./components/SiteLanguage";
+import NewYearDecor from "./components/NewYearDecor";
+import { getNewYearCampaign } from "./lib/new-year-2027";
 
 const siteUrl = "https://www.agaestate.uz";
 
@@ -86,6 +88,7 @@ const organizationStructuredData = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getSiteLanguage();
+  const { active: showNewYearDecor } = getNewYearCampaign();
   return (
     <html lang={language.toLowerCase()} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
@@ -99,6 +102,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
         <SiteLanguageProvider initialLanguage={language}>
           <SiteHeader />
+          {showNewYearDecor && <NewYearDecor />}
           {children}
         </SiteLanguageProvider>
       </body>

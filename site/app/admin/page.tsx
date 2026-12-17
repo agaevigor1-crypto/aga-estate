@@ -165,6 +165,7 @@ function PhotoPreview({ file, alt }: { file: File; alt: string }) {
 
 export default function AdminPage() {
   const [loggedIn, setLoggedIn] = useState(false);
+  const [sessionIdentity, setSessionIdentity] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -305,7 +306,8 @@ export default function AdminPage() {
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
 
-      const authenticated = Boolean(data.session);
+      const authenticated = data.session?.user.app_metadata?.aga_moderator === true;
+      setSessionIdentity(data.session?.user.email || data.session?.user.phone || null);
       setLoggedIn(authenticated);
       setChecking(false);
 
@@ -319,9 +321,11 @@ export default function AdminPage() {
           setNotice("");
         }
 
-        setLoggedIn(Boolean(session));
+        const moderator = session?.user.app_metadata?.aga_moderator === true;
+        setSessionIdentity(session?.user.email || session?.user.phone || null);
+        setLoggedIn(moderator);
 
-        if (session) void loadItems();
+        if (moderator) void loadItems();
         else setItems([]);
       });
 
@@ -450,13 +454,16 @@ export default function AdminPage() {
     setBusy(true);
     setNotice("");
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
       setNotice("Не удалось войти: " + error.message);
+    } else if (data.user?.app_metadata?.aga_moderator !== true) {
+      setLoggedIn(false);
+      setNotice("У этого аккаунта нет роли модератора A.G.A. Estate. Обратитесь к владельцу сайта.");
     } else {
       setLoggedIn(true);
       await loadItems();
@@ -496,7 +503,7 @@ export default function AdminPage() {
     setBusy(true);
     setNotice("");
 
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
 
     if (error) {
       setNotice("Не удалось изменить пароль: " + error.message);
@@ -505,9 +512,10 @@ export default function AdminPage() {
       setNewPassword("");
       setConfirmNewPassword("");
       setRecoveryMode(false);
-      setLoggedIn(true);
+      const moderator = data.user?.app_metadata?.aga_moderator === true;
+      setLoggedIn(moderator);
       setNotice("Пароль обновлён.");
-      await loadItems();
+      if (moderator) await loadItems();
     }
 
     setBusy(false);
@@ -1000,13 +1008,12 @@ export default function AdminPage() {
           .eq("id", propertyId);
       }
 
-      setNotice(
-        "Сбой на этапе " + saveStage + ": " +
-          (error instanceof Error ? error.message :
-            error && typeof error === "object" && "message" in error
-              ? String(error.message) + ("code" in error && error.code ? ` (код ${String(error.code)})` : "")
-              : String(error))
-      );
+      const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);
+      const code = error && typeof error === "object" && "code" in error ? String(error.code || "") : "";
+      const explanation = code === "42501"
+        ? "Supabase запретил запись по правилам доступа. Проверьте роль модератора и политики RLS для таблицы. "
+        : "";
+      setNotice("Сбой на этапе " + saveStage + ". " + explanation + "Техническая ошибка: " + message + (code ? ` (код ${code})` : ""));
     } finally {
       setBusy(false);
     }
@@ -1116,6 +1123,7 @@ export default function AdminPage() {
           <p className="mb-7 mt-2 text-sm text-gray-500">
             {showResetForm ? "Восстановление доступа" : "Вход в кабинет администратора"}
           </p>
+          {sessionIdentity && !showResetForm && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Вы вошли как {sessionIdentity}. У аккаунта нет роли модератора. Войдите под аккаунтом администратора.</p>}
 
           <label className="mb-2 block text-sm">Email</label>
           <input
@@ -1205,7 +1213,7 @@ export default function AdminPage() {
             <span className="text-sm font-semibold tracking-normal text-[#ff6b73]">/ Этажи</span>
           </h1>
           <p className="text-xs text-white/60">
-            Кабинет администратора
+            Кабинет администратора · <span className="text-green-300">Вы вошли</span>{sessionIdentity ? " · " + sessionIdentity : ""}
           </p>
         </div>
 

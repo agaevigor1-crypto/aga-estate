@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPublishedProperties } from "../lib/public-properties";
 import AccountClient from "./AccountClient";
+import MortgageAdminLink from "./MortgageAdminLink";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +13,5 @@ export const metadata: Metadata = {
 
 export default async function AccountPage() {
   const properties = await getPublishedProperties();
-  return <><AccountClient properties={properties} /></>;
+  return <><MortgageAdminLink /><AccountClient properties={properties} /></>;
 }

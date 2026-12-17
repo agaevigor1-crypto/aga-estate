@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
 import { districtText, siteText } from "../lib/site-language";
@@ -27,6 +29,13 @@ const labels = {
 
 export default function SiteHeader() {
   const { language } = useSiteLanguage();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => { if (active) setSignedIn(Boolean(data.session)); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const t = labels[language];
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
@@ -40,7 +49,7 @@ export default function SiteHeader() {
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
             <Link href="/#contacts" className="text-[#4b3540] hover:text-[#781e38] focus-visible:underline">{t.contacts}</Link>
             <LanguageSelector />
-            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{t.account}</Link>
+            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{signedIn && <span className="mr-1 text-green-700" aria-hidden="true">●</span>}{t.account}{signedIn && <span className="sr-only"> · {siteText(language, "Вы вошли", "Siz kirdingiz", "Signed in")}</span>}</Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
           </div>
         </div>

@@ -20,6 +20,8 @@ import ListingSearchField from "../components/ListingSearchField";
 import ListingCategorySelect from "../components/ListingCategorySelect";
 import { matchesListingSearch } from "../lib/listing-search";
 import { listingCardFacts } from "../lib/listing-display";
+import { matchesFilters, readFilters } from "../catalog/filters";
+import { readSavedSearches } from "../catalog/saved-searches";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -56,6 +58,14 @@ export default function AccountClient({ properties }: { properties: PublicProper
         : status === "rejected" ? txt("Отклонено", "Rad etildi", "Rejected")
           : txt("Архив", "Arxiv", "Archived");
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [nameInput, setNameInput] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [favoriteCategory, setFavoriteCategory] = useState("all");
+  const [favoriteDistrict, setFavoriteDistrict] = useState("");
+  const [favoriteSort, setFavoriteSort] = useState("default");
+  const [favoriteView, setFavoriteView] = useState<"properties" | "searches">("properties");
+  const [savedSearches, setSavedSearches] = useState<string[]>([]);
   const [telegramAuthEnabled, setTelegramAuthEnabled] = useState(false);
   const [mode, setMode] = useState<AuthMode>("login");
   const [authChannel, setAuthChannel] = useState<"telegram" | "email">("telegram");
@@ -95,6 +105,18 @@ export default function AccountClient({ properties }: { properties: PublicProper
     (listingCategory === "all" || String(item.payload.category) === listingCategory) &&
     matchesListingSearch(listingQuery, item.payload)
   ), [submissions, statusFilter, listingCategory, listingQuery]);
+  const favoriteProperties = useMemo(() => {
+    const params = new URLSearchParams();
+    if (favoriteCategory !== "all") params.set("category", favoriteCategory);
+    if (favoriteDistrict) params.set("district", favoriteDistrict);
+    const filters = readFilters(params);
+    const result = favorites.flatMap(id => {
+      const property = publishedById.get(id);
+      return property && matchesFilters(property, filters) ? [property] : [];
+    });
+    if (favoriteSort !== "default") result.sort((a, b) => favoriteSort === "low" ? a.price - b.price : b.price - a.price);
+    return result;
+  }, [favorites, publishedById, favoriteCategory, favoriteDistrict, favoriteSort]);
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_TELEGRAM_AUTH_DISABLED === "true") return;
@@ -122,6 +144,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
       setMortgageAvailable(false); setMortgageAmount(""); setPosterType("owner"); setAmenities([]);
     }
     setUserEmail(user?.email || user?.phone || null);
+    const metadata = user?.user_metadata;
+    const name = [metadata?.display_name, metadata?.username, metadata?.full_name, metadata?.name]
+      .find((value): value is string => typeof value === "string" && Boolean(value.trim()))?.trim() ?? "";
+    setProfileName(name);
+    setNameInput(name);
+    setSavedSearches(readSavedSearches(metadata?.saved_searches));
+    setEditingName(false);
     setCheckingAuth(false);
     if (!user) { setFavorites([]); setSubmissions([]); return; }
     const [favoriteResult, submissionResult] = await Promise.all([
@@ -146,6 +175,26 @@ export default function AccountClient({ properties }: { properties: PublicProper
     if (new URLSearchParams(window.location.search).get("next") === "favorites") setTab("favorites");
     return () => { ++loadVersion.current; subscription.unsubscribe(); };
   }, [loadPrivateData]);
+
+  async function saveProfileName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = nameInput.trim();
+    if (!name || name.length > 60) return;
+    setBusy(true); setError("");
+    const { error: updateError } = await supabase.auth.updateUser({ data: { display_name: name } });
+    if (updateError) setError(updateError.message);
+    else { setProfileName(name); setEditingName(false); setNotice(txt("Имя сохранено.", "Ism saqlandi.", "Name saved.")); }
+    setBusy(false);
+  }
+
+  async function removeSavedSearch(query: string) {
+    setBusy(true); setError("");
+    const next = savedSearches.filter(item => item !== query);
+    const { error: updateError } = await supabase.auth.updateUser({ data: { saved_searches: next } });
+    if (updateError) setError(updateError.message);
+    else setSavedSearches(next);
+    setBusy(false);
+  }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
@@ -358,12 +407,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
+      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-4 px-5 py-3 text-sm"><span role="status" className="rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">● {txt("Вы вошли", "Siz kirdingiz", "Signed in")}</span><span className="text-[#806b74]">{userEmail}</span><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{txt("Мой профиль", "Profilim", "My profile")}</h1></div>
+          <div><p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{profileName || txt("Мой профиль", "Profilim", "My profile")}</h1><button type="button" onClick={() => { setNameInput(profileName); setEditingName(!editingName); }} className="mt-2 text-sm text-[#781e38] underline">{txt("Изменить имя", "Ismni o‘zgartirish", "Edit name")}</button></div>
           <button onClick={() => { if (tab !== "submit") editListing(null); }} className="rounded-xl bg-[#781e38] px-5 py-3 text-sm font-semibold text-white">+ {txt("Подать объявление", "E’lon joylashtirish", "Post a listing")}</button>
         </div>
+        {editingName && <form onSubmit={saveProfileName} className="mt-4 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4"><label className="text-sm">{txt("Имя в профиле", "Profildagi ism", "Profile name")}<input className={inputClass} value={nameInput} onChange={event => setNameInput(event.target.value)} required maxLength={60} /></label><button disabled={busy} className="rounded-xl bg-[#781e38] px-4 py-3 text-sm text-white">{txt("Сохранить", "Saqlash", "Save")}</button></form>}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([ [submissions.length, txt("Все объявления", "Barcha e’lonlar", "All listings")], [submissions.filter(s => s.status === "published").length, txt("Опубликовано", "E’lon qilindi", "Published")], [submissions.filter(s => s.status === "pending").length, txt("На проверке", "Tekshiruvda", "Under review")], [favorites.length, txt("Избранное", "Saralanganlar", "Saved")] ] as const).map(([count, label]) => <div key={label} className="rounded-xl border border-[#eadde1] bg-white p-3 sm:p-4"><div className="text-xl font-semibold">{count}</div><div className="text-sm text-[#806b74]">{label}</div></div>)}
         </div>
@@ -430,10 +480,43 @@ export default function AccountClient({ properties }: { properties: PublicProper
             </div>
           </form>
         </section>}
-        {tab === "favorites" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Избранные объекты", "Saralangan obyektlar", "Saved properties")}</h2><FavoriteShare items={favorites.flatMap((id) => {
-          const item = publishedById.get(id);
-          return item ? [{ id: item.id, title: item.title }] : [];
-        })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
+        {tab === "favorites" && <section className="mt-6">
+          <h2 className="text-xl font-semibold">{txt("Избранное", "Saralanganlar", "Saved")}</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" aria-pressed={favoriteView === "properties"} onClick={() => setFavoriteView("properties")} className={"rounded-full px-4 py-2 text-sm " + (favoriteView === "properties" ? "bg-[#781e38] text-white" : "bg-white")}>{txt("Объявления", "E’lonlar", "Listings")} ({favorites.length})</button>
+            <button type="button" aria-pressed={favoriteView === "searches"} onClick={() => setFavoriteView("searches")} className={"rounded-full px-4 py-2 text-sm " + (favoriteView === "searches" ? "bg-[#781e38] text-white" : "bg-white")}>{txt("Сохранённые поиски", "Saqlangan qidiruvlar", "Saved searches")} ({savedSearches.length})</button>
+          </div>
+          {favoriteView === "searches" ? <div className="mt-4 space-y-3">
+            {savedSearches.length ? savedSearches.map(query => <article key={query} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4">
+              <Link href={"/catalog?" + query} className="text-[#781e38] underline">{txt("Открыть поиск", "Qidiruvni ochish", "Open search")} · {Array.from(new URLSearchParams(query).entries()).map(([key, value]) => key + ": " + value).join(" · ")}</Link>
+              <button disabled={busy} onClick={() => void removeSavedSearch(query)} className="text-sm text-[#a22]">{txt("Удалить", "O‘chirish", "Remove")}</button>
+            </article>) : <p className="rounded-xl bg-white p-5 text-[#806b74]">{txt("Настрой фильтры в каталоге и нажми «Сохранить поиск».", "Katalogda filtrlarni sozlang va qidiruvni saqlang.", "Set filters in the catalog and save the search.")}</p>}
+            <Link href="/catalog" className="inline-block text-sm text-[#781e38] underline">{txt("Перейти в каталог", "Katalogga o‘tish", "Open catalog")}</Link>
+          </div> : <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <label className="text-sm">{txt("Категория", "Toifa", "Category")}<select className={inputClass} value={favoriteCategory} onChange={e => setFavoriteCategory(e.target.value)}>
+                <option value="all">{txt("Все категории", "Barcha toifalar", "All categories")}</option>
+                {(["sale", "rent", "newbuild", "houses", "commercial"] as const).map((key, index) => <option key={key} value={key}>{txt(categoryLabels[key], ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"][index], ["Sale", "Rent", "New builds", "Houses", "Commercial"][index])}</option>)}
+              </select></label>
+              <label className="text-sm">{txt("Район", "Tuman", "District")}<select className={inputClass} value={favoriteDistrict} onChange={e => setFavoriteDistrict(e.target.value)}>
+                <option value="">{txt("Все районы", "Barcha tumanlar", "All districts")}</option>
+                {[...new Set(favorites.flatMap(id => { const district = publishedById.get(id)?.district; return district ? [district] : []; }))].sort().map(district => <option key={district} value={district}>{district}</option>)}
+              </select></label>
+              <label className="text-sm">{txt("Сортировка", "Saralash", "Sort")}<select className={inputClass} value={favoriteSort} onChange={e => setFavoriteSort(e.target.value)}>
+                <option value="default">{txt("По умолчанию", "Standart", "Default")}</option>
+                <option value="low">{txt("Цена по возрастанию", "Arzonidan", "Price: low to high")}</option>
+                <option value="high">{txt("Цена по убыванию", "Qimmatidan", "Price: high to low")}</option>
+              </select></label>
+            </div>
+            <FavoriteShare items={favoriteProperties.map(p => ({ id: p.id, title: p.title }))} />
+            {favoriteProperties.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{favorites.length ? txt("По этим фильтрам ничего не найдено.", "Bu filtrlar bo‘yicha hech narsa topilmadi.", "No matches for these filters.") : txt("Пока пусто. Сохраняй объекты сердечком в каталоге.", "Hozircha bo‘sh. Obyektlarni yurakcha bilan saqlang.", "Tap the heart on a listing to save it here.")}</p> :
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favoriteProperties.map(p => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white">
+                <Link href={"/property/" + p.id}>{p.photos[0] && <img src={p.photos[0]} alt={p.title} className="h-48 w-full object-cover"/>}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
+                <button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button>
+              </article>)}</div>}
+          </>}
+        </section>}
+
         {tab === "listings" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
