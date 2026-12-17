@@ -2,6 +2,7 @@
 import { supabase } from "./supabase";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
+import { readPropertyLocation, type PropertyLocation } from "./property-location";
 
 export type PublicCategory = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 export type PublicPropertyType = "apartment" | "newbuild" | "houses" | "commercial";
@@ -13,6 +14,8 @@ export type PublicProperty = {
   propertyType: PublicPropertyType;
   dealType: "sale" | "rent";
   district: string;
+  location: PropertyLocation | null;
+  cadastralVerified: boolean;
   address: string;
   landmark: string;
   complex: string;
@@ -111,6 +114,8 @@ function mapProperty(row: DbProperty): PublicProperty {
     propertyType: mapPropertyType(row),
     dealType: row.deal_type === "rent" ? "rent" : "sale",
     district: row.district ?? "",
+    location: readPropertyLocation(features.location),
+    cadastralVerified: features.cadastral_verification === "confirmed",
     address: row.address ?? "",
     landmark: row.landmark ?? "",
     complex: row.residential_complex ?? "",

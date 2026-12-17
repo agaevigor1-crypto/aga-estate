@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import VisitTracker from "./components/VisitTracker";
 import MetricaTracker from "./components/MetricaTracker";
 import { SiteLanguageProvider } from "./components/SiteLanguage";
