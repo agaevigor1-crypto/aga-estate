@@ -14,7 +14,6 @@ const buttonClass = "w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text
 export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (user: User) => Promise<void> }) {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
-  const [signup, setSignup] = useState(false);
   const [country, setCountry] = useState<CountryCode>("UZ");
   const [phone, setPhone] = useState("+998");
   const [code, setCode] = useState("");
@@ -68,7 +67,7 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
     setBusy(true); setError("");
     try {
       const { error: authError } = await supabase.auth.signInWithOtp({
-        phone: normalized, options: { shouldCreateUser: signup, channel: "sms" },
+        phone: normalized, options: { shouldCreateUser: true, channel: "sms" },
       });
       if (authError) throw authError;
       const time = Date.now();
@@ -101,7 +100,8 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
       <button type="button" disabled={busy || seconds > 0} onClick={() => void sendCode()} className="text-sm text-[#781e38] disabled:opacity-60">{seconds > 0 ? `${txt("Повторить через", "Qayta yuborish", "Resend in")} ${seconds}s` : txt("Отправить снова", "Qayta yuborish", "Resend code")}</button>
       <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(""); }} className="block text-sm text-[#781e38]">{txt("Изменить номер", "Raqamni o‘zgartirish", "Change number")}</button>
     </form> : <form onSubmit={sendCode} className="space-y-4">
-      <h2 className="text-lg font-semibold">{signup ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : txt("Вход по коду", "Kod orqali kirish", "Sign in with a code")}</h2>
+      <h2 className="text-lg font-semibold">{txt("Вход или регистрация", "Kirish yoki ro‘yxatdan o‘tish", "Sign in or register")}</h2>
+      <p className="text-sm text-[#806b74]">{txt("Подтвердите номер кодом из Telegram. Если кабинет уже есть, откроется он. Для нового номера кабинет создастся автоматически.", "Raqamni Telegram kodi bilan tasdiqlang. Mavjud kabinet ochiladi yoki yangisi yaratiladi.", "Verify your number with a Telegram code to open your existing account or create a new one.")}</p>
       <label className="block text-sm">{txt("Страна", "Mamlakat", "Country")}
         <select className={inputClass} value={country} onChange={event => changeCountry(event.target.value as CountryCode)}>
           {countries.map(code => <option key={code} value={code}>{regionNames.of(code) ?? code} (+{getCountryCallingCode(code)})</option>)}
@@ -114,7 +114,6 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
         {txt("Согласен получить код на этот номер в Telegram.", "Ushbu raqamga Telegram orqali kod olishga roziman.", "I agree to receive a code on this number via Telegram.")}
       </label>
       <button disabled={busy} className={buttonClass}>{busy ? txt("Отправляю…", "Yuborilmoqda…", "Sending…") : txt("Получить код в Telegram", "Telegram orqali kod olish", "Get code in Telegram")}</button>
-      <button type="button" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }} className="text-sm text-[#781e38]">{signup ? txt("Уже есть кабинет? Войти", "Kabinet bormi? Kirish", "Already have an account? Sign in") : txt("Создать аккаунт", "Kabinet yaratish", "Create an account")}</button>
     </form>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
   </section>;
