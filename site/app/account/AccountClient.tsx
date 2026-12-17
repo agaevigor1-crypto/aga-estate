@@ -277,8 +277,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
         const item = data as UserSubmission;
         setEditing(item); setPhotos(prepared);
         if (item.status === "rejected") setError(item.moderation_note ?? "Исправьте объявление и отправьте его повторно.");
+        else if (item.status === "published") setNotice("Объявление опубликовано в каталоге.");
         else setNotice(action === "submit" ? "Объявление отправлено на проверку." : "Черновик сохранён.");
-        if (item.status === "pending") setTab("listings");
+        if (item.status === "pending" || item.status === "published") setTab("listings");
       } else {
         const { error: archiveError } = await supabase.rpc("save_property_submission", {
           listing_id: id, expected_revision: target?.revision ?? 0, fields: {}, photos: [], action,
@@ -399,7 +400,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         </div>
         <div className="mt-7 flex flex-wrap gap-2">{([ ["listings", txt("Мои объявления", "E’lonlarim", "My listings")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved")} (${favorites.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
+        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Статус объявления появится в разделе «Мои объявления» после проверки.", "Tekshiruvdan keyin e’lon holati «E’lonlarim» bo‘limida ko‘rinadi.", "After review, check the status under My listings.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
             if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.name || field.type === "file") return;
