@@ -61,7 +61,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [touchedFields, setTouchedFields] = useState<string[]>([]);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [tab, setTab] = useState<"submit" | "favorites" | "listings">("submit");
+  const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
+  const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
+  const [listingImages, setListingImages] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
   const [draft, setDraft] = useState<ListingDraft>(emptyDraft);
@@ -149,6 +151,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось выполнить запрос."); }
     finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    let active = true;
+    const paths = submissions.flatMap(item => item.photo_paths[0] ? [item.photo_paths[0]] : []);
+    if (!userEmail || !paths.length) { setListingImages({}); return; }
+    void supabase.storage.from(bucket).createSignedUrls(paths, 3600).then(({ data }) => {
+      if (active) setListingImages(Object.fromEntries((data ?? []).flatMap(entry => entry.path && entry.signedUrl ? [[entry.path, entry.signedUrl]] : [])));
+    });
+    return () => { active = false; };
+  }, [submissions, userEmail]);
 
   function editListing(item: UserSubmission | null) {
     setShowFieldErrors(false);
@@ -328,10 +340,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
       <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-5 py-3 text-sm"><span className="text-[#806b74]">{userEmail} </span><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
-        <p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{txt("Привет!", "Salom!", "Hello!")}</h1>
-        <div className="mt-7 flex flex-wrap gap-2">{([ ["submit", txt("Подать объявление", "E’lon joylashtirish", "Post a listing")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved") } (${favorites.length})`], ["listings", `${txt("Мои объявления", "E’lonlarim", "My listings")} (${submissions.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => { if (id === "submit" && editing?.status === "pending") editListing(null); else setTab(id); }} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{txt("Мой профиль", "Profilim", "My profile")}</h1></div>
+          <button onClick={() => { if (tab !== "submit") editListing(null); }} className="rounded-xl bg-[#781e38] px-5 py-3 text-sm font-semibold text-white">+ {txt("Подать объявление", "E’lon joylashtirish", "Post a listing")}</button>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([ [submissions.length, txt("Все объявления", "Barcha e’lonlar", "All listings")], [submissions.filter(s => s.status === "published").length, txt("Опубликовано", "E’lon qilindi", "Published")], [submissions.filter(s => s.status === "pending").length, txt("На проверке", "Tekshiruvda", "Under review")], [favorites.length, txt("Избранное", "Saralanganlar", "Saved")] ] as const).map(([count, label]) => <div key={label} className="rounded-xl border border-[#eadde1] bg-white p-3 sm:p-4"><div className="text-xl font-semibold">{count}</div><div className="text-sm text-[#806b74]">{label}</div></div>)}
+        </div>
+        <div className="mt-7 flex flex-wrap gap-2">{([ ["listings", txt("Мои объявления", "E’lonlarim", "My listings")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved")} (${favorites.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
+        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
             if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || !field.name || field.type === "file") return;
@@ -387,7 +405,13 @@ export default function AccountClient({ properties }: { properties: PublicProper
           const item = publishedById.get(id);
           return item ? [{ id: item.id, title: item.title }] : [];
         })} />{favorites.filter((id) => publishedById.has(id)).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Пока пусто. Сохраняй понравившиеся объекты сердечком в каталоге.", "Hozircha bo‘sh. Katalogda yoqqan obyektlarni yurakcha bilan saqlang.", "Nothing saved yet. Tap the heart on any listing to save it here.")}</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favorites.map((id) => publishedById.get(id)).filter((p): p is PublicProperty => Boolean(p)).map((p) => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white"><Link href={`/property/${p.id}`}><img src={p.photos[0] ?? ""} alt={p.title} className="h-48 w-full object-cover"/><div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link><button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button></article>)}</div>}</section>}
-        {tab === "listings" && <section className="mt-6"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>{submissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{txt("Ты ещё не отправлял объявления.", "Siz hali e’lon yubormadingiz.", "You have not submitted any listings yet.")}</p> : <div className="mt-4 space-y-3">{submissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+        {tab === "listings" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>
+          <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
+            <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
+            {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
+          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+          {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
+          {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
           {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
             <button disabled={busy} onClick={() => void saveListing("archive", item)}>{txt("В архив", "Arxivga", "Archive")}</button>
