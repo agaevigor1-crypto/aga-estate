@@ -994,7 +994,10 @@ export default function AdminPage() {
 
       setNotice(
         "Сбой на этапе " + saveStage + ": " +
-          (error instanceof Error ? error.message : String(error))
+          (error instanceof Error ? error.message :
+            error && typeof error === "object" && "message" in error
+              ? String(error.message) + ("code" in error && error.code ? ` (код ${String(error.code)})` : "")
+              : String(error))
       );
     } finally {
       setBusy(false);
