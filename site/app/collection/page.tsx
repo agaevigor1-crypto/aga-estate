@@ -30,7 +30,7 @@ export default async function CollectionPage({ searchParams }: {
               if (!property) return null;
               return <li key={id}>
                 <Link href={`/property/${id}`} className="block overflow-hidden rounded-2xl border border-[#eadde1] bg-white hover:shadow-sm">
-                  {property.photos[0] && <LiveListingPhoto src={property.photos[0]} alt="" fit="cover" className="aspect-video" />}
+                  {property.photos[0] && <LiveListingPhoto src={property.photos[0]} alt="" fit="cover" className="aspect-video" enabled={property.livePhotoEnabled} />}
                   <div className="p-4">
                     <h2 className="font-semibold">{property.title}</h2>
                     <p className="mt-1 font-semibold text-[#781e38]">{property.price.toLocaleString("ru-RU")} {property.currency}</p>

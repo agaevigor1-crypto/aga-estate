@@ -60,11 +60,13 @@ function registerFrame(frame: HTMLElement) {
   };
 }
 
-export default function LiveListingPhoto({ src, alt, fit = "contain", className = "" }: {
+export default function LiveListingPhoto({ src, alt, fit = "contain", className = "", enabled = true, preview = false }: {
   src: string;
   alt: string;
   fit?: "contain" | "cover";
   className?: string;
+  enabled?: boolean;
+  preview?: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const animationFrame = useRef<number | null>(null);
@@ -72,17 +74,17 @@ export default function LiveListingPhoto({ src, alt, fit = "contain", className 
 
   useEffect(() => {
     const element = frame.current;
-    if (!element) return;
+    if (!element || !enabled) return;
     const unregister = registerFrame(element);
     return () => {
       unregister();
       if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
       animationFrame.current = null;
     };
-  }, []);
+  }, [enabled]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || motionMedia?.matches) return;
+    if (!enabled || event.pointerType !== "mouse" || motionMedia?.matches) return;
     point.current = { x: event.clientX, y: event.clientY };
     if (animationFrame.current !== null) return;
     animationFrame.current = requestAnimationFrame(() => {
@@ -104,7 +106,7 @@ export default function LiveListingPhoto({ src, alt, fit = "contain", className 
     ["--photo-x", "--photo-y", "--photo-rx", "--photo-ry"].forEach((key) => element?.style.removeProperty(key));
   }
 
-  return <div ref={frame} className={`aga-live-photo ${className}`} data-live-photo="true" onPointerMove={move} onPointerLeave={leave} onPointerCancel={leave}>
+  return <div ref={frame} className={`aga-live-photo ${enabled ? "aga-live-photo-enabled" : ""} ${preview ? "aga-live-photo-preview" : ""} ${className}`} data-live-photo={enabled ? "true" : undefined} onPointerMove={move} onPointerLeave={leave} onPointerCancel={leave}>
     <div className="aga-live-photo-motion">
       {/* Keep the original storage image and its existing sizing and lazy loading. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}

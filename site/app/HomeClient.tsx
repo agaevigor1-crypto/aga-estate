@@ -17,7 +17,7 @@ import ListingSearchField from "./components/ListingSearchField";
 import LiveListingPhoto from "./components/LiveListingPhoto";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
-type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms" | "floor" | "totalFloors"> & {
+type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms" | "floor" | "totalFloors" | "livePhotoEnabled"> & {
   photo?: string;
   cadastralVerified: boolean;
 };
@@ -264,7 +264,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                 <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
                   <div className="aspect-[16/10] overflow-hidden bg-[#f5e9ed]">
                     {property.photo ? (
-                      <LiveListingPhoto src={property.photo} alt="" fit="cover" className="h-full" />
+                      <LiveListingPhoto src={property.photo} alt="" fit="cover" className="h-full" enabled={property.livePhotoEnabled} />
                     ) : (
                       <div className="grid h-full place-items-center text-sm text-[#806b74]">
                         {lang === "UZ" ? "Surat yo‘q" : lang === "EN" ? "No photo" : "Нет фото"}

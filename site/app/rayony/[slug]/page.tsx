@@ -105,7 +105,7 @@ export default async function DistrictPage({ params }: PageProps) {
               <article key={property.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="aspect-[5/4] bg-[#f3eaed]">
-                    {property.photos[0] ? <LiveListingPhoto src={property.photos[0]} alt={listingDisplayTitle(property)} className="h-full" /> : <div className="flex h-full items-center justify-center text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>}
+                    {property.photos[0] ? <LiveListingPhoto src={property.photos[0]} alt={listingDisplayTitle(property)} className="h-full" enabled={property.livePhotoEnabled} /> : <div className="flex h-full items-center justify-center text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>}
                   </div>
                   <div className="p-4">
                     <p className="text-xl font-bold">{property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}</p>

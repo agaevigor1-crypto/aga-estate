@@ -28,14 +28,18 @@
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .aga-live-photo-motion { transition: transform 650ms cubic-bezier(0.2, 0.65, 0.3, 1); }
 
-  .aga-live-photo:hover .aga-live-photo-motion, a:hover .aga-live-photo .aga-live-photo-motion {
+  .aga-live-photo-enabled:hover .aga-live-photo-motion, a:hover .aga-live-photo-enabled .aga-live-photo-motion {
     transform: perspective(850px) translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 0)
       rotateX(var(--photo-rx, 0deg)) rotateY(var(--photo-ry, 0deg)) scale(1.04);
   }
 
-  .aga-live-photo:hover .aga-live-photo-image, a:hover .aga-live-photo .aga-live-photo-image {
+  .aga-live-photo-enabled:hover .aga-live-photo-image, a:hover .aga-live-photo-enabled .aga-live-photo-image {
     animation: aga-photo-zoom 6s ease-in-out infinite alternate;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aga-live-photo-preview.aga-live-photo-enabled .aga-live-photo-motion { animation: aga-photo-enter 5s ease-out both; }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
