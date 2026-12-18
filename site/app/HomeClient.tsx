@@ -14,6 +14,7 @@ import { listingCardFacts } from "./lib/listing-display";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
 import { NewYearHeroDecor } from "./components/NewYearDecor";
 import ListingSearchField from "./components/ListingSearchField";
+import LiveListingPhoto from "./components/LiveListingPhoto";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms" | "floor" | "totalFloors"> & {
@@ -263,9 +264,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                 <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
                   <div className="aspect-[16/10] overflow-hidden bg-[#f5e9ed]">
                     {property.photo ? (
-                      // Public listing photos come from storage, as in the catalog.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={property.photo} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <LiveListingPhoto src={property.photo} alt="" fit="cover" className="h-full" />
                     ) : (
                       <div className="grid h-full place-items-center text-sm text-[#806b74]">
                         {lang === "UZ" ? "Surat yo‘q" : lang === "EN" ? "No photo" : "Нет фото"}

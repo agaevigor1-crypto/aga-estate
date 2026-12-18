@@ -22,6 +22,7 @@ import { matchesListingSearch } from "../lib/listing-search";
 import { listingCardFacts } from "../lib/listing-display";
 import { matchesFilters, readFilters } from "../catalog/filters";
 import { readSavedSearches } from "../catalog/saved-searches";
+import LiveListingPhoto from "../components/LiveListingPhoto";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -568,7 +569,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <FavoriteShare items={favoriteProperties.map(p => ({ id: p.id, title: p.title }))} />
             {favoriteProperties.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{favorites.length ? txt("По этим фильтрам ничего не найдено.", "Bu filtrlar bo‘yicha hech narsa topilmadi.", "No matches for these filters.") : txt("Пока пусто. Сохраняй объекты сердечком в каталоге.", "Hozircha bo‘sh. Obyektlarni yurakcha bilan saqlang.", "Tap the heart on a listing to save it here.")}</p> :
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favoriteProperties.map(p => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white">
-                <Link href={"/property/" + p.id}>{p.photos[0] && <img src={p.photos[0]} alt={p.title} className="h-48 w-full object-cover"/>}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
+                <Link href={"/property/" + p.id}>{p.photos[0] && <LiveListingPhoto src={p.photos[0]} alt={p.title} fit="cover" className="h-48" />}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
                 <button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button>
               </article>)}</div>}
           </>}

@@ -4,6 +4,7 @@ import { getPublishedProperties } from "../lib/public-properties";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
 import { listingCardFacts } from "../lib/listing-display";
+import LiveListingPhoto from "../components/LiveListingPhoto";
 
 export const metadata: Metadata = { title: "Подборка недвижимости", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -29,10 +30,7 @@ export default async function CollectionPage({ searchParams }: {
               if (!property) return null;
               return <li key={id}>
                 <Link href={`/property/${id}`} className="block overflow-hidden rounded-2xl border border-[#eadde1] bg-white hover:shadow-sm">
-                  {property.photos[0] && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={property.photos[0]} alt="" loading="lazy" className="aspect-video w-full object-cover" />
-                  )}
+                  {property.photos[0] && <LiveListingPhoto src={property.photos[0]} alt="" fit="cover" className="aspect-video" />}
                   <div className="p-4">
                     <h2 className="font-semibold">{property.title}</h2>
                     <p className="mt-1 font-semibold text-[#781e38]">{property.price.toLocaleString("ru-RU")} {property.currency}</p>
