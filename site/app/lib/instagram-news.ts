@@ -172,7 +172,10 @@ export async function runInstagramNews() {
   await Promise.allSettled((pending ?? []).map(item => reconcileNews(item.id)));
   const settings = await readNewsSettings();
   let started = 0;
+  let connectionVerified = false;
   if (settings.mode === "auto" && settings.auto_since && process.env.INSTAGRAM_NEWS_LIVE === "true") {
+    await verifyInstagramTarget(uploadKey());
+    connectionVerified = true;
     const { data: ready, error } = await db.from("instagram_news_drafts").select("id")
       .eq("status", "draft").gte("published_at", settings.auto_since)
       .gte("published_at", new Date(Date.now() - 48 * 3600000).toISOString()).order("published_at").limit(2);
@@ -181,5 +184,5 @@ export async function runInstagramNews() {
     started = results.filter(result => result.status === "fulfilled" && result.value).length;
     if (results.some(result => result.status === "rejected")) throw new Error("Не удалось начать часть отправок.");
   }
-  return { prepared, started };
+  return { prepared, started, connectionVerified };
 }
