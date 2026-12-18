@@ -8,7 +8,7 @@ const statePath = ".news-state.json";
 const initialPublishedIds = ["news-b5de002e5dea53a8"];
 
 export function selectNews(items, now, sent) {
-  const cutoff = now.getTime() - 24 * 60 * 60 * 1000;
+  const cutoff = now.getTime() - 48 * 60 * 60 * 1000;
   return items.filter(item => {
     if (!/^news-[a-f0-9]{16}$/.test(item.id) || sent.has(item.id)) return false;
     if (!item.title || !item.source?.url || !/^https:\/\//.test(item.source.url)) return false;
@@ -81,7 +81,7 @@ async function main() {
   if (!response.ok) throw new Error("Website news feed unavailable");
   const items = await response.json();
   if (!Array.isArray(items)) throw new Error("Unexpected website news response");
-  const selected = selectNews(items, new Date(), sent);
+  const selected = selectNews(items, new Date(), sent).slice(0, 3);
   for (const item of selected) {
     let result;
     try {
