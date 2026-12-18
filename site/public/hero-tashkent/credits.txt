@@ -1,5 +1,7 @@
 Photo credits for the home page. Images resized and converted to WebP.
 day.webp: Nest One — Jaloliddin Ismailov. https://unsplash.com/photos/enYMbY3lNsg — https://unsplash.com/license
+charvak.webp: Лето на Чарвакском водохранилище — Arina Pan. Resized and converted to WebP, displayed with a gradient overlay. https://commons.wikimedia.org/wiki/File:Лето_на_Чарвакском_водохранилище.jpg — https://creativecommons.org/licenses/by-sa/4.0/
+kyzylkum.webp: Ayaz-Kala 01 — Bgag. Resized and converted to WebP, displayed with a gradient overlay. https://commons.wikimedia.org/wiki/File:Ayaz-Kala_01.jpg — https://creativecommons.org/publicdomain/zero/1.0/
 night.webp: Tashkent City at Night.jpg — Drksll. https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg — https://creativecommons.org/licenses/by-sa/4.0/
 tower.webp: Tungi teleminora.jpg — Ruhshona ozodova. https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg — https://creativecommons.org/licenses/by/4.0/
 registan.webp: Registan, Samarkand at night.jpg — SpeedOfLight. https://commons.wikimedia.org/wiki/File:Registan,_Samarkand_at_night.jpg — https://creativecommons.org/licenses/by/4.0/
@@ -7,6 +9,8 @@ new-tashkent.webp: AI-generated architectural concept for A.G.A. Estate. It is a
 park.webp: AI-generated interpretation of the Yangi O‘zbekiston park and Independence Monument for A.G.A. Estate.
 
 Facts and references:
+Charvak: https://openjicareport.jica.go.jp/pdf/11821790_01.pdf
+Ayaz-Kala: https://karakalpakstan.travel/media-and-resources/media-and-resources-44/
 Nest One: https://www.skyscrapercenter.com/building/b/40870
 Tashkent City: https://tcibc.uz/o-tashkent-city/cel/
 Tashkent TV Tower: https://www.dkm.gov.uz/ru/pamatnik-arhitektury-i-gradostroitelstva-uzbekistana-taskentskaa-telebasna
