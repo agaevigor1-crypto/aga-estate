@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PartnerTeaser } from "./partners/PartnerPrograms";
 import HeroSkyline from "./components/HeroSkyline";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
 import { socialLinks, telegramChannel } from "./lib/social-links";
@@ -343,6 +344,8 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
       </section>
 
       <SpecialOffersTicker lang={lang} />
+
+      <PartnerTeaser />
 
       <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">
