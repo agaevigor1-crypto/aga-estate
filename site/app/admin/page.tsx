@@ -1220,6 +1220,7 @@ export default function AdminPage() {
         <Link href="/admin/requests" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Обращения
         </Link>
+        <Link href="/admin/instagram-news" className="rounded-full border border-white/30 px-4 py-2 text-sm">Новости в Instagram</Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
@@ -1699,7 +1700,11 @@ export default function AdminPage() {
                   {item.coverUrl
                     ? <img src={item.coverUrl} alt={"Главное фото: " + item.title} className="h-20 w-24 rounded-lg object-cover" />
                     : <span className="flex h-20 w-24 items-center justify-center rounded-lg bg-[#f7eef1] text-center text-[11px] text-[#806b74]">Фото не загружено</span>}
-                  <span className="font-semibold">{item.title}<span className="mt-1 block text-xs font-normal text-[#781e38]">Нажми, чтобы посмотреть</span></span>
+                  <span className="font-semibold">
+                    {item.title}
+                    <span className="mt-1 block text-base font-bold text-[#781e38]">{item.price == null ? "Цена не указана" : `${Number(item.price).toLocaleString("ru-RU")} ${item.currency === "UZS" ? "сум" : "у.е."}`}</span>
+                    <span className="mt-1 block text-xs font-normal text-[#781e38]">Нажми, чтобы посмотреть</span>
+                  </span>
                 </button>
                 {urgencyOption && (
                   <span className={"mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + urgencyOption.badgeClasses}>

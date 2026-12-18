@@ -23,11 +23,16 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const locale = language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU";
   const fmt = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits });
-  const money = (value: number) => fmt(value) + " UZS";
+  const money = (value: number) => fmt(value) + " " + t("сум", "so‘m", "UZS");
   const pct = (value: number) => fmt(value, 2) + "%";
+  const yearsLabel = (years: number) => {
+    const last = years % 10, lastTwo = years % 100;
+    const ru = last === 1 && lastTwo !== 11 ? "год" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "года" : "лет";
+    return years + " " + t(ru, "yil", years === 1 ? "year" : "years");
+  };
   const [kind, setKind] = useState<MortgageProgram["kind"]>("housing");
   const [bank, setBank] = useState("");
-  const [group, setGroup] = useState<"all" | "banks" | "nrg">("all");
+  const [group, setGroup] = useState<"all" | "nrg">("all");
   const [basis, setBasis] = useState<"price" | "loan">("price");
   const [amount, setAmount] = useState(initialCurrency === "UZS" ? initialPrice : "");
   const [downUnit, setDownUnit] = useState<"percent" | "amount">("percent");
@@ -42,8 +47,9 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
   const [cbuRate, setCbuRate] = useState("14");
   const [refinanceRate, setRefinanceRate] = useState("");
   const [maxRate, setMaxRate] = useState("");
-  const [showUnavailable, setShowUnavailable] = useState(false);
+  const [showUnavailable, setShowUnavailable] = useState(true);
   const [selected, setSelected] = useState("");
+  const [expanded, setExpanded] = useState("");
   const [manualRates, setManualRates] = useState<Map<string, string>>(() => new Map());
   const [downloadStatus, setDownloadStatus] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -188,134 +194,126 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
 
   return (
     <div className="mt-7 space-y-5">
-      <section className={panel}>
-        <h2 className="text-xl font-semibold">{t("Подбор по условиям банков", "Bank shartlari bo‘yicha tanlash", "Compare bank terms")}</h2>
-        <p className="mt-2 text-sm text-[#6c525d]">{t(
-          "Условия для Ташкента. Укажите сумму, взнос и срок. Пороги рассчитываются по сумме кредита после вычета взноса.",
-          "Toshkent uchun shartlar. Summa, to‘lov va muddatni kiriting. Chegaralar to‘lov ayirilgandan keyingi kreditga tegishli.",
-          "Terms for Tashkent. Enter the amount, down payment and term. Thresholds use the loan after the down payment."
+      <section className={panel} aria-labelledby="mortgage-input-title">
+        <p className="text-xs font-bold uppercase tracking-widest text-[#781e38]">A.G.A. Estate</p>
+        <h2 id="mortgage-input-title" className="mt-2 text-2xl font-semibold">{t("Быстрый расчёт", "Tezkor hisob", "Quick calculation")}</h2>
+        <p className="mt-1 text-sm text-[#6c525d]">{t(
+          "Введите стоимость, взнос и срок. Мы подберём ставки банков и покажем примерный платёж в Ташкенте.",
+          "Qiymat, boshlang‘ich to‘lov va muddatni kiriting. Toshkent uchun bank stavkalari va taxminiy to‘lovni ko‘rsatamiz.",
+          "Enter the price, down payment and term to compare bank rates and estimated payments in Tashkent."
         )}</p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm">{t("Тип объекта", "Obyekt turi", "Property type")}
-            <select className={field} value={kind} onChange={(event) => changeKind(event.target.value as MortgageProgram["kind"])}>
-              {(["housing", "parking", "commercial"] as const).map((item) => <option key={item} value={item}>{kindName(item)}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">{group === "nrg" ? t("Банк-партнёр", "Hamkor bank", "Partner bank") : t("Банк", "Bank", "Bank")}
-            <select className={field} value={bank} onChange={(event) => { setBank(event.target.value); if (group === "nrg") setGroup("all"); setSelected(""); setDownloadStatus(""); }}>
-              <option value="">{t("Все банки", "Barcha banklar", "All banks")}</option>
-              {banks.map((item) => <option key={item} value={item}>{bankName(item)}</option>)}
-            </select>
-          </label>
-          <label className="text-sm">{t("Что указать", "Nimani kiritish", "Amount type")}
-            <select className={field} value={basis} onChange={(event) => changeBasis(event.target.value as "price" | "loan")}>
-              <option value="price">{t("Стоимость объекта", "Obyekt qiymati", "Property price")}</option>
-              <option value="loan">{t("Сумму кредита", "Kredit summasi", "Loan amount")}</option>
-            </select>
-          </label>
-          <label className="text-sm">{basis === "price" ? t("Стоимость, сум", "Qiymat, so‘m", "Price, UZS") : t("Кредит, сум", "Kredit, so‘m", "Loan, UZS")}
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <label className="text-sm font-semibold">{basis === "price" ? t("Стоимость объекта, сум", "Obyekt qiymati, so‘m", "Property price, UZS") : t("Сумма кредита, сум", "Kredit summasi, so‘m", "Loan amount, UZS")}
             <input className={field} type="number" min="0" step="any" value={amount} placeholder="480000000" onChange={(event) => setAmount(event.target.value)} />
+            <span className="mt-1 block text-xs font-normal text-[#6c525d]">{t("Например, 480 млн сум", "Masalan, 480 mln so‘m", "For example, UZS 480 million")}</span>
           </label>
-          <label className="text-sm">{t("Взнос ввести", "Boshlang‘ich to‘lov turi", "Down payment unit")}
-            <select className={field} value={downUnit} onChange={(event) => changeDownUnit(event.target.value as "percent" | "amount")}>
-              <option value="percent">%</option>
-              <option value="amount">{t("В сумах", "So‘mda", "In UZS")}</option>
-            </select>
-          </label>
-          <label className="text-sm">{downUnit === "percent" ? t("Первоначальный взнос, %", "Boshlang‘ich to‘lov, %", "Down payment, %") : t("Первоначальный взнос, сум", "Boshlang‘ich to‘lov, so‘m", "Down payment, UZS")}
-            <input className={field} type="number" min="0" max={downUnit === "percent" ? 99.99 : undefined} step="any" value={downValue} onChange={(event) => setDownValue(event.target.value)} />
-          </label>
-          <label className="text-sm">{t("Срок, месяцев", "Muddat, oy", "Term, months")}
-            <input className={field} type="number" min="1" max="360" step="1" value={months} onChange={(event) => setMonths(event.target.value)} />
-          </label>
-          <label className="text-sm">{t("Максимальная ставка, %", "Eng yuqori stavka, %", "Maximum rate, %")}
-            <input className={field} type="number" min="0" step="0.01" value={maxRate} placeholder={t("Любая", "Har qanday", "Any")} onChange={(event) => setMaxRate(event.target.value)} />
-          </label>
-          {kind === "housing" && <label className="text-sm">{t("Этап", "Bosqich", "Stage")}
-            <select className={field} value={phase} onChange={(event) => setPhase(event.target.value as MortgageInputs["phase"])}>
-              <option value="construction">{t("До кадастра", "Kadastrgacha", "Before registration")}</option>
-              <option value="registered">{t("После кадастра", "Kadastrdan keyin", "After registration")}</option>
-            </select>
-          </label>}
-        </div>
-        {hasNrg && <div className="mt-4">
-          <div className="flex flex-wrap gap-2" aria-label={t("Группа программ", "Dasturlar guruhi", "Program group")}>
-            {([
-              ["all", t("Все программы", "Barcha dasturlar", "All programs")],
-              ["banks", t("Банки", "Banklar", "Banks")],
-              ["nrg", "NRG-BI"],
-            ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={group === value}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold ${group === value ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#dfccd3] text-[#781e38]"}`}
-              onClick={() => { setGroup(value); setBank(""); setSelected(""); setDownloadStatus(""); }}>{label}</button>)}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="mortgage-down" className="text-sm font-semibold">{t("Первоначальный взнос", "Boshlang‘ich to‘lov", "Down payment")}</label>
+              <div className="flex rounded-lg border border-[#dfccd3] p-0.5">
+                {(["percent", "amount"] as const).map(unit => <button type="button" key={unit} aria-pressed={downUnit === unit}
+                  className={"rounded-md px-2 py-1 text-xs font-semibold " + (downUnit === unit ? "bg-[#781e38] text-white" : "text-[#781e38]")}
+                  onClick={() => changeDownUnit(unit)}>{unit === "percent" ? "%" : t("сум", "so‘m", "UZS")}</button>)}
+              </div>
+            </div>
+            <input id="mortgage-down" className={field} type="number" min="0" max={downUnit === "percent" ? 99.99 : undefined} step="any" value={downValue} onChange={(event) => setDownValue(event.target.value)} />
+            <span className="mt-1 block text-xs text-[#6c525d]">{validInput ? money(price - loan) + " · " + pct(downPercent) : t("Доля собственных средств", "O‘z mablag‘ingiz ulushi", "Your contribution")}</span>
           </div>
-          {group === "nrg" && <p className="mt-2 text-sm text-[#6c525d]">{t(
-            "Только первичный рынок объектов NRG-BI. Условия зависят от проекта и банка-партнёра.",
-            "Faqat NRG-BI obyektlarining birlamchi bozori. Shartlar loyiha va hamkor bankka bog‘liq.",
-            "Only primary-market NRG-BI properties. Terms depend on the development and partner bank."
-          )}</p>}
-        </div>}
-        {kind === "housing" && <div className="mt-4 space-y-3 text-sm text-[#4b3540]">
-          <label className="block">{t("Тип дохода", "Daromad turi", "Income type")}
-            <select className={field} value={income} onChange={(event) => setIncome(event.target.value as NonNullable<MortgageInputs["income"]>)}>
-              <option value="confirmed">{t("Подтверждённый доход", "Tasdiqlangan daromad", "Confirmed income")}</option>
-              <option value="self-employed">{t("Самозанятый", "O‘zini o‘zi band qilgan", "Self-employed")}</option>
-              <option value="unverified">{t("Без официального подтверждения", "Rasmiy tasdiqsiz", "Without official confirmation")}</option>
+          <label className="text-sm font-semibold">{t("Срок кредита", "Kredit muddati", "Loan term")}
+            <select className={field} value={months} onChange={(event) => setMonths(event.target.value)}>
+              {[...new Set(["12", "24", "36", "60", "84", "120", "144", "180", "240", "300", "360", months])].sort((a,b) => Number(a)-Number(b)).map(m =>
+                <option key={m} value={m}>{Number(m) >= 12 && Number(m) % 12 === 0 ? yearsLabel(Number(m) / 12) : m + " " + t("мес.", "oy", "months")}</option>)}
             </select>
+            <span className="mt-1 block text-xs font-normal text-[#6c525d]">{t("Срок влияет на платёж", "Muddat to‘lovga ta’sir qiladi", "Term affects the payment")}</span>
           </label>
-          {income === "self-employed" && <label className="flex items-center gap-2"><input type="checkbox" checked={coBorrower} onChange={(event) => setCoBorrower(event.target.checked)} />
-            {t("Есть созаёмщик для Ipoteka-bank", "Ipoteka-bank uchun hamqarz oluvchi bor", "Co-borrower available for Ipoteka-bank")}</label>}
-          {phase === "registered" && <details className="rounded-xl bg-[#faf3f6] p-3">
-            <summary className="cursor-pointer font-semibold">{t("Ставки для рефинансирования", "Qayta moliyalash stavkalari", "Refinancing rates")}</summary>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <label>{t("Основная ставка ЦБ, %", "Markaziy bank asosiy stavkasi, %", "CBU policy rate, %")}
-                <input className={field} type="number" min="0" step="0.01" value={cbuRate} onChange={(event) => setCbuRate(event.target.value)} />
-              </label>
-              <label>{t("Ставка рефинансируемой части OFB, %", "OFB qayta moliyalanadigan qism stavkasi, %", "OFB refinanced portion rate, %")}
-                <input className={field} type="number" min="0" step="0.01" value={refinanceRate} placeholder={t("Уточните в банке", "Bankdan aniqlang", "Confirm with bank")} onChange={(event) => setRefinanceRate(event.target.value)} />
-              </label>
-            </div>
-            <p className="mt-2 text-xs">{t("Ставка ЦБ 14% указана на 16.12.2026. Проверьте актуальное значение.", "14% stavka 16.12.2026 holatiga. Joriy qiymatni tekshiring.", "The 14% policy rate is as of 16 Dec 2026. Check the current value.")}{" "}
-              <a className="underline" href="https://cbu.uz/ru/" target="_blank" rel="noreferrer">CBU</a></p>
-          </details>}
-          {phase === "registered" && <details className="rounded-xl bg-[#faf3f6] p-3">
-            <summary className="cursor-pointer font-semibold">{t("Уточнённые условия Asakabank Siz uchun", "Asakabank Siz uchun aniqlashtirilgan shartlar", "Confirmed Asakabank Siz uchun terms")}</summary>
-            <p className="mt-2">{t("Для кредита свыше 420 млн уточните в банке ставку и способ её применения.", "420 mln dan yuqori kredit uchun stavka va qo‘llanishini bankdan aniqlang.", "For loans above 420m, confirm the rate and how it applies with the bank.")}</p>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              <label>{t("Способ применения", "Qo‘llash usuli", "Pricing method")}
-                <select className={field} value={sizPricing} onChange={(event) => setSizPricing(event.target.value as "" | "flat" | "split")}>
-                  <option value="">{t("Не уточнено", "Aniqlanmagan", "Unconfirmed")}</option>
-                  <option value="flat">{t("На весь кредит", "Butun kreditga", "Entire loan")}</option>
-                  <option value="split">{t("На остаток сверх 420 млн", "420 mln dan ortiq qismga", "Excess over 420m")}</option>
-                </select>
-              </label>
-              <label>{t("Подтверждённая ставка, %", "Tasdiqlangan stavka, %", "Confirmed rate, %")}
-                <input className={field} type="number" min="0" step="0.01" value={sizRate} onChange={(event) => setSizRate(event.target.value)} />
-              </label>
-            </div>
-          </details>}
-        </div>}
+        </div>
         {initialCurrency === "USD" && initialPrice && <details className="mt-4 rounded-xl bg-[#faf3f6] p-3 text-sm" open={!hasAmount}>
           <summary className="cursor-pointer font-semibold">{t("Перевести цену из USD", "USD narxini o‘girish", "Convert USD price")}</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <label>USD<input className={field} type="number" min="0" value={usdPrice} onChange={(event) => setUsdPrice(event.target.value)} /></label>
             <label>{t("Курс UZS за 1 USD", "1 USD uchun so‘m kursi", "UZS per USD")}
-              <input className={field} type="number" min="0" step="any" value={exchange} onChange={(event) => setExchange(event.target.value)} />
-            </label>
+              <input className={field} type="number" min="0" step="any" value={exchange} onChange={(event) => setExchange(event.target.value)} /></label>
           </div>
           <button type="button" className="mt-3 rounded-lg bg-[#781e38] px-3 py-2 text-white" disabled={!(number(usdPrice) > 0 && number(exchange) > 0)}
             onClick={() => { setBasis("price"); setAmount(String(Math.round(number(usdPrice) * number(exchange)))); }}>
-            {t("Перевести в сумы", "So‘mga o‘girish", "Convert to UZS")}
-          </button>
+            {t("Перевести в сумы", "So‘mga o‘girish", "Convert to UZS")}</button>
         </details>}
-        {validInput && <p className="mt-4 rounded-xl bg-[#faf3f6] p-3 text-sm text-[#4b3540]">
-          {t("Стоимость", "Qiymat", "Price")} {money(price)} · {t("взнос", "boshlang‘ich to‘lov", "down payment")} {money(price - loan)} ({pct(downPercent)}) · {t("кредит", "kredit", "loan")} {money(loan)}
-        </p>}
+        <details className="mt-5 rounded-xl border border-[#eadde1] p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-[#781e38]">{t("Дополнительные параметры и фильтры", "Qo‘shimcha parametrlar va filtrlar", "Additional settings and filters")}</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm">{t("Тип объекта", "Obyekt turi", "Property type")}
+              <select className={field} value={kind} onChange={(event) => changeKind(event.target.value as MortgageProgram["kind"])}>
+                {(["housing", "parking", "commercial"] as const).map(item => <option key={item} value={item}>{kindName(item)}</option>)}
+              </select></label>
+            <label className="text-sm">{t("Банк", "Bank", "Bank")}
+              <select className={field} value={bank} onChange={(event) => { setBank(event.target.value); setGroup("all"); setSelected(""); setDownloadStatus(""); }}>
+                <option value="">{t("Все банки", "Barcha banklar", "All banks")}</option>
+                {banks.map(item => <option key={item} value={item}>{bankName(item)}</option>)}
+              </select></label>
+            <label className="text-sm">{t("Что указать", "Nimani kiritish", "Amount type")}
+              <select className={field} value={basis} onChange={(event) => changeBasis(event.target.value as "price" | "loan")}>
+                <option value="price">{t("Стоимость объекта", "Obyekt qiymati", "Property price")}</option>
+                <option value="loan">{t("Сумму кредита", "Kredit summasi", "Loan amount")}</option>
+              </select></label>
+            <label className="text-sm">{t("Максимальная ставка, %", "Eng yuqori stavka, %", "Maximum rate, %")}
+              <input className={field} type="number" min="0" step="0.01" value={maxRate} placeholder={t("Любая", "Har qanday", "Any")} onChange={(event) => setMaxRate(event.target.value)} /></label>
+            {kind === "housing" && <>
+              <label className="text-sm">{t("Этап объекта", "Obyekt bosqichi", "Registration stage")}
+                <select className={field} value={phase} onChange={(event) => setPhase(event.target.value as MortgageInputs["phase"])}>
+                  <option value="construction">{t("До кадастра", "Kadastrgacha", "Before registration")}</option>
+                  <option value="registered">{t("После кадастра", "Kadastrdan keyin", "After registration")}</option>
+                </select></label>
+              <label className="text-sm">{t("Тип дохода", "Daromad turi", "Income type")}
+                <select className={field} value={income} onChange={(event) => setIncome(event.target.value as NonNullable<MortgageInputs["income"]>)}>
+                  <option value="confirmed">{t("Подтверждённый доход", "Tasdiqlangan daromad", "Confirmed income")}</option>
+                  <option value="self-employed">{t("Самозанятый", "O‘zini o‘zi band qilgan", "Self-employed")}</option>
+                  <option value="unverified">{t("Без официального подтверждения", "Rasmiy tasdiqsiz", "Without official confirmation")}</option>
+                </select></label>
+              {income === "self-employed" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={coBorrower} onChange={(event) => setCoBorrower(event.target.checked)} />
+                {t("Есть созаёмщик для Ipoteka-bank", "Ipoteka-bank uchun hamqarz oluvchi bor", "Co-borrower available for Ipoteka-bank")}</label>}
+            </>}
+          </div>
+          {kind === "housing" && phase === "registered" && <>
+            <details className="mt-3 rounded-xl bg-[#faf3f6] p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">{t("Ставки для рефинансирования", "Qayta moliyalash stavkalari", "Refinancing rates")}</summary>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label>{t("Основная ставка ЦБ, %", "Markaziy bank asosiy stavkasi, %", "CBU policy rate, %")}
+                  <input className={field} type="number" min="0" step="0.01" value={cbuRate} onChange={(event) => setCbuRate(event.target.value)} /></label>
+                <label>{t("Ставка рефинансируемой части OFB, %", "OFB qayta moliyalanadigan qism stavkasi, %", "OFB refinanced portion rate, %")}
+                  <input className={field} type="number" min="0" step="0.01" value={refinanceRate} placeholder={t("Уточните в банке", "Bankdan aniqlang", "Confirm with bank")} onChange={(event) => setRefinanceRate(event.target.value)} /></label>
+              </div>
+              <p className="mt-2 text-xs">{t("Ставка ЦБ 14% указана на 16.12.2026. Проверьте актуальное значение.", "14% stavka 16.12.2026 holatiga. Joriy qiymatni tekshiring.", "The 14% policy rate is as of 16 Dec 2026. Check the current value.")}{" "}
+                <a className="underline" href="https://cbu.uz/ru/" target="_blank" rel="noreferrer">CBU</a></p>
+            </details>
+            <details className="mt-3 rounded-xl bg-[#faf3f6] p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">{t("Уточнённые условия Asakabank Siz uchun", "Asakabank Siz uchun aniqlashtirilgan shartlar", "Confirmed Asakabank Siz uchun terms")}</summary>
+              <p className="mt-2">{t("Для кредита свыше 420 млн уточните в банке ставку и способ её применения.", "420 mln dan yuqori kredit uchun stavka va qo‘llanishini bankdan aniqlang.", "For loans above 420m, confirm the rate and how it applies with the bank.")}</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label>{t("Способ применения", "Qo‘llash usuli", "Pricing method")}
+                  <select className={field} value={sizPricing} onChange={(event) => setSizPricing(event.target.value as "" | "flat" | "split")}>
+                    <option value="">{t("Не уточнено", "Aniqlanmagan", "Unconfirmed")}</option>
+                    <option value="flat">{t("На весь кредит", "Butun kreditga", "Entire loan")}</option>
+                    <option value="split">{t("На остаток сверх 420 млн", "420 mln dan ortiq qismga", "Excess over 420m")}</option>
+                  </select></label>
+                <label>{t("Подтверждённая ставка, %", "Tasdiqlangan stavka, %", "Confirmed rate, %")}
+                  <input className={field} type="number" min="0" step="0.01" value={sizRate} onChange={(event) => setSizRate(event.target.value)} /></label>
+              </div>
+            </details>
+          </>}
+        </details>
+        {validInput && <div className="mt-5 grid gap-2 rounded-xl bg-[#faf3f6] p-3 text-sm sm:grid-cols-3" aria-live="polite">
+          {[[t("Стоимость", "Qiymat", "Price"), money(price)], [t("Ваш взнос", "Sizning to‘lovingiz", "Your down payment"), money(price - loan) + " · " + pct(downPercent)], [t("Сумма кредита", "Kredit summasi", "Loan amount"), money(loan)]].map(([label, value]) =>
+            <div key={label}><span className="block text-xs text-[#6c525d]">{label}</span><strong className="text-[#4b3540]">{value}</strong></div>)}
+        </div>}
+        {!hasAmount && <button type="button" className="mt-4 text-sm font-semibold text-[#781e38] underline underline-offset-4"
+          onClick={() => { setBasis("price"); setAmount("480000000"); setDownUnit("percent"); setDownValue("30"); setMonths("240"); }}>
+          {t("Заполнить пример: 480 млн, взнос 30%, 20 лет", "Misolni to‘ldirish: 480 mln, 30%, 20 yil", "Try an example: 480m, 30% down, 20 years")}
+        </button>}
         {hasAmount && !validInput && <p role="alert" className="mt-3 text-sm text-red-800">{t("Проверьте сумму, взнос и срок.", "Summa, to‘lov va muddatni tekshiring.", "Check the amount, down payment and term.")}</p>}
       </section>
-
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">{t("Ипотечные программы", "Ipoteka dasturlari", "Mortgage programs")}</h2>
+          <h2 className="text-xl font-semibold">{t("Предложения по банкам", "Banklar takliflari", "Offers by bank")}</h2>
           <div className="flex flex-wrap gap-3 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" checked={showUnavailable} onChange={(event) => setShowUnavailable(event.target.checked)} />
               {t("Показать неподходящие", "Mos kelmaydiganlarni ko‘rsatish", "Show ineligible programs")}</label>
@@ -325,30 +323,51 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
         </div>
         <p className="mt-2 text-xs text-[#6c525d]">{t("Дата обновления данных", "Ma’lumotlar yangilangan sana", "Data updated")}{" "}
           <time dateTime={settings.sheetDate}>{formatSheetDate(settings.sheetDate)}</time>. {t("Подтвердите доступность в банке.", "Mavjudligini bankdan tasdiqlang.", "Confirm availability with the bank.")}</p>
+        <div className="mt-4 flex flex-wrap gap-2" aria-label={t("Группа программ", "Dasturlar guruhi", "Program group")}>
+          {([
+            ["all", t("Все предложения", "Barcha takliflar", "All offers")],
+            ...(hasNrg ? [["nrg", "NRG-BI"] as const] : []),
+          ] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={group === value}
+            className={"rounded-full border px-4 py-2 text-sm font-semibold " + (group === value ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#dfccd3] text-[#781e38]")}
+            onClick={() => { setGroup(value); setBank(""); setSelected(""); setExpanded(""); setDownloadStatus(""); }}>{label}</button>)}
+        </div>
+        {group === "nrg" && <p className="mt-2 text-sm text-[#6c525d]">{t(
+          "Предложения для первичного рынка NRG-BI. Условия зависят от проекта и банка.",
+          "NRG-BI birlamchi bozori uchun takliflar. Shartlar loyiha va bankka bog‘liq.",
+          "Offers for NRG-BI primary-market properties. Terms depend on the project and bank."
+        )}</p>}
+        {!hasAmount && <p className="mt-3 text-sm text-[#6c525d]">{t(
+          "Введите стоимость выше, чтобы увидеть платежи и сравнить подходящие программы.",
+          "To‘lovlar va mos dasturlarni ko‘rish uchun yuqorida qiymatni kiriting.",
+          "Enter a price above to see payments and compare matching programs."
+        )}</p>}
         {filtered.length === 0 && <p role="status" className="mt-4 text-sm">{t("Нет программ по заданным условиям. Измените фильтры или покажите неподходящие.", "Shartlarga mos dastur yo‘q. Filtrlarni o‘zgartiring.", "No matching programs. Adjust the filters or show ineligible programs.")}</p>}
         <div className="mt-4 space-y-5">
-          {(group === "banks"
-            ? banks.map((name) => ({ key: name, title: bankName(name), isNrg: false, entries: filtered.filter(({ program }) => program.bank === name) }))
-            : [false, true].map((isNrg) => ({ key: String(isNrg), title: isNrg ? "NRG-BI" : t("Программы банков", "Bank dasturlari", "Bank programs"),
-              isNrg, entries: filtered.filter(({ program }) => Boolean(program.nrg) === isNrg) })))
-          .map(({ key, title, isNrg, entries: groupEntries }) => {
+          {banks.map(name => ({ key: name, entries: filtered.filter(({ program }) => program.bank === name) }))
+          .map(({ key, entries: groupEntries }) => {
             if (!groupEntries.length) return null;
-            return <section key={key} className={isNrg ? "rounded-2xl border border-[#dfccd3] bg-[#fff8fa] p-4" : ""}>
-              <h3 className="mb-2 font-semibold text-[#781e38]">{title}</h3>
-              {isNrg && <p className="mb-3 text-sm text-[#6c525d]">{t(
-                "Только первичный рынок объектов NRG-BI. Условия зависят от проекта и банка-партнёра.",
-                "Faqat NRG-BI obyektlarining birlamchi bozori. Shartlar loyiha va hamkor bankka bog‘liq.",
-                "Only primary-market NRG-BI properties. Terms depend on the development and partner bank."
-              )}</p>}
-              <div className="grid gap-3">
+            const best = groupEntries.find(({ quote }) => quote?.status === "ok")?.quote;
+            return <details key={key} open={validInput ? key === active?.program.bank : key === (banks.includes("OFB") ? "OFB" : banks[0])}
+              className="rounded-2xl border border-[#eadde1] bg-[#fcf8f9] p-3 sm:p-4">
+              <summary className="cursor-pointer list-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#781e38]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-lg font-semibold text-[#781e38]">{bankName(key)} <span aria-hidden="true">⌄</span></h3>
+                  <span className="rounded-full bg-[#f1e5e9] px-3 py-1 text-xs text-[#6c525d]">{t("Предложений", "Takliflar", "Offers")}: {groupEntries.length}</span>
+                </div>
+                {best?.status === "ok" && <p className="mt-1 text-sm font-semibold text-[#4b3540]">
+                  {t("От", "Dan", "From")} {money(best.payment)} / {t("мес.", "oy", "month")}</p>}
+                {validInput && !best && <p className="mt-1 text-xs text-amber-900">{t("Проверьте условия для выбранных параметров", "Tanlangan parametrlar uchun shartlarni tekshiring", "Check terms for the selected inputs")}</p>}
+              </summary>
+              <div className="mt-3 grid gap-3">
           {groupEntries.map(({ program, quote }) => {
             const tariff = findTariff(program, input);
             const preview = tariff ?? program.tariffs[0];
             const minimum = requiredDown(program, validInput ? loan : 0, income);
-            return <article key={program.id} className={`rounded-xl border p-4 ${active?.program.id === program.id ? "border-[#781e38] bg-[#fffafb]" : "border-[#eadde1]"}`}>
+            return <article key={program.id} className={`rounded-xl border bg-white p-4 ${validInput && active?.program.id === program.id ? "border-[#781e38]" : "border-[#eadde1]"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-semibold text-[#28171e]">{bankName(program.bank)} · {productName(program)}</h3>
+                  <h3 className="font-semibold text-[#28171e]">{productName(program)}</h3>
+                  {program.nrg && <span className="mt-1 inline-block rounded-full bg-[#f1e5e9] px-2 py-0.5 text-xs text-[#781e38]">NRG-BI{program.developer && program.developer !== "NRG-BI" ? " · " + program.developer : ""}</span>}
                   {program.businessOnly && <p className="text-xs text-[#6c525d]">{t("Для ИП и юридических лиц", "YTT va yuridik shaxslar uchun", "For sole proprietors and legal entities")}</p>}
                   {program.validUntil && <p className="text-xs text-amber-900">{t("Акция до", "Aksiya muddati", "Offer until")} {formatSheetDate(program.validUntil)}</p>}
                   {program.archived && <p className="text-xs text-amber-900">{program.archiveUntil
@@ -364,14 +383,28 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
                 {quote?.status === "ok" && <div className="text-right"><p className="font-bold text-[#781e38]">{money(quote.payment)}</p>
                   <p className="text-xs text-[#6c525d]">{t("в месяц, ориентировочно", "oyiga, taxminan", "per month, estimate")}</p></div>}
               </div>
-              {quote?.status === "ineligible" || quote?.status === "needs-rate"
-                ? <p className="mt-2 text-sm text-amber-900">{reasonText(quote)}</p>
-                : <p className="mt-2 text-sm text-[#4b3540]">{ruleText(preview[phase])}</p>}
-              <button type="button" className="mt-3 text-sm font-semibold text-[#781e38] underline underline-offset-4"
-                aria-expanded={active?.program.id === program.id} onClick={() => { setSelected(program.id); setDownloadStatus(""); }}>
-                {t("Подробные условия", "Batafsil shartlar", "Details")}
-              </button>
-              {active?.program.id === program.id && <div className="mt-3 space-y-2 border-t border-[#eadde1] pt-3 text-sm">
+              {quote?.status === "ineligible" || quote?.status === "needs-rate" ? <>
+                <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+                  <strong>{quote.status === "ineligible" ? t("Не подходит", "Mos kelmaydi", "Does not match") : t("Нужно уточнить", "Aniqlashtirish kerak", "Needs confirmation")} · </strong>{reasonText(quote)}
+                </p>
+                <p className="mt-2 text-sm text-[#4b3540]">{t("Пример тарифа из таблицы", "Jadvaldagi tarif misoli", "Example tariff from the table")} · {ruleText(preview[phase])}</p>
+              </> : <p className="mt-2 text-sm text-[#4b3540]"><span className="font-semibold">{t("Ставка", "Stavka", "Rate")} · </span>{ruleText(preview[phase])}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {program.source && <a href={program.source} target="_blank" rel="noreferrer" className="text-sm text-[#781e38] underline underline-offset-4">
+                  {t("Источник банка / партнёра ↗", "Bank / hamkor manbasi ↗", "Bank / partner source ↗")}</a>}
+                <button type="button" className="text-sm font-semibold text-[#781e38] underline underline-offset-4"
+                  aria-expanded={expanded === program.id} onClick={() => setExpanded(expanded === program.id ? "" : program.id)}>
+                  {expanded === program.id ? t("Скрыть условия", "Shartlarni yopish", "Hide terms") : t("Условия и источник", "Shartlar va manba", "Terms and source")}
+                </button>
+                {validInput && quote?.status !== "ineligible" && <button type="button"
+                  className="rounded-lg bg-[#781e38] px-3 py-2 text-sm font-semibold text-white"
+                  onClick={() => { setSelected(program.id); setDownloadStatus(""); requestAnimationFrame(() => {
+                    document.getElementById("mortgage-result")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }); }}>
+                  {t("Расчёт и график", "Hisob va jadval", "Calculation and schedule")}
+                </button>}
+              </div>
+              {expanded === program.id && <div className="mt-3 space-y-2 border-t border-[#eadde1] pt-3 text-sm">
                 {program.tariffs.filter((item, index, all) => !item.months || all.findIndex((x) => x.minDown === item.minDown && x.months === item.months) === index)
                   .map((item) => <div key={`${item.minDown}-${item.months ?? "any"}`} className="rounded-lg bg-[#faf3f6] p-2">
                     <strong>{item.minDownExclusive ? t("Взнос свыше", "Boshlang‘ich to‘lovdan yuqori", "Down above") : t("Взнос от", "Boshlang‘ich to‘lov kamida", "Down from")} {pct(item.minDown)}{item.months ? ` · ${program.termBands ? t("до", "gacha", "up to") + " " : ""}${item.months} ${t("мес.", "oy", "months")}` : ""}</strong>
@@ -381,8 +414,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
                     </>}
                     {item.maxLoan && <p>{t("Лимит", "Limit", "Limit")}: {money(item.maxLoan)}</p>}
                   </div>)}
-                {program.source && <a href={program.source} target="_blank" rel="noreferrer" className="inline-block text-[#781e38] underline">
-                  {t("Источник условий", "Shartlar manbasi", "Source of terms")}</a>}
+
                 {!program.source && !program.userProvided && <p className="text-[#6c525d]">{t("Ранее внесённая таблица. Уточните тариф у банка.", "Avval kiritilgan jadval. Tarifni bankdan aniqlang.", "Previously entered tariff table. Confirm terms with the bank.")}</p>}
                 {quote?.status === "ok" && <div className="space-y-1">
                   {quote.parts.map((part, index) => <p key={index}>{t("Часть кредита", "Kredit qismi", "Loan portion")} {money(part.amount)} · {pct(part.rate)} · {part.months} {t("мес.", "oy", "mo.")} · {money(part.payment)} / {t("мес.", "oy", "mo.")}</p>)}
@@ -392,10 +424,10 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
             </article>;
           })}
               </div>
-            </section>;
+            </details>;
           })}
         </div>
-        {active && validInput && active.quote?.status !== "ineligible" && <section className="mt-5 rounded-2xl border border-[#dfccd3] bg-[#fffafb] p-4 sm:p-5">
+        {active && validInput && active.quote?.status !== "ineligible" && <section id="mortgage-result" className="mt-5 scroll-mt-4 rounded-2xl border border-[#dfccd3] bg-[#fffafb] p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#781e38]">A.G.A. Estate</p>
           <h3 className="mt-1 text-lg font-semibold">{t("Ставка и график", "Stavka va jadval", "Rate and schedule")} · {bankName(active.program.bank)}</h3>
           <p className="mt-1 text-sm text-[#6c525d]">{productName(active.program)}</p>
@@ -478,3 +510,4 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
     </div>
   );
 }
+
