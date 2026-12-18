@@ -28,3 +28,14 @@ test("rejects the wrong or disconnected Instagram account", async () => {
       Response.json({ profiles: [{ username: "default", social_accounts: { instagram } }] })));
   }
 });
+
+test("connection check is read-only and rejects an invalid API key", async () => {
+  const calls = [];
+  await assert.rejects(() => verifyInstagramTarget("invalid-test-key", async (url, options) => {
+    calls.push({ url, options });
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api.upload-post.com/api/uploadposts/users");
+  assert.equal(calls[0].options.method ?? "GET", "GET");
+});
