@@ -1,0 +1,56 @@
+name: Prepare Instagram property news
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "site/app/**/instagram-news*"
+      - "site/app/**/instagram-news/**"
+      - "site/scripts/instagram-news*"
+      - "site/supabase/migrations/*instagram_news*"
+      - ".github/workflows/instagram-news.yml"
+permissions:
+  contents: read
+concurrency:
+  group: instagram-property-news
+  cancel-in-progress: false
+jobs:
+  database-test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: site
+      - run: node --test scripts/instagram-news*.test.mjs
+        working-directory: site
+  prepare:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test content preparation
+        run: node --test site/scripts/instagram-news.test.mjs
+      - name: Request server processing
+        env:
+          NEWS_SECRET: ${{ secrets.INSTAGRAM_NEWS_CRON_SECRET }}
+        run: |
+          if [ -z "$NEWS_SECRET" ]; then
+            echo "Instagram news is not configured; skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 70 \
+            --request POST --header "Authorization: Bearer $NEWS_SECRET" \
+            https://www.agaestate.uz/api/instagram-news/cron

@@ -1,0 +1,50 @@
+export function prepareNews(story, now = new Date()) {
+  if (!story || !/^news-[a-f0-9]{16}$/.test(story.id ?? "") ||
+      typeof story.title !== "string" || !story.title.trim() ||
+      typeof story.source?.name !== "string" || !story.source.name.trim()) return null;
+  let source;
+  try { source = new URL(story.source.url); } catch { return null; }
+  if (source.protocol !== "https:" || source.username || source.password) return null;
+  const timestamp = Date.parse(story.publishedAt ?? (story.date + "T00:00:00+05:00"));
+  if (!Number.isFinite(timestamp) || timestamp > now.getTime() || now.getTime() - timestamp > 48 * 3600000) return null;
+  const clean = value => value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const title = clean(story.title).slice(0, 220);
+  const name = clean(story.source.name).slice(0, 100);
+  if (!title || !name) return null;
+  const summary = typeof story.summary === "string" ? clean(story.summary).slice(0, 700) : "";
+  const caption = [title, summary, "Источник: " + name, "Подробнее — на сайте A.G.A. Estate, раздел «Новости»."].filter(Boolean).join("\n\n");
+  return { id: story.id, title, caption, source_name: name, source_url: source.href,
+    published_at: new Date(timestamp).toISOString() };
+}
+
+export function isAutoEligible(draft, mode, since) {
+  return mode === "auto" && typeof since === "string" &&
+    Number.isFinite(Date.parse(since)) && Date.parse(draft.published_at) >= Date.parse(since);
+}
+
+export function uploadOutcome(payload) {
+  const results = payload?.results;
+  const instagram = Array.isArray(results) ? results.find(item => item?.platform === "instagram") : results?.instagram;
+  if (payload?.status === "completed" && instagram?.success === true) {
+    const url = instagram.post_url ?? instagram.url;
+    return { status: "published", url: typeof url === "string" && /^https:\/\/(?:www\.)?instagram\.com\//i.test(url) ? url : null };
+  }
+  if (payload?.status === "completed" || payload?.status === "failed" || payload?.status === "retryable") {
+    return { status: "uncertain", url: null };
+  }
+  return { status: "processing", url: null };
+}
+
+export function wrapCardText(value, width = 26, maxLines = 7) {
+  const words = value.trim().split(/\s+/).flatMap(word => word.match(new RegExp(".{1," + width + "}", "gu")) ?? []);
+  const lines = [];
+  for (const word of words) {
+    if (!lines.length || (lines.at(-1) + " " + word).length > width) lines.push(word);
+    else lines[lines.length - 1] += " " + word;
+  }
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, width - 1) + "…";
+  }
+  return lines;
+}
