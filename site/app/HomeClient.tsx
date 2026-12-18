@@ -10,12 +10,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
+import { listingCardFacts } from "./lib/listing-display";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
 import { NewYearHeroDecor } from "./components/NewYearDecor";
+import ListingSearchField from "./components/ListingSearchField";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
-type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
+type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms" | "floor" | "totalFloors"> & {
   photo?: string;
+  cadastralVerified: boolean;
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
@@ -163,6 +166,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-8 text-white/65">{t.subtitle}</p>
+            <div className="mt-5 max-w-xl"><ListingSearchField variant="hero" /></div>
             <div className="mt-7 max-w-xl">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">{t.developerHeading}</h2>
@@ -254,11 +258,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {latestProperties.map((property) => {
-              const details = [
-                districtText(lang, property.district),
-                property.area > 0 ? `${property.area} м²` : "",
-                property.rooms > 0 ? `${property.rooms} ${lang === "UZ" ? "xona" : lang === "EN" ? "rooms" : "комн."}` : "",
-              ].filter(Boolean).join(" · ");
+              const details = listingCardFacts(property, lang);
               return (
                 <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
                   <div className="aspect-[16/10] overflow-hidden bg-[#f5e9ed]">
@@ -277,6 +277,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                     <p className="text-xl font-bold text-[#28171e]">
                       {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
+                    {property.cadastralVerified && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900" title={lang === "UZ" ? "Obyekt kadastr reyestri bilan solishtirilgan" : lang === "EN" ? "Property matched to the cadastral register" : "Объект сверен с кадастровым реестром"}>{lang === "UZ" ? "TEKSHIRILDI" : lang === "EN" ? "VERIFIED" : "ПРОВЕРЕНО"}</span>}
                     <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
                     {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
                   </div>

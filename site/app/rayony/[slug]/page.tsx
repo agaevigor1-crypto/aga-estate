@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublishedProperties } from "../../lib/public-properties";
 import { getDistrictListings, tashkentDistricts } from "../../lib/districts";
-import { listingDisplayTitle } from "../../lib/listing-display";
+import { listingCardFacts, listingDisplayTitle } from "../../lib/listing-display";
 import { getSiteLanguage } from "../../lib/site-language-server";
 import { districtText, siteText } from "../../lib/site-language";
 import { NewYearHeroDecor } from "../../components/NewYearDecor";
@@ -109,7 +109,7 @@ export default async function DistrictPage({ params }: PageProps) {
                   <div className="p-4">
                     <p className="text-xl font-bold">{property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}</p>
                     <h3 className="mt-1 line-clamp-2 text-base font-semibold">{listingDisplayTitle(property)}</h3>
-                    <p className="mt-2 text-sm text-[#806b74]">{[property.rooms > 0 ? `${property.rooms} ${siteText(language, "комн.", "xona", "rooms")}` : "", property.area > 0 ? `${property.area} м²` : "", property.floor > 0 ? `${property.floor}/${property.totalFloors || "—"} ${siteText(language, "этаж", "qavat", "floor")}` : ""].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-2 text-sm text-[#806b74]">{listingCardFacts(property, language)}</p>
                     <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Подробнее об объекте", "Obyekt haqida batafsil", "View property details")} →</span>
                   </div>
                 </Link>

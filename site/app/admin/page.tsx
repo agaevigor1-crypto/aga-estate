@@ -17,6 +17,10 @@ import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } f
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
+import { districts, isDistrict, resolveDistrict } from "../lib/listing-districts";
+import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
+import { PropertyLocationField } from "../components/PropertyMap";
+import CadastralReview from "./CadastralReview";
 
 type Listing = {
   id: string;
@@ -68,21 +72,6 @@ type JoymeeImportDraft = {
   images: string[];
   sourceKey: string;
 };
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
 
 const conditions = [
   "Черновая отделка",
@@ -200,6 +189,9 @@ export default function AdminPage() {
   const [urgency, setUrgency] = useState<UrgencyLevel>("standard");
   const [category, setCategory] = useState<Category>("apartment-sale");
   const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState<PropertyLocation | null>(null);
+  const [cadastralNumber, setCadastralNumber] = useState("");
+  const [savedFeatures, setSavedFeatures] = useState<Record<string, unknown>>({});
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
   const [complex, setComplex] = useState("");
@@ -396,8 +388,8 @@ export default function AdminPage() {
           : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
               : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
-        const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
-        const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
+        const nextDistrict = resolveDistrict(value("district")) ||
+          resolveDistrict(value("address"), value("landmark"), importedTitle, value("description"), value("jk"));
         resetEditor();
         setTitle(importedTitle);
         setCategory(nextCategory);
@@ -443,6 +435,7 @@ export default function AdminPage() {
     setAutoSubmitJoymee(false);
     const missing = [
       !title.trim() ? "название" : "",
+      !isDistrict(district) ? "район" : "",
       !area || Number(area) <= 0 ? "площадь" : "",
       !floor || Number(floor) < 0 ? "этаж" : "",
       !totalFloors || Number(totalFloors) <= 0 ? "этажность дома" : "",
@@ -455,7 +448,7 @@ export default function AdminPage() {
       return;
     }
     requestAnimationFrame(() => propertyFormRef.current?.requestSubmit());
-  }, [autoSubmitJoymee, title, area, floor, totalFloors, price, files, currencyChecked]);
+  }, [autoSubmitJoymee, title, district, area, floor, totalFloors, price, files, currencyChecked]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -595,6 +588,9 @@ export default function AdminPage() {
 
       const dbCategory = categoryFromDatabase(data.category, data.deal_type);
       const featureData = (data.features ?? {}) as Record<string, unknown>;
+      setSavedFeatures(featureData);
+      setLocation(readPropertyLocation(featureData.location));
+      setCadastralNumber(typeof featureData.cadastral_number === "string" ? featureData.cadastral_number : "");
       setTitle(data.title ?? "");
       setUrgency(
         featureData.urgency === "urgent" || featureData.urgency === "flexible" || featureData.urgency === "standard"
@@ -602,7 +598,7 @@ export default function AdminPage() {
           : "standard",
       );
       setCategory(dbCategory);
-      setDistrict(data.district ?? "");
+      setDistrict(resolveDistrict(data.district ?? ""));
       setAddress(data.address ?? "");
       setLandmark(data.landmark ?? "");
       setComplex(data.residential_complex ?? "");
@@ -663,6 +659,7 @@ export default function AdminPage() {
     setRemovedPhotoPaths([]);
     setFiles([]);
     setTitle(""); setUrgency("standard"); setCategory("apartment-sale"); setDistrict(""); setAddress("");
+    setLocation(null); setCadastralNumber(""); setSavedFeatures({});
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
@@ -751,6 +748,11 @@ export default function AdminPage() {
       return;
     }
 
+    if (!isDistrict(district)) {
+      setNotice("Выбери район в обязательном списке районов перед сохранением карточки.");
+      return;
+    }
+
     if (editingId && (!price || Number(price) <= 0)) {
       setNotice("Укажи корректную цену.");
       return;
@@ -818,6 +820,9 @@ export default function AdminPage() {
           condition: condition || null,
           description: description || null,
           features: {
+            ...savedFeatures,
+            location,
+            cadastral_number: cadastralNumber.trim() || null,
             layout: layout || null,
             urgency,
             joymee_source_key: joymeeSourceKey || null,
@@ -949,6 +954,9 @@ export default function AdminPage() {
       setUrgency("standard");
       setCategory("apartment-sale");
       setDistrict("");
+      setLocation(null);
+      setCadastralNumber("");
+      setSavedFeatures({});
       setAddress("");
       setLandmark("");
       setComplex("");
@@ -1214,8 +1222,17 @@ export default function AdminPage() {
         <Link href="/" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           На сайт
         </Link>
+        <Link href="/account#admin-dashboard" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Отчёт в кабинете
+        </Link>
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
+        </Link>
+        <Link href="/admin/balances" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Балансы сервисов
+        </Link>
+        <Link href="/account/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Банки / Калькулятор
         </Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
@@ -1333,7 +1350,6 @@ export default function AdminPage() {
                     {item}
                   </option>
                 ))}
-                <option value="Другой">Другой / не указан</option>
               </select>
             </label>
 
@@ -1354,6 +1370,17 @@ export default function AdminPage() {
                 onChange={(event) => setAddress(event.target.value)}
               />
             </label>
+            <label className="text-sm">
+              Кадастровый номер (необязательно)
+              <input className={fieldClass} maxLength={48} value={cadastralNumber} onChange={(event) => setCadastralNumber(event.target.value)} />
+            </label>
+            <PropertyLocationField value={location} onChange={setLocation} />
+            {editingId && cadastralNumber.trim() && address.trim() &&
+              cadastralNumber.trim() === savedFeatures.cadastral_number &&
+              address === items.find((item) => item.id === editingId)?.address && (
+                <CadastralReview key={editingId + cadastralNumber + address} id={editingId} number={cadastralNumber.trim()} address={address}
+                  verified={savedFeatures.cadastral_verification === "confirmed"} disabled={busy} />
+              )}
 
             <label className="text-sm">
               Ориентир
