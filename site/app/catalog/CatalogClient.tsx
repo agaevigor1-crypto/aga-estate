@@ -21,6 +21,7 @@ import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filter
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { districtText, siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
+import { NewYearHeroDecor } from "../components/NewYearDecor";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -100,8 +101,9 @@ export default function CatalogClientPage({
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
 
-      <section className="bg-[#28171e] px-6 py-14 text-white">
-        <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">
+      <section className="aga-winter-hero bg-[#28171e] px-6 py-14 text-white">
+        <NewYearHeroDecor />
+        <div className="relative z-[2] mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">
           <div>
             <p className="mb-3 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
             <h1 className="text-4xl font-semibold md:text-5xl">{siteText(language, "Каталог недвижимости в Ташкенте", "Toshkent ko‘chmas mulk katalogi", "Tashkent property listings")}</h1>
@@ -166,7 +168,7 @@ export default function CatalogClientPage({
             </div>
           </div>
           <div className="mb-5 grid gap-4 md:grid-cols-[2fr_1fr]">
-            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} />
+            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} suggestions={properties} />
             <ListingCategorySelect value={category} onChange={value => updateSearch("category", value === "all" ? "" : value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

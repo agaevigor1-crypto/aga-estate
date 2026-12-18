@@ -1,5 +1,6 @@
 
 import { supabase } from "./supabase";
+import { catalogPhotoUrl } from "./catalog-photo";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
 import { readPropertyLocation, type PropertyLocation } from "./property-location";
@@ -91,12 +92,7 @@ function mapProperty(row: DbProperty): PublicProperty {
   );
 
   const photos = images
-    .map((image) => {
-      const { data } = supabase.storage
-        .from("property-photos")
-        .getPublicUrl(image.storage_path);
-      return data.publicUrl;
-    })
+    .map((image) => catalogPhotoUrl(image.storage_path))
     .filter(Boolean);
 
   const features = row.features ?? {};

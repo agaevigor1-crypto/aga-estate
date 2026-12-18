@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { catalogPhotoUrl } from "../lib/catalog-photo";
 
 import {
   useCallback,
@@ -291,9 +292,9 @@ export default function AdminPage() {
       const cover = photos[0];
       return {
         ...item,
-        galleryUrls: photos.map((photo) => supabase.storage.from("property-photos").getPublicUrl(photo.storage_path).data.publicUrl),
+        galleryUrls: photos.map((photo) => catalogPhotoUrl(photo.storage_path)),
         coverUrl: cover
-          ? supabase.storage.from("property-photos").getPublicUrl(cover.storage_path).data.publicUrl
+          ? catalogPhotoUrl(cover.storage_path)
           : "",
       };
     }));
@@ -633,7 +634,7 @@ export default function AdminPage() {
         .map((photo) => ({
           storage_path: photo.storage_path,
           sort_order: photo.sort_order,
-          url: supabase.storage.from("property-photos").getPublicUrl(photo.storage_path).data.publicUrl,
+          url: catalogPhotoUrl(photo.storage_path),
         }));
       setExistingPhotos(photos);
       setRemovedPhotoPaths([]);

@@ -1,102 +1,102 @@
-.aga-winter-strip {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  min-height: 6.25rem;
-  padding-inline: clamp(.625rem, 2vw, 1.5rem);
-  border-block: 1px solid #926939;
-  background:
-    radial-gradient(ellipse at 22% -50%, #7a3048 0%, transparent 64%),
-    radial-gradient(ellipse at 78% 155%, #6a2239 0%, transparent 59%),
-    #300914;
-  color: #ffe5ac;
-}
-
-.aga-winter-decoration {
-  display: flex;
-  min-width: 0;
-  grid-column: 1 / -1;
-  grid-row: 1;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(.75rem, 4vw, 3.5rem);
-  margin-inline: 5.5rem;
-}
-
-.aga-winter-figure,
-.aga-winter-tree {
-  flex-shrink: 0;
-  width: auto;
-  height: 5.75rem;
-  filter: drop-shadow(0 .2rem .5rem #15030ac0);
-  object-fit: contain;
-}
-
-.aga-winter-title {
-  display: flex;
-  align-items: center;
-  gap: clamp(.5rem, 2vw, 1.5rem);
-  text-align: center;
-  color: #ffe2a5;
-  font-family: Georgia, serif;
-  font-size: clamp(1rem, 2.45vw, 2.15rem);
-  letter-spacing: .13em;
-  white-space: nowrap;
-}
-
-.aga-winter-title strong {
-  color: #fff1c9;
-  font-weight: 400;
-}
-
-.aga-winter-diamond {
-  width: .45rem;
-  height: .45rem;
-  transform: rotate(45deg);
-  border: 1px solid #e9bc6d;
-  background: #fff0ca;
-  box-shadow: 0 0 .7rem #ffd5847d;
-}
-
+.aga-winter-snow,
 .aga-winter-snow-switch,
-.aga-winter-snow {
+.aga-winter-hero-decor {
+  display: none;
+}
+
+html[data-new-year="2027"] .aga-winter-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+html[data-new-year="2027"] .aga-winter-hero-decor {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.aga-winter-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: clamp(2.5rem, 5vw, 5.5rem);
+  color: #d4ad69;
+  opacity: .48;
+}
+
+.aga-winter-corner svg {
+  display: block;
+  width: 100%;
+}
+
+.aga-winter-hero-frost,
+.aga-winter-hero-tree {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .aga-winter-hero {
+    --winter-content-width: 1152px;
+  }
+
+  .aga-winter-hero-decor :is(.aga-winter-hero-frost, .aga-winter-hero-tree) {
+    display: block;
+    position: absolute;
+    bottom: 8%;
+    width: min(132px, calc((100vw - var(--winter-content-width)) / 2 - 24px));
+    height: 76%;
+    max-height: 230px;
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: contain;
+    filter: drop-shadow(0 3px 8px #1a0815a6);
+  }
+
+  .aga-winter-hero-frost {
+    left: max(12px, calc((100% - var(--winter-content-width)) / 4 - 68px));
+    background-image: url("/new-year-2027/father-frost.webp");
+  }
+
+  .aga-winter-hero-tree {
+    right: max(12px, calc((100% - var(--winter-content-width)) / 4 - 68px));
+    background-image: url("/new-year-2027/fir-and-gifts.webp");
+  }
+}
+
+.aga-winter-home .aga-winter-hero-frost,
+.aga-winter-home .aga-winter-hero-tree {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .aga-winter-snow-switch {
-    z-index: 1;
-    display: inline-flex;
-    grid-column: 2;
-    grid-row: 1;
-    align-items: center;
-    gap: .25rem;
-    padding: .42rem .65rem;
-    border: 1px solid #c8a668;
-    border-radius: 999px;
-    background: #431321;
-    color: #ffe7b1;
-    font-size: .75rem;
-    font-weight: 600;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border: 1px solid #eadde1;
+    border-radius: 50%;
+    color: #8a6070;
+    background: #fff;
     cursor: pointer;
   }
 
   .aga-winter-snow-switch[aria-pressed="true"] {
-    background: #f7dda4;
-    color: #421323;
-  }
-
-  .aga-winter-snow-switch:focus-visible {
-    outline: 2px solid #fff1c9;
-    outline-offset: 3px;
+    color: #895b24;
+    border-color: #dec69f;
+    background: #fff8e9;
   }
 
   .aga-winter-snow {
+    display: block;
     position: fixed;
     z-index: 20;
     inset: 0;
-    display: block;
     overflow: hidden;
     pointer-events: none;
   }
@@ -107,52 +107,14 @@
     width: var(--snow-size);
     height: var(--snow-size);
     border-radius: 50%;
-    background: #fff5dc;
-    box-shadow: 0 0 2px #8f683e80;
-    opacity: .62;
+    background: #fff1d6;
+    box-shadow: 0 0 2px #9d744f80;
     animation: aga-winter-fall var(--snow-duration) linear var(--snow-delay) infinite;
-  }
-
-  .aga-winter-snow span:nth-child(6n + 1) {
-    border-radius: 1px;
-    background: #f6ddb0;
   }
 }
 
 @keyframes aga-winter-fall {
-  0% { transform: translate3d(0, -1rem, 0) rotate(0); opacity: 0; }
-  12%, 88% { opacity: .64; }
-  100% { transform: translate3d(var(--snow-drift), calc(100dvh + 2rem), 0) rotate(170deg); opacity: 0; }
-}
-
-@media (max-width: 600px) {
-  .aga-winter-strip {
-    min-height: 4.75rem;
-  }
-
-  .aga-winter-decoration {
-    justify-content: flex-start;
-    gap: .42rem;
-    margin-inline: 0 4.35rem;
-  }
-
-  .aga-winter-figure,
-  .aga-winter-tree {
-    height: clamp(2.5rem, 15vw, 4.125rem);
-  }
-
-  .aga-winter-title {
-    gap: 0;
-    font-size: clamp(.75rem, 3.6vw, 1.125rem);
-    letter-spacing: .055em;
-  }
-
-  .aga-winter-diamond,
-  .aga-winter-snow span:nth-child(n + 15) {
-    display: none;
-  }
-
-  .aga-winter-snow-switch {
-    padding-inline: .45rem;
-  }
+  0% { transform: translate3d(0, -1rem, 0); opacity: 0; }
+  10%, 90% { opacity: var(--snow-opacity); }
+  100% { transform: translate3d(var(--snow-drift), calc(100dvh + 2rem), 0); opacity: 0; }
 }

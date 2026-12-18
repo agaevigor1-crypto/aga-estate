@@ -77,6 +77,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState("");
   const [touchedFields, setTouchedFields] = useState<string[]>([]);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -105,6 +107,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     (listingCategory === "all" || String(item.payload.category) === listingCategory) &&
     matchesListingSearch(listingQuery, item.payload)
   ), [submissions, statusFilter, listingCategory, listingQuery]);
+  const ownSearchSuggestions = useMemo(() => submissions.map(item => ({ id: item.id, ...item.payload })), [submissions]);
   const favoriteProperties = useMemo(() => {
     const params = new URLSearchParams();
     if (favoriteCategory !== "all") params.set("category", favoriteCategory);
@@ -217,6 +220,27 @@ export default function AccountClient({ properties }: { properties: PublicProper
     finally { setBusy(false); }
   }
 
+  async function signInWithGoogle() {
+    setGoogleBusy(true); setGoogleError("");
+    try {
+      const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!base || !key) throw new Error("unavailable");
+      const settings = await fetch(`${base}/auth/v1/settings`, { headers: { apikey: key }, cache: "no-store" });
+      const config = settings.ok ? await settings.json() as { external?: { google?: boolean } } : null;
+      if (!config?.external?.google) {
+        setGoogleError(txt("Вход через Google пока не подключён. Используйте Telegram или email.", "Google orqali kirish hali ulanmagan. Telegram yoki emaildan foydalaning.", "Google sign-in is not connected yet. Use Telegram or email."));
+        return;
+      }
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: `${window.location.origin}/account`, queryParams: { prompt: "select_account" } },
+      });
+      if (authError) throw authError;
+    } catch {
+      setGoogleError(txt("Не удалось открыть вход через Google. Попробуйте позже.", "Google orqali kirishni ochib bo‘lmadi. Keyinroq urinib ko‘ring.", "Could not open Google sign-in. Please try again later."));
+    } finally { setGoogleBusy(false); }
+  }
+
   useEffect(() => {
     let active = true;
     const paths = submissions.flatMap(item => item.photo_paths[0] ? [item.photo_paths[0]] : []);
@@ -297,8 +321,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
         const item = data as UserSubmission;
         setEditing(item); setPhotos(prepared);
         if (item.status === "rejected") setError(item.moderation_note ?? "Исправьте объявление и отправьте его повторно.");
+        else if (item.status === "published") setNotice("Объявление опубликовано в каталоге.");
         else setNotice(action === "submit" ? "Объявление отправлено на проверку." : "Черновик сохранён.");
-        if (item.status === "pending") setTab("listings");
+        if (item.status === "pending" || item.status === "published") setTab("listings");
       } else {
         const { error: archiveError } = await supabase.rpc("save_property_submission", {
           listing_id: id, expected_revision: target?.revision ?? 0, fields: {}, photos: [], action,
@@ -382,6 +407,19 @@ export default function AccountClient({ properties }: { properties: PublicProper
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
         <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : mode === "forgot" ? txt("Восстановить пароль", "Parolni tiklash", "Reset password") : txt("Вход в кабинет", "Kabinetga kirish", "Sign in")}</h1>
         <p className="mt-2 text-sm text-[#806b74]">{txt("Избранные объекты и объявления на модерации — в одном месте.", "Saralangan obyektlar va tekshiruvdagi e’lonlar bir joyda.", "Saved properties and listings under review, all in one place.")}</p>
+        {mode !== "forgot" && <div className="mt-5">
+          <button type="button" disabled={googleBusy} onClick={() => void signInWithGoogle()}
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 py-3 font-semibold text-[#3c4043] hover:bg-[#f8f9fa] disabled:opacity-60">
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+              <path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.5H24v8.5h11c-.5 2.8-2.1 5.1-4.5 6.7v5.6h7.3c4.3-4 5.8-9.5 5.8-16.3z" />
+              <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.8-5.2l-7.3-5.6c-1.8 1.2-4 1.9-6.5 1.9-5.3 0-9.8-3.6-11.4-8.4H5.1v5.8C8.7 39.3 15.8 44 24 44z" />
+              <path fill="#FBBC05" d="M12.6 26.7c-.4-1.2-.6-2.5-.6-3.8s.2-2.6.6-3.8v-5.8H5.1A20 20 0 0 0 3 22.9c0 3.2.8 6.4 2.1 9.6l7.5-5.8z" />
+              <path fill="#EA4335" d="M24 10.7c3 0 5.7 1 7.8 3.1l6.3-6.3C34.1 3.8 29.5 2 24 2 15.8 2 8.7 6.7 5.1 13.3l7.5 5.8c1.6-4.8 6.1-8.4 11.4-8.4z" />
+            </svg>
+            {txt("Войти через Google", "Google orqali kirish", "Continue with Google")}
+          </button>
+          {googleError && <p role="alert" className="mt-2 text-sm text-red-800">{googleError}</p>}
+        </div>}
         {telegramAuthEnabled && <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-[#faf7f7] p-1">
           <button type="button" aria-pressed={authChannel === "telegram"} onClick={() => { setAuthChannel("telegram"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "telegram" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Telegram</button>
           <button type="button" aria-pressed={authChannel === "email"} onClick={() => { setAuthChannel("email"); setMode("login"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "email" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Email</button>
@@ -419,7 +457,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         </div>
         <div className="mt-7 flex flex-wrap gap-2">{([ ["listings", txt("Мои объявления", "E’lonlarim", "My listings")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved")} (${favorites.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Сначала объявление увидит модератор. После одобрения оно появится в каталоге.", "Avval e’lon moderatorga yuboriladi. Tasdiqlangach, katalogda ko‘rinadi.", "A moderator reviews the listing before it appears in the catalog.")}</p>
+        {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Статус объявления появится в разделе «Мои объявления» после проверки.", "Tekshiruvdan keyin e’lon holati «E’lonlarim» bo‘limida ko‘rinadi.", "After review, check the status under My listings.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
             if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !field.name || field.type === "file") return;
@@ -521,7 +559,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
             {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
-          </select></div><div className="mt-4 grid gap-4 md:grid-cols-[2fr_1fr]"><ListingSearchField personal value={listingQuery} onChange={setListingQuery} /><ListingCategorySelect value={listingCategory} onChange={setListingCategory} /></div>{visibleSubmissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений по выбранным условиям.", "Bu holatda e’lonlar yo‘q.", "No listings match these filters.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleSubmissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+          </select></div><div className="mt-4 grid gap-4 md:grid-cols-[2fr_1fr]"><ListingSearchField personal value={listingQuery} onChange={setListingQuery} suggestions={ownSearchSuggestions} /><ListingCategorySelect value={listingCategory} onChange={setListingCategory} /></div>{visibleSubmissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений по выбранным условиям.", "Bu holatda e’lonlar yo‘q.", "No listings match these filters.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleSubmissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
           {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
           <p className="mt-2 text-sm text-[#806b74]">{listingCardFacts({ district: item.payload.district, rooms: Number(item.payload.rooms), area: Number(item.payload.area), floor: Number(item.payload.floor), totalFloors: Number(item.payload.totalFloors) }, language)}</p>
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}

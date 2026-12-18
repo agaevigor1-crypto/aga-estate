@@ -15,12 +15,17 @@ export default function ModerationPage() {
   const [ready, setReady] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState("");
+  const [manualReview, setManualReview] = useState<boolean | null>(null);
+  const [savingMode, setSavingMode] = useState(false);
+  const [modeMessage, setModeMessage] = useState("");
 
   const refresh = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     const moderator = user?.app_metadata?.aga_moderator === true;
     setAllowed(moderator); setReady(true);
     if (!moderator) { setItems([]); return; }
+    const { data: mode, error: modeError } = await supabase.rpc("guest_listing_review_mode");
+    setManualReview(modeError || typeof mode !== "boolean" ? null : mode);
     const { data, error: queryError } = await supabase.from("property_submissions")
       .select("id,payload,revision,photo_paths,review_flag").eq("status", "pending").order("created_at").limit(100);
     if (queryError) { setItems([]); setError("Не удалось загрузить очередь. Проверьте настройки Supabase."); }
@@ -29,10 +34,39 @@ export default function ModerationPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  async function changeMode(manual: boolean) {
+    setSavingMode(true);
+    setModeMessage("");
+    try {
+      const { data, error } = await supabase.rpc("guest_listing_review_mode", { new_mode: manual });
+      if (error || typeof data !== "boolean") {
+        setModeMessage("Не удалось изменить режим. Попробуйте снова.");
+        return;
+      }
+      setManualReview(data);
+      setModeMessage("Режим сохранён.");
+    } finally {
+      setSavingMode(false);
+    }
+  }
+
   return <><main className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin" className="text-[#781e38] underline">Вернуться в админку</Link>
     <h1 className="my-4 text-3xl font-bold">Модерация объявлений</h1>
     {error && <p role="alert">{error}</p>}
+    {allowed && <div className="mb-5 rounded-xl border bg-white p-4">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={manualReview === true} disabled={manualReview === null || savingMode}
+          onChange={event => void changeMode(event.target.checked)} />
+        Проверять вручную все новые объявления
+      </label>
+      <p className="mt-2 text-sm">{manualReview === null
+        ? "Настройка режима недоступна."
+        : manualReview
+          ? "Все объявления, прошедшие автопроверку, поступают в очередь."
+          : "Объявления без замечаний публикуются сразу. Спорные поступают в очередь."}</p>
+      {modeMessage && <p role="status" className="mt-2 text-sm">{modeMessage}</p>}
+    </div>}
     {!ready ? <p>Загружаю…</p> : !allowed ? <p>Для доступа нужна роль модератора.</p> :
       items.length ? <div className="space-y-4">{items.map(item => <ModerationCard key={item.id} item={item} onDone={refresh} />)}</div> :
         <p>Заявок на проверке пока нет.</p>}

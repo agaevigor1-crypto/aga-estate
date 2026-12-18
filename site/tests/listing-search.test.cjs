@@ -9,6 +9,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(output, filename);
 };
 const {matchesListingSearch} = require('../app/lib/listing-search.ts');
+const {findListingSuggestions} = require('../app/lib/listing-suggestions.ts');
 const {readFilters, matchesFilters} = require('../app/catalog/filters.ts');
 const listing = {title:'Квартира рядом с метро', district:'Юнусабадский', complex:'OZ Mahall',
   rooms:2, area:75, floor:10, totalFloors:16, category:'sale', propertyType:'apartment',
@@ -32,4 +33,11 @@ test('search combines with existing filters and own draft fields', () => {
   assert.equal(matchesFilters(listing, readFilters(new URLSearchParams('q=yunusobod&rooms=3'))), false);
   assert.equal(matchesListingSearch('ijara', {category:'rent', district:'Мирабадский'}), true);
   assert.equal(matchesListingSearch('Mirobod', {category:'rent', district:'Мирабадский'}), true);
+});
+test('suggestions use matching listings and respect the limit', () => {
+  const rows = Array.from({length: 8}, (_, i) => ({...listing, id: String(i)}));
+  assert.deepEqual(findListingSuggestions('юн', rows), []);
+  assert.equal(findListingSuggestions('Yunusobod', rows).length, 6);
+  assert.equal(findListingSuggestions('Chilonzor', rows).length, 0);
+  assert.equal(findListingSuggestions('Mah', rows, 2).length, 2);
 });
