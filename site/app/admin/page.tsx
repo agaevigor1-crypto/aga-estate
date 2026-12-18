@@ -1228,6 +1228,9 @@ export default function AdminPage() {
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>
+        <Link href="/admin/balances" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Балансы сервисов
+        </Link>
         <Link href="/account/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Банки / Калькулятор
         </Link>

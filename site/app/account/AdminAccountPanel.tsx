@@ -22,6 +22,7 @@ const links = [
   { href: "/admin/visits", title: "Журнал посещений", text: "Последние визиты и отчёты Метрики" },
   { href: "/account/mortgage", title: "Условия банков", text: "Импорт Excel и настройка калькулятора" },
   { href: "/admin/banners", title: "Баннеры и реклама", text: "Изображения, видео и размещение" },
+  { href: "/admin/balances", title: "Балансы сервисов", text: "Telegram Gateway, бюджеты и расходы" },
   { href: "/admin", title: "Управление объявлениями", text: "Редактирование и модерация" },
 ];
 
