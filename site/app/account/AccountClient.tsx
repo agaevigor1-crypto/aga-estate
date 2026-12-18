@@ -29,7 +29,7 @@ type SavedFields = Partial<ListingDraft> & {
 };
 type UserSubmission = {
   id: string; status: "draft" | "pending" | "published" | "rejected" | "archived";
-  payload: SavedFields; created_at: string; moderation_note: string | null;
+  payload: SavedFields; created_at: string; moderation_note: string | null; review_flag: string | null;
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
 const bucket = "property-submission-photos";
@@ -49,6 +49,23 @@ export default function AccountClient({ properties }: { properties: PublicProper
       : status === "published" ? txt("Опубликовано", "E’lon qilindi", "Published")
         : status === "rejected" ? txt("Отклонено", "Rad etildi", "Rejected")
           : txt("Архив", "Arxiv", "Archived");
+  const formatReviewReason = (reason: string) => {
+    const translations: [string, string, string][] = [
+      ["Проверьте тематику: в тексте не найдены признаки объявления о недвижимости.", "Mavzuni tekshiring. Matnda ko‘chmas mulk haqida ma’lumot topilmadi.", "Check the topic. The text does not mention real estate."],
+      ["Возможный дубль по заголовку, району и цене.", "Sarlavha, tuman va narx bo‘yicha o‘xshash e’lon bor.", "A similar listing with the same title, district and price is already published."],
+      ["Несколько внешних ссылок: проверьте на спам.", "Bir nechta tashqi havolani tekshiring.", "Check the multiple external links for spam."],
+      ["Включена ручная проверка. Объявление ожидает решения модератора.", "Qo‘lda tekshirish yoqilgan. E’lon moderator qarorini kutmoqda.", "Manual review is enabled. The listing is awaiting a moderator."],
+      ["Предыдущая проверка не завершилась. Откройте объявление и отправьте его повторно.", "Avvalgi tekshiruv tugamadi. E’lonni ochib qayta yuboring.", "The previous review did not finish. Open the listing and submit it again."],
+      ["Укажите категорию, район, телефон, заголовок и описание объекта.", "Toifa, tuman, telefon, sarlavha va tavsifni kiriting.", "Enter the category, district, phone, title and description."],
+      ["Добавьте хотя бы одну фотографию.", "Kamida bitta rasm qo‘shing.", "Add at least one photo."],
+      ["Укажите цену, площадь, этаж и этажность числами.", "Narx, maydon, qavat va qavatlar sonini raqam bilan kiriting.", "Enter price, area, floor and total floors as numbers."],
+      ["Цена и площадь должны быть больше нуля, а этаж не может превышать этажность.", "Narx va maydon noldan katta bo‘lishi, qavat esa umumiy qavatlar sonidan oshmasligi kerak.", "Price and area must be positive, and the floor cannot exceed the total floors."],
+      ["В тексте найдена недопустимая лексика. Исправьте её и отправьте объявление повторно.", "Matnda nomaqbul so‘zlar bor. Ularni tuzatib qayta yuboring.", "The text contains inappropriate language. Edit it and submit again."],
+      ["Текст содержит признаки спама. Оставьте сведения об объекте недвижимости.", "Matnda spam belgilari bor. Ko‘chmas mulk haqidagi ma’lumotlarni qoldiring.", "The text resembles spam. Keep the property details."],
+      ["Объявление не относится к недвижимости.", "E’lon ko‘chmas mulkka tegishli emas.", "The listing does not appear to be for real estate."]
+    ];
+    return translations.reduce((message, [ru, uz, en]) => message.replaceAll(ru, txt(ru, uz, en)), reason);
+  };
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
   const [nameInput, setNameInput] = useState("");
@@ -140,7 +157,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     if (!user) { setFavorites([]); setSubmissions([]); return; }
     const [favoriteResult, submissionResult] = await Promise.all([
       supabase.from("property_favorites").select("property_id").eq("user_id", user.id),
-      supabase.from("property_submissions").select("id,status,payload,created_at,moderation_note,published_property_id,photo_paths,revision").eq("owner_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("property_submissions").select("id,status,payload,created_at,moderation_note,review_flag,published_property_id,photo_paths,revision").eq("owner_id", user.id).order("created_at", { ascending: false }),
     ]);
     if (loadVersion.current !== version) return;
     if (favoriteResult.error || submissionResult.error) {
@@ -279,7 +296,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         if (ownerRef.current !== user.id) return;
         const item = data as UserSubmission;
         setEditing(item); setPhotos(prepared);
-        if (item.status === "rejected") setError(item.moderation_note ?? "Исправьте объявление и отправьте его повторно.");
+        if (item.status === "rejected") setError(formatReviewReason(item.moderation_note ?? txt("Исправьте объявление и отправьте его повторно.", "E’lonni tuzatib qayta yuboring.", "Edit the listing and submit it again.")));
         else if (item.status === "published") setNotice("Объявление опубликовано в каталоге.");
         else setNotice(action === "submit" ? "Объявление отправлено на проверку." : "Черновик сохранён.");
         if (item.status === "pending" || item.status === "published") setTab("listings");
@@ -495,10 +512,14 @@ export default function AccountClient({ properties }: { properties: PublicProper
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
             {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
-          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}{item.moderation_note ? ` · ${item.moderation_note}` : ""}</p>
+          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}</p>
+          {(item.status === "pending" || item.status === "rejected") && <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            <p className="font-semibold">{item.status === "rejected" ? txt("Причина отказа", "Rad etish sababi", "Reason for rejection") : txt("Причина проверки", "Tekshiruv sababi", "Reason for review")}</p>
+            <p className="mt-1">{item.moderation_note || item.review_flag ? formatReviewReason(item.moderation_note || item.review_flag || "") : txt("Причина прежней проверки не сохранена. Откройте объявление и отправьте его повторно.", "Avvalgi tekshiruv sababi saqlanmagan. E’lonni ochib qayta yuboring.", "The previous review reason was not saved. Open the listing and submit it again.")}</p>
+          </div>}
           {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
-          {(item.status === "draft" || item.status === "rejected") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
+          {(item.status === "draft" || item.status === "rejected" || item.status === "pending") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
             <button disabled={busy} onClick={() => void saveListing("archive", item)}>{txt("В архив", "Arxivga", "Archive")}</button>
           </div>}
