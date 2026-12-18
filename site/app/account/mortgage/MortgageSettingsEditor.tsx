@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { importMortgageFile, templateCsv } from "../../mortgage/import-programs";
-import { defaultMortgageSettings, validMortgageProgram, validSettings, type MortgageSettings } from "../../mortgage/program-settings";
+import { defaultMortgageSettings, upgradeMortgageSettings, validMortgageProgram, validSettings, type MortgageSettings } from "../../mortgage/program-settings";
 import type { MortgageProgram, MortgageTariff, RateRule } from "../../mortgage/programs";
 
 const input = "mt-1 block w-full rounded-lg border border-[#dbc7d0] bg-white px-3 py-2 text-sm";
@@ -12,6 +12,18 @@ const button = "rounded-lg border border-[#caa6b4] px-3 py-2 text-sm font-semibo
 const primary = "rounded-lg bg-[#781e38] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const blankTariff = (): MortgageTariff => ({ minDown: 30, construction: { base: 0 }, registered: { base: 0 } });
 const showNumber = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "" : String(value);
+type Income = "confirmed" | "self-employed" | "unverified";
+const incomes: [Income, string][] = [["confirmed", "Подтверждённый"], ["self-employed", "Самозанятый"], ["unverified", "Без подтверждения"]];
+function IncomeFields({ value, onChange }: { value?: Income[]; onChange: (next: Income[] | undefined) => void }) {
+  const selected = value ?? incomes.map(([key]) => key);
+  return <fieldset className="space-y-1 text-sm"><legend className="font-semibold">Тип дохода</legend>
+    {incomes.map(([key, label]) => <label key={key} className="mr-3 inline-flex items-center gap-1">
+      <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
+        const next = event.target.checked ? [...selected, key] : selected.filter((item) => item !== key);
+        if (next.length) onChange(next.length === incomes.length ? undefined : next);
+      }} />{label}</label>)}
+  </fieldset>;
+}
 
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -41,7 +53,7 @@ export default function MortgageSettingsEditor() {
         const { data, error } = await supabase.from("mortgage_settings").select("settings,revision").eq("id", 1).maybeSingle();
         if (!active) return;
         if (error || (data && !validSettings(data.settings))) { setAccess("unavailable"); return; }
-        if (data) { setSettings(data.settings); setRevision(data.revision); }
+        if (data) { setSettings(upgradeMortgageSettings(data.settings)); setRevision(data.revision); }
         setAccess("ready");
       } catch { if (active) setAccess("unavailable"); }
     }
@@ -122,7 +134,7 @@ export default function MortgageSettingsEditor() {
         <Link href="/account" className="underline">← Личный кабинет</Link>
         <Link href="/mortgage" className="underline">Открыть калькулятор</Link>
       </div>
-      <h1 className="text-3xl font-bold">Условия банков</h1>
+      <div><p className="text-sm font-bold tracking-wider text-[#781e38]">A.G.A. Estate</p><h1 className="text-3xl font-bold">Условия банков</h1></div>
       {access === "loading" && <p>Загрузка…</p>}
       {access === "denied" && <p>Войдите в личный кабинет с правом администратора.</p>}
       {access === "unavailable" && <p role="alert">Раздел базы ещё не подключён или недоступен. Данные калькулятора сохранены в прежнем виде.</p>}
@@ -172,6 +184,16 @@ export default function MortgageSettingsEditor() {
                 <input type="number" min="1" step="1" className={input} value={showNumber(program.maxMonths)} onChange={(e) => change({ maxMonths: e.target.value ? Number(e.target.value) : null })} />
               </label>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Минимальный срок, месяцев
+                <input type="number" min="1" step="1" className={input} value={showNumber(program.minMonths)} onChange={(e) => change({ minMonths: e.target.value ? Number(e.target.value) : undefined })} />
+              </label>
+              <label className="text-sm">Акция до
+                <input type="date" className={input} value={program.validUntil ?? ""} onChange={(e) => change({ validUntil: e.target.value || undefined })} />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!program.termBands} onChange={(e) => change({ termBands: e.target.checked })} /> Тариф действует до указанного срока</label>
+            <IncomeFields value={program.incomeTypes} onChange={(incomeTypes) => change({ incomeTypes })} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!program.archived} onChange={(e) => change({ archived: e.target.checked })} /> Архивная программа</label>
             {program.tariffs.map((tariff, i) => <fieldset key={i} className="space-y-3 rounded-xl border border-[#eadde1] p-3">
               <legend className="px-1 text-sm font-semibold">Тариф {i + 1}</legend>
@@ -188,6 +210,8 @@ export default function MortgageSettingsEditor() {
                   <RateField key={phase} label={phase === "construction" ? "Ставка до кадастра" : "Ставка после кадастра"}
                     rule={tariff[phase]} onChange={(rule) => changeRate(i, phase, rule)} />)}
               </div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!tariff.minDownExclusive} onChange={(e) => changeTariff(i, { minDownExclusive: e.target.checked })} /> Взнос строго больше указанного</label>
+              <IncomeFields value={tariff.incomeTypes} onChange={(incomeTypes) => changeTariff(i, { incomeTypes })} />
               {program.tariffs.length > 1 && <button className={button} onClick={() => change({ tariffs: program.tariffs.filter((_, n) => n !== i) })}>Удалить тариф</button>}
             </fieldset>)}
             <div className="flex flex-wrap gap-2">

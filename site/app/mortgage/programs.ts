@@ -1,4 +1,4 @@
-export const mortgageSheetDate = "2026-12-16";
+export const mortgageSheetDate = "2026-12-18";
 
 export type RateRule = {
   base: number | "cbu+2.5" | "refinance";
@@ -11,6 +11,8 @@ export type RateRule = {
 
 export type MortgageTariff = {
   minDown: number;
+  minDownExclusive?: boolean;
+  incomeTypes?: ("confirmed" | "self-employed" | "unverified")[];
   months?: number;
   maxLoan?: number;
   construction: RateRule;
@@ -26,6 +28,9 @@ export type MortgageProgram = {
   minLoan?: number;
   maxLoan: number | null;
   maxMonths: number | null;
+  minMonths?: number;
+  validUntil?: string;
+  incomeTypes?: ("confirmed" | "self-employed" | "unverified")[];
   minDownAboveThreshold?: number;
   threshold?: number;
   incomeRules?: { unverifiedMaxLoan: number; unverifiedMinDown: number; selfEmployedMinDownAbove: number };
@@ -80,7 +85,7 @@ export const mortgagePrograms: MortgageProgram[] = ([
     maxLoan: 1.06e9, maxMonths: 240, threshold: 480e6, minDownAboveThreshold: 25,
     incomeRules: { unverifiedMaxLoan: 480e6, unverifiedMinDown: 25, selfEmployedMinDownAbove: 30 },
     source: "https://www.ofb.uz/ru/kredity/nadezhnaya-ipoteka",
-    tariffs: [{ minDown: 15, construction: split(480e6, 20, 24), registered: split(480e6, "refinance", 24) }],
+    tariffs: [{ minDown: 15, construction: split(480e6, 20, 24), registered: split(480e6, 20, 24) }],
   },
   {
     id: "asaka-siz", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI", nrg: true,
@@ -89,7 +94,7 @@ export const mortgagePrograms: MortgageProgram[] = ([
     tariffs: [{ minDown: 15, construction: flat(20), registered: { ...split(420e6, 16.5, 21.5), confirmExcess: true } }],
   },
   {
-    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI", nrg: true,
+    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI", nrg: true, validUntil: "2026-12-31",
     maxLoan: 2e9, maxMonths: 240, phases: ["construction"],
     source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-orzudagi-uy-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
     tariffs: [same(30, 17), same(50, 15.5)],
@@ -133,6 +138,39 @@ export const mortgagePrograms: MortgageProgram[] = ([
     id: "ipak-business", bank: "Ipak Yo‘li", name: "Biznes Imkoniyat", kind: "commercial", developer: "NRG-BI", nrg: true, termBands: true, businessOnly: true,
     source: "https://ru.ipakyulibank.uz/legal/credit/biznes-ipoteka-nrg-bi",
     maxLoan: 10e9, maxMonths: 120, tariffs: businessTariffs,
+  },
+  {
+    id: "hamkor-new-build", bank: "Hamkorbank", name: "Ипотека на новостройку", kind: "housing",
+    maxLoan: 1e9, maxMonths: 240, termBands: true,
+    incomeRules: { unverifiedMaxLoan: 1e9, unverifiedMinDown: 20, selfEmployedMinDownAbove: 20 },
+    selfEmployedMinDown: 20,
+    source: "https://hamkorbank.uz/physical/mortgage/mortgage-new-build/",
+    tariffs: [
+      { ...same(15, 16.88, 240, 480e6), incomeTypes: ["confirmed"] },
+      { ...same(20, 16.77, 240, 480e6), minDownExclusive: true, incomeTypes: ["confirmed"] },
+      { ...same(20, 16.99, 240, 1e9), incomeTypes: ["self-employed", "unverified"] },
+    ],
+  },
+  {
+    id: "ipoteka-maqul", bank: "Ipoteka-bank", name: "Маъқул", kind: "housing",
+    minLoan: 50e6, maxLoan: 800e6, minMonths: 120, maxMonths: 240,
+    incomeTypes: ["confirmed"], termBands: true,
+    source: "https://www.ipotekabank.uz/ru/crediting/mortgage/maqul/",
+    tariffs: [same(26, 21.5, 240)],
+  },
+  {
+    id: "ipak-ipoteka-24", bank: "Ipak Yo‘li", name: "Ипотека 24", kind: "housing",
+    maxLoan: 1.5e9, maxMonths: 120, termBands: true,
+    incomeRules: { unverifiedMaxLoan: 1.5e9, unverifiedMinDown: 25, selfEmployedMinDownAbove: 25 },
+    incomeTypes: ["confirmed", "unverified"],
+    source: "https://ru.ipakyulibank.uz/physical/kredity/ipoteka/ipoteka-24",
+    tariffs: [
+      { ...same(20, 22.9, 84), incomeTypes: ["confirmed"] },
+      { ...same(40, 21.9, 84), incomeTypes: ["confirmed"] },
+      { ...same(20, 23.9, 120), incomeTypes: ["confirmed"] },
+      { ...same(25, 23.9, 84), incomeTypes: ["unverified"] },
+      { ...same(25, 24.9, 120), incomeTypes: ["unverified"] },
+    ],
   },
   // Saved workbook scenarios. They remain opt-in until the bank confirms current terms.
   historical("archive-ofb-nrg", "OFB", "NRG BI · 18% / 21%", 30, 480e6, 2e9, 18, 21, 240, 240, ["construction"]),
