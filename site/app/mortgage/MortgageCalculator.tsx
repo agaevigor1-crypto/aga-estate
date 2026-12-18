@@ -23,8 +23,13 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const locale = language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU";
   const fmt = (value: number, digits = 0) => value.toLocaleString(locale, { maximumFractionDigits: digits });
-  const money = (value: number) => fmt(value) + " UZS";
+  const money = (value: number) => fmt(value) + " " + t("сум", "so‘m", "UZS");
   const pct = (value: number) => fmt(value, 2) + "%";
+  const yearsLabel = (years: number) => {
+    const last = years % 10, lastTwo = years % 100;
+    const ru = last === 1 && lastTwo !== 11 ? "год" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "года" : "лет";
+    return years + " " + t(ru, "yil", years === 1 ? "year" : "years");
+  };
   const [kind, setKind] = useState<MortgageProgram["kind"]>("housing");
   const [bank, setBank] = useState("");
   const [group, setGroup] = useState<"all" | "nrg">("all");
@@ -217,7 +222,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
           <label className="text-sm font-semibold">{t("Срок кредита", "Kredit muddati", "Loan term")}
             <select className={field} value={months} onChange={(event) => setMonths(event.target.value)}>
               {[...new Set(["12", "24", "36", "60", "84", "120", "144", "180", "240", "300", "360", months])].sort((a,b) => Number(a)-Number(b)).map(m =>
-                <option key={m} value={m}>{Number(m) >= 12 && Number(m) % 12 === 0 ? Number(m)/12 + " " + t("лет", "yil", "years") : m + " " + t("мес.", "oy", "months")}</option>)}
+                <option key={m} value={m}>{Number(m) >= 12 && Number(m) % 12 === 0 ? yearsLabel(Number(m) / 12) : m + " " + t("мес.", "oy", "months")}</option>)}
             </select>
             <span className="mt-1 block text-xs font-normal text-[#6c525d]">{t("Срок влияет на платёж", "Muddat to‘lovga ta’sir qiladi", "Term affects the payment")}</span>
           </label>
@@ -342,12 +347,12 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
           .map(({ key, entries: groupEntries }) => {
             if (!groupEntries.length) return null;
             const best = groupEntries.find(({ quote }) => quote?.status === "ok")?.quote;
-            return <details key={key} open={validInput ? Boolean(best) : key === (banks.includes("OFB") ? "OFB" : banks[0])}
+            return <details key={key} open={validInput ? key === active?.program.bank : key === (banks.includes("OFB") ? "OFB" : banks[0])}
               className="rounded-2xl border border-[#eadde1] bg-[#fcf8f9] p-3 sm:p-4">
               <summary className="cursor-pointer list-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#781e38]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg font-semibold text-[#781e38]">{bankName(key)} <span aria-hidden="true">⌄</span></h3>
-                  <span className="rounded-full bg-[#f1e5e9] px-3 py-1 text-xs text-[#6c525d]">{groupEntries.length} · {t("вариантов", "variant", "options")}</span>
+                  <span className="rounded-full bg-[#f1e5e9] px-3 py-1 text-xs text-[#6c525d]">{t("Предложений", "Takliflar", "Offers")}: {groupEntries.length}</span>
                 </div>
                 {best?.status === "ok" && <p className="mt-1 text-sm font-semibold text-[#4b3540]">
                   {t("От", "Dan", "From")} {money(best.payment)} / {t("мес.", "oy", "month")}</p>}
