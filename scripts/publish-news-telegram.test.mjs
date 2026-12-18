@@ -12,3 +12,8 @@ test("selects fresh stories and skips repeats and the destination channel", () =
 test("links to the same story on the website", () => {
   assert.match(messageFor(story), /https:\/\/www\.agaestate\.uz\/news#news-0123456789abcdef/);
 });
+
+test("recovers a missed story within 48 hours", () => {
+  const recent = { ...story, publishedAt: "2026-12-14T18:00:00Z" };
+  assert.deepEqual(selectNews([recent], now, new Set()), [recent]);
+});
