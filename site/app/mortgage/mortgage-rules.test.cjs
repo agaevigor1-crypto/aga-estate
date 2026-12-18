@@ -44,8 +44,8 @@ test("OFB uses loan amount, not price, for the 480m threshold", () => {
   assert.equal(quoteMortgage(ofb, input({ price: 800e6 })).requiredDown, 25);
   const quote = quoteMortgage(ofb, input({ price: 800e6, downPercent: 25 }));
   assert.deepEqual(quote.parts.map(({ amount, rate }) => [amount, rate]), [[480e6, 20], [120e6, 24]]);
-  assert.equal(quoteMortgage(ofb, input({ phase: "registered" })).status, "needs-rate");
-  assert.equal(quoteMortgage(ofb, input({ phase: "registered", refinanceRate: 18 })).parts[0].rate, 18);
+  assert.equal(quoteMortgage(ofb, input({ phase: "registered" })).parts[0].rate, 20);
+  assert.deepEqual(quoteMortgage(ofb, input({ price: 800e6, downPercent: 25, phase: "registered" })).parts.map(p => p.rate), [20, 24]);
 });
 
 test("OFB income and Ipoteka-bank co-borrower requirements affect eligibility", () => {
@@ -92,4 +92,30 @@ test("Ipak Yuli NRG business uses published term bands", () => {
   assert.equal(quoteMortgage(ipak, input({ downPercent: 30, months: 51 })).parts[0].rate, 7);
   assert.equal(quoteMortgage(ipak, input({ downPercent: 50, months: 60 })).parts[0].rate, 0);
   assert.equal(quoteMortgage(ipak, input({ downPercent: 40, months: 70 })).parts[0].rate, 10);
+});
+
+test("Hamkorbank selects published down-payment bands and income rules", () => {
+  const hamkor = program("hamkor-new-build");
+  assert.equal(quoteMortgage(hamkor, input({ price: 500e6, downPercent: 20 })).parts[0].rate, 16.88);
+  assert.equal(quoteMortgage(hamkor, input({ price: 500e6, downPercent: 20.01 })).parts[0].rate, 16.77);
+  assert.equal(quoteMortgage(hamkor, input({ price: 500e6, downPercent: 20, income: "self-employed" })).parts[0].rate, 16.99);
+  assert.equal(quoteMortgage(hamkor, input({ price: 900e6, downPercent: 20 })).reason, "limit");
+});
+
+test("Ipak Yo‘li and Ipoteka-bank use their own term and down-payment rules", () => {
+  const ipak = program("ipak-ipoteka-24");
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 40, months: 84 })).parts[0].rate, 21.9);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 40, months: 120 })).parts[0].rate, 23.9);
+  assert.equal(quoteMortgage(ipak, input({ downPercent: 25, months: 120, income: "unverified" })).parts[0].rate, 24.9);
+  assert.equal(quoteMortgage(program("ipoteka-maqul"), input({ downPercent: 26, months: 120 })).parts[0].rate, 21.5);
+  assert.equal(quoteMortgage(program("ipoteka-maqul"), input({ downPercent: 26, months: 119 })).reason, "term");
+});
+
+test("schedule totals match the quoted loan and interest", () => {
+  const quote = quoteMortgage(program("hamkor-new-build"), input({ price: 500e6, downPercent: 30 }));
+  const rows = paymentSchedule(quote.parts, 240);
+  assert.equal(rows.length, 240);
+  assert.equal(rows.at(-1).balance, 0);
+  assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.principal, 0) - quote.loan) < 0.01);
+  assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.interest, 0) - quote.interest) < 0.01);
 });

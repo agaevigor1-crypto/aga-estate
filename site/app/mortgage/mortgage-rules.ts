@@ -34,7 +34,8 @@ export function monthlyPayment(principal: number, rate: number, months: number) 
 }
 
 export function requiredDown(program: MortgageProgram, loan: number, income: MortgageInputs["income"] = "confirmed") {
-  const base = Math.min(...program.tariffs.map((tariff) => tariff.minDown));
+  const applicable = program.tariffs.filter((tariff) => !tariff.incomeTypes || tariff.incomeTypes.includes(income ?? "confirmed"));
+  const base = Math.min(...(applicable.length ? applicable : program.tariffs).map((tariff) => tariff.minDown));
   const above = program.threshold && loan > program.threshold ? program.minDownAboveThreshold ?? 0 : 0;
   const incomeDown = income === "unverified" ? program.incomeRules?.unverifiedMinDown ?? 0
     : income === "self-employed" && program.threshold && loan > program.threshold ? program.incomeRules?.selfEmployedMinDownAbove ?? 0 : 0;
@@ -52,7 +53,8 @@ function rateValue(rate: RateRule["base"], input: MortgageInputs) {
 
 export function findTariff(program: MortgageProgram, input: MortgageInputs): MortgageTariff | undefined {
   return program.tariffs.filter((tariff) =>
-    tariff.minDown <= input.downPercent + 1e-8 && (!tariff.months ||
+    (!tariff.incomeTypes || tariff.incomeTypes.includes(input.income ?? "confirmed")) &&
+    (tariff.minDownExclusive ? input.downPercent > tariff.minDown : tariff.minDown <= input.downPercent + 1e-8) && (!tariff.months ||
       (program.termBands ? input.months <= tariff.months : tariff.months === input.months))
   ).sort((a, b) => b.minDown - a.minDown || (a.months ?? Infinity) - (b.months ?? Infinity))[0];
 }
@@ -66,6 +68,7 @@ export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): 
       input.price <= 0 || input.downPercent < 0 || input.downPercent >= 100 || loan <= 0 ||
       !Number.isInteger(input.months) || input.months < 1) return fail("input");
   if (program.phases && !program.phases.includes(input.phase)) return fail("phase");
+  if (program.incomeTypes && !program.incomeTypes.includes(input.income ?? "confirmed")) return fail("income");
   if (input.income === "self-employed" && program.requiresCoBorrower && !input.coBorrower) return fail("co-borrower");
   if (input.income === "unverified" && program.kind === "housing" && !program.incomeRules) return fail("income");
   if (input.income === "unverified" && program.incomeRules && loan > program.incomeRules.unverifiedMaxLoan) return fail("income");
@@ -73,6 +76,7 @@ export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): 
   if (input.downPercent + 1e-8 < minDown) return fail("down", minDown);
   if (program.maxDownExclusive !== undefined && input.downPercent >= program.maxDownExclusive) return fail("down-range");
   if (program.maxMonths !== null && input.months > program.maxMonths) return fail("term");
+  if (program.minMonths !== undefined && input.months < program.minMonths) return fail("term");
   const tariff = findTariff(program, input);
   if (!tariff) return fail("term");
   if (loan > Math.min(program.maxLoan ?? Infinity, tariff.maxLoan ?? Infinity) + 0.01) return fail("limit");

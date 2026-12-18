@@ -1,6 +1,10 @@
 import { mortgagePrograms, mortgageSheetDate, type MortgageProgram, type RateRule } from "./programs";
 
-export type MortgageSettings = { programs: MortgageProgram[]; sheetDate: string };
+export type MortgageSettings = { programs: MortgageProgram[]; sheetDate: string; catalogVersion?: number };
+
+const catalogVersion = 2;
+const incomeTypes = ["confirmed", "self-employed", "unverified"];
+const validIncomeTypes = (value: unknown) => value === undefined || (Array.isArray(value) && value.length > 0 && value.every((item) => incomeTypes.includes(item)));
 
 const numeric = (value: unknown, min = 0) =>
   typeof value === "number" && Number.isFinite(value) && value >= min;
@@ -23,7 +27,8 @@ export function validMortgageProgram(value: unknown): value is MortgageProgram {
       !["housing", "parking", "commercial"].includes(String(value.kind)) ||
       !(value.maxLoan === null || numeric(value.maxLoan, 1)) ||
       !(value.maxMonths === null || (numeric(value.maxMonths, 1) && Number.isInteger(value.maxMonths))) ||
-      !optionalNumber(value.minLoan) || !optionalNumber(value.threshold, 1) ||
+      !optionalNumber(value.minLoan) || !optionalNumber(value.minMonths, 1) || !validIncomeTypes(value.incomeTypes) ||
+      !(value.validUntil === undefined || (typeof value.validUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.validUntil))) || !optionalNumber(value.threshold, 1) ||
       !optionalNumber(value.minDownAboveThreshold) || !optionalNumber(value.maxDownExclusive) ||
       !optionalNumber(value.selfEmployedMinDown) || !optionalNumber(value.selfEmployedRate) ||
       !Array.isArray(value.tariffs) || !value.tariffs.length || value.tariffs.length > 200) return false;
@@ -34,13 +39,14 @@ export function validMortgageProgram(value: unknown): value is MortgageProgram {
       !numeric(value.incomeRules.unverifiedMaxLoan, 1) || !numeric(value.incomeRules.unverifiedMinDown) ||
       !numeric(value.incomeRules.selfEmployedMinDownAbove))) return false;
   return value.tariffs.every((tariff) => record(tariff) && numeric(tariff.minDown) &&
-    Number(tariff.minDown) < 100 && optionalNumber(tariff.months, 1) &&
+    Number(tariff.minDown) < 100 && validIncomeTypes(tariff.incomeTypes) &&
+    (tariff.minDownExclusive === undefined || typeof tariff.minDownExclusive === "boolean") && optionalNumber(tariff.months, 1) &&
     optionalNumber(tariff.maxLoan, 1) && validRule(tariff.construction) && validRule(tariff.registered));
 }
 
 export function validSettings(value: unknown): value is MortgageSettings {
   if (!record(value) || typeof value.sheetDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.sheetDate) ||
-      !Number.isFinite(Date.parse(value.sheetDate)) || !Array.isArray(value.programs) ||
+      !Number.isFinite(Date.parse(value.sheetDate)) || !optionalNumber(value.catalogVersion) || !Array.isArray(value.programs) ||
       !value.programs.length || value.programs.length > 500 || !value.programs.every(validMortgageProgram)) return false;
   return new Set(value.programs.map((program) => program.id)).size === value.programs.length;
 }
@@ -48,7 +54,31 @@ export function validSettings(value: unknown): value is MortgageSettings {
 export const defaultMortgageSettings: MortgageSettings = {
   programs: mortgagePrograms,
   sheetDate: mortgageSheetDate,
+  catalogVersion,
 };
+
+// Add the verified public products once to older saved catalogs. Later admin
+// removals and edits remain intact once the upgraded catalog is saved.
+export function upgradeMortgageSettings(settings: MortgageSettings): MortgageSettings {
+  if ((settings.catalogVersion ?? 0) >= catalogVersion) return settings;
+  const addedIds = new Set([
+    "ofb-nadezhnaya", "asaka-siz", "asaka-orzu", "ipoteka-imkoniyat", "infin-nrg",
+    "hamkor-new-build", "ipoteka-maqul", "ipak-ipoteka-24",
+  ]);
+  const ids = new Set(settings.programs.map((program) => program.id));
+  const programs = settings.programs.map((program) => {
+    if (program.id !== "ofb-nadezhnaya") return program;
+    return { ...program, tariffs: program.tariffs.map((tariff) => {
+      const rule = tariff.registered;
+      return rule.base === "refinance" && rule.threshold === 480e6 && rule.excess === 24
+        ? { ...tariff, registered: { ...rule, base: 20 } } : tariff;
+    }) };
+  });
+  for (const program of mortgagePrograms) {
+    if (addedIds.has(program.id) && !ids.has(program.id)) programs.push(program);
+  }
+  return { ...settings, programs, catalogVersion };
+}
 
 export function formatSheetDate(date: string) {
   const [year, month, day] = date.split("-");
