@@ -25,9 +25,9 @@ const districts = [
 ] as const;
 
 const labels = {
-  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Администратор" },
-  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Administrator" },
-  EN: { home: "Home", contacts: "Contacts", account: "Account", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Administrator" },
+  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", addListing: "Добавить объявление", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Администратор" },
+  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", addListing: "E’lon qo‘shish", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Administrator" },
+  EN: { home: "Home", contacts: "Contacts", account: "Account", addListing: "Add a listing", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Administrator" },
 } as const;
 
 export default function SiteHeader() {
@@ -78,6 +78,7 @@ export default function SiteHeader() {
             </Link>
           </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
+            <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>
             {categories.map(([, href], index) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.categories[index]}</Link>
             ))}

@@ -175,7 +175,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       window.setTimeout(() => void loadPrivateData(session?.user ?? null), 0);
     });
-    if (new URLSearchParams(window.location.search).get("next") === "favorites") setTab("favorites");
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next === "favorites") setTab("favorites");
+    if (next === "submit") setTab("submit");
     return () => { ++loadVersion.current; subscription.unsubscribe(); };
   }, [loadPrivateData]);
 
@@ -460,7 +462,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Статус объявления появится в разделе «Мои объявления» после проверки.", "Tekshiruvdan keyin e’lon holati «E’lonlarim» bo‘limida ko‘rinadi.", "After review, check the status under My listings.")}</p>
           <form noValidate onSubmit={submitListing} onBlur={(event) => {
             const field = event.target;
-            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !field.name || field.type === "file") return;
+            if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !field.name || (field instanceof HTMLInputElement && field.type === "file")) return;
             setTouchedFields((current) => current.includes(field.name) ? current : [...current, field.name]);
           }} className="mt-6 grid gap-4 sm:grid-cols-2">
             <label className="text-sm sm:col-span-2">{txt("Заголовок", "Sarlavha", "Title")} *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
@@ -468,7 +470,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <label className="text-sm">{txt("Цена, у.е.", "Narxi, sh.b.", "Price, USD")} *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
             <label className="text-sm">{txt("Жилой комплекс", "Turar joy majmuasi", "Residential complex")}<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
             <label className="text-sm">{txt("Район", "Tuman", "District")} *
-              <select name="district" required aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })}>
+              <select name="district" required aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass + " min-h-12 appearance-auto touch-manipulation"} value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })}>
                 <option value="">{txt("Выберите район", "Tumanni tanlang", "Select district")}</option>
                 {districts.map((item) => <option key={item} value={item}>{districtText(language, item)}</option>)}
               </select>{fieldMessage("district")}
