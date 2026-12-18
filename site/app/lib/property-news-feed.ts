@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { cache } from "react";
+import { parseSpot, parseKun } from "./property-news-listings.mjs";
 import { propertyNews, type PropertyNews } from "./property-news";
 
 const datedArticlePath = /^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/;
@@ -21,7 +22,7 @@ const months = ["января", "февраля", "марта", "апреля", 
 const tashkentDate = new Intl.DateTimeFormat("en-CA", {
   year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tashkent",
 });
-const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", mdash: "—", ndash: "–", laquo: "«", raquo: "»" };
 
 function decodeText(value: string) {
   return value.trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1")
@@ -77,6 +78,25 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
     if (article) output.push(article);
   }
   return output;
+}
+
+async function loadSpot(): Promise<PropertyNews[]> {
+  const html = await fetchSource("https://www.spot.uz/ru/real-estate/");
+  return parseSpot(html).flatMap(item => {
+    const article = toNews(decodeText(item.title.replace(/<[^>]+>/g, " ")), item.publishedAt, new URL(item.url), "Spot.uz");
+    return article ? [article] : [];
+  });
+}
+
+async function loadKun(): Promise<PropertyNews[]> {
+  const html = await fetchSource("https://kun.uz/ru/news/list");
+  return parseKun(html).flatMap(item => {
+    const title = decodeText(item.title.replace(/<[^>]+>/g, " "));
+    const localBuilding = localContext.test(title) && /(?:здани[еяй]|этаж[а-яё]*|генплан)/iu.test(title);
+    if (!topic.test(title) && !localBuilding) return [];
+    const article = toNews(title, item.publishedAt, new URL(item.url), "Kun.uz");
+    return article ? [article] : [];
+  });
 }
 
 async function loadMurad(): Promise<PropertyNews[]> {
@@ -253,6 +273,9 @@ function normalizeHeadline(title: string) {
 }
 
 function headlineEvent(title: string) {
+  if (/чирчик/u.test(title) && /этаж/u.test(title) && /(?:ташкент|здани)/u.test(title)) {
+    return "tashkent-chirchiq-highrises";
+  }
   if (/сенат\s+(?:узбекистана\s+)?одобрил\s+закон\s+о\s+долевом\s+строительстве/u.test(title)) {
     return "senate-approved-shared-construction";
   }
@@ -280,7 +303,7 @@ function sameStory(first: PropertyNews, second: PropertyNews) {
 }
 
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
-  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium(), loadAvalon(), loadReview(), loadCmwp(), loadTelegramChannel()]);
+  const results = await Promise.allSettled([...feeds.map(loadFeed), loadSpot(), loadKun(), loadMurad(), loadNrg(), loadMillennium(), loadAvalon(), loadReview(), loadCmwp(), loadTelegramChannel()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
   const sorted = [...unique.values()].sort((a, b) => b.date.localeCompare(a.date) || b.title.length - a.title.length);
