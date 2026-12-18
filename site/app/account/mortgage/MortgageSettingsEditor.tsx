@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { importMortgageFile, templateCsv } from "../../mortgage/import-programs";
+import { createMortgageTemplateXlsx, importMortgageFile, templateCsv } from "../../mortgage/import-programs";
 import { defaultMortgageSettings, upgradeMortgageSettings, validMortgageProgram, validSettings, type MortgageSettings } from "../../mortgage/program-settings";
 import type { MortgageProgram, MortgageTariff, RateRule } from "../../mortgage/programs";
 
@@ -12,6 +12,11 @@ const button = "rounded-lg border border-[#caa6b4] px-3 py-2 text-sm font-semibo
 const primary = "rounded-lg bg-[#781e38] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const blankTariff = (): MortgageTariff => ({ minDown: 30, construction: { base: 0 }, registered: { base: 0 } });
 const showNumber = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "" : String(value);
+function tashkentDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
 type Income = "confirmed" | "self-employed" | "unverified";
 const incomes: [Income, string][] = [["confirmed", "Подтверждённый"], ["self-employed", "Самозанятый"], ["unverified", "Без подтверждения"]];
 function IncomeFields({ value, onChange }: { value?: Income[]; onChange: (next: Income[] | undefined) => void }) {
@@ -25,7 +30,7 @@ function IncomeFields({ value, onChange }: { value?: Income[]; onChange: (next: 
   </fieldset>;
 }
 
-function download(name: string, content: string, type: string) {
+function download(name: string, content: BlobPart, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url; link.download = name; link.click();
@@ -101,8 +106,8 @@ export default function MortgageSettingsEditor() {
       if (index < 0) merged.push(item); else merged[index] = item;
     }
     if (merged.length > 500) { setNotice("В списке может быть до 500 программ."); return; }
-    setSettings({ ...settings, programs: merged }); setSelected(merged.findIndex((p) => p.id === preview[0]?.id));
-    setPreview([]); setJsonOpen(false); setNotice("Данные добавлены в черновик. Проверьте их и сохраните для калькулятора.");
+    setSettings({ ...settings, programs: merged, sheetDate: tashkentDate() }); setSelected(merged.findIndex((p) => p.id === preview[0]?.id));
+    setPreview([]); setJsonOpen(false); setNotice("Данные добавлены в черновик. Дата выставлена по времени Ташкента. Проверьте условия и сохраните их для калькулятора.");
   }
   async function publish() {
     if (!validSettings(settings)) { setNotice("Проверьте названия, уникальные ID, дату, ставки, сроки и суммы всех программ."); return; }
@@ -143,9 +148,11 @@ export default function MortgageSettingsEditor() {
           <h2 className="text-xl font-semibold">Загрузка таблицы</h2>
           <p className="text-sm text-[#6c525d]">Загрузите XLSX, CSV по шаблону или JSON до 5 МБ. Первая вкладка Excel должна содержать заголовки из шаблона. Программы с одинаковым ID будут заменены после добавления в черновик.</p>
           <div className="flex flex-wrap gap-2">
+            <button className={primary} onClick={() => download("mortgage-template.xlsx", Uint8Array.from(createMortgageTemplateXlsx()).buffer, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}>Скачать шаблон Excel</button>
             <button className={button} onClick={() => download("mortgage-template.csv", templateCsv, "text/csv;charset=utf-8")}>Скачать шаблон CSV для Excel</button>
             <button className={button} onClick={() => download("mortgage-programs.json", JSON.stringify(settings, null, 2), "application/json")}>Скачать текущие условия JSON</button>
           </div>
+          <p className="text-sm text-[#6c525d]">Заполните строки под заголовками. Для разных взносов одной программы повторите её ID. После загрузки проверьте черновик и сохраните условия.</p>
           <label className="block text-sm font-semibold">Выбрать файл
             <input type="file" accept=".xlsx,.csv,.json" disabled={busy} className={input}
               onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void readFile(file); }} />
