@@ -1217,7 +1217,6 @@ export default function AdminPage() {
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>
-        <Link href="/admin/instagram-news" className="rounded-full border border-white/30 px-4 py-2 text-sm">Новости в Instagram</Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Реклама / Баннеры
@@ -1230,6 +1229,15 @@ export default function AdminPage() {
         </button>
         </div>
       </header>
+
+      <nav aria-label="Обращения и новости" className="mx-auto flex max-w-6xl flex-wrap gap-3 px-5 pt-6">
+        <Link href="/admin/requests" className="inline-flex rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white hover:bg-[#602038] focus-visible:outline-2 focus-visible:outline-offset-2">
+          Обращения клиентов
+        </Link>
+        <Link href="/admin/instagram-news" className="inline-flex rounded-xl border border-[#781e38] px-5 py-3 font-semibold text-[#781e38] hover:bg-[#f8edf0] focus-visible:outline-2 focus-visible:outline-offset-2">
+          Новости в Instagram
+        </Link>
+      </nav>
 
       <div inert={importing} aria-busy={importing} className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">
         <form

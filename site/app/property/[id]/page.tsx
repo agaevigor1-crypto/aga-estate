@@ -188,6 +188,14 @@ export default async function PropertyPage({ params }: PageProps) {
           </p>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Link href={{ pathname: "/podbor", query: { property: property.id } }}
+            className="rounded-xl bg-[#781e38] px-4 py-2 font-semibold text-white">
+            {siteText(language, "Узнать об этой квартире", "Shu kvartira haqida so‘rash", "Ask about this property")}
+          </Link>
+          <Link href={{ pathname: "/podbor", query: { property: property.id, type: "complaint" } }}
+            className="rounded-xl border border-[#eadde1] px-4 py-2">
+            {siteText(language, "Пожаловаться", "Shikoyat qilish", "Report listing")}
+          </Link>
           <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
         </div>
 

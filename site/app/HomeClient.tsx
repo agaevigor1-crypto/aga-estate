@@ -370,6 +370,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
         <div className="mx-auto mt-8 flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-white/50">
           <span>© 2026 A.G.A Estate. Tashkent, Uzbekistan.</span>
           <Link href="/privacy" className="underline underline-offset-4 hover:text-white">Политика конфиденциальности</Link>
+          <Link href="/podbor" className="ml-4 underline underline-offset-4 hover:text-white">Подбор, предложения и жалобы</Link>
         </div>
       </footer>
     </main>
