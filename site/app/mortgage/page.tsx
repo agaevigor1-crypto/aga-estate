@@ -8,7 +8,7 @@ import { loadMortgageSettings } from "./load-settings";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Калькулятор ипотеки в Ташкенте | A.G.A. Estate",
+  title: "Калькулятор ипотеки в Ташкенте",
   description: "Рассчитайте ежемесячный платёж, сумму кредита и переплату по заданным условиям. Бесплатный калькулятор A.G.A. Estate.",
   alternates: { canonical: "/mortgage" },
 };
