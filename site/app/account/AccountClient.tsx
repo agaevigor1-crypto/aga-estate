@@ -22,6 +22,8 @@ import { matchesListingSearch } from "../lib/listing-search";
 import { listingCardFacts } from "../lib/listing-display";
 import { matchesFilters, readFilters } from "../catalog/filters";
 import { readSavedSearches } from "../catalog/saved-searches";
+import LiveListingPhoto from "../components/LiveListingPhoto";
+import LivePhotoSetting from "../components/LivePhotoSetting";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -34,6 +36,7 @@ type ListingDraft = {
 type SavedFields = Partial<ListingDraft> & {
   poster_type?: "owner" | "realtor"; amenities?: PropertyAmenityId[];
   mortgage_available?: boolean; mortgage_amount?: string; condition?: string; layout?: string;
+  live_photo_enabled?: boolean;
 };
 type UserSubmission = {
   id: string; status: "draft" | "pending" | "published" | "rejected" | "archived";
@@ -110,6 +113,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const draftId = useRef<string | null>(null);
   const [editing, setEditing] = useState<UserSubmission | null>(null);
   const [photos, setPhotos] = useState<ListingPhoto[]>([]);
+  const [livePhotoEnabled, setLivePhotoEnabled] = useState(true);
+  const [coverOverrides, setCoverOverrides] = useState<Record<string, boolean>>({});
   const [condition, setCondition] = useState("");
   const [layout, setLayout] = useState("");
   const loadVersion = useRef(0);
@@ -159,8 +164,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
       ownerRef.current = user?.id ?? null;
       draftId.current = null;
       setTouchedFields([]); setShowFieldErrors(false);
-      setFavorites([]); setSubmissions([]); setDraft(emptyDraft);
-      setEditing(null); setPhotos([]); setCondition(""); setLayout("");
+      setFavorites([]); setSubmissions([]); setListingImages({}); setDraft(emptyDraft);
+      setEditing(null); setPhotos([]); setCondition(""); setLayout(""); setLivePhotoEnabled(true); setCoverOverrides({});
       setMortgageAvailable(false); setMortgageAmount(""); setPosterType("owner"); setAmenities([]);
     }
     setUserEmail(user?.email || user?.phone || null);
@@ -260,15 +265,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
     } finally { setGoogleBusy(false); }
   }
 
+  const previewPath = photos[0]?.path;
   useEffect(() => {
     let active = true;
-    const paths = submissions.flatMap(item => item.photo_paths[0] ? [item.photo_paths[0]] : []);
-    if (!userEmail || !paths.length) { setListingImages({}); return; }
+    const paths = [...new Set([...submissions.flatMap(item => item.photo_paths[0] ? [item.photo_paths[0]] : []), ...(previewPath ? [previewPath] : [])])];
+    if (!userEmail || !paths.length) return;
     void supabase.storage.from(bucket).createSignedUrls(paths, 3600).then(({ data }) => {
       if (active) setListingImages(Object.fromEntries((data ?? []).flatMap(entry => entry.path && entry.signedUrl ? [[entry.path, entry.signedUrl]] : [])));
     });
     return () => { active = false; };
-  }, [submissions, userEmail]);
+  }, [submissions, userEmail, previewPath]);
 
   function editListing(item: UserSubmission | null) {
     setShowFieldErrors(false);
@@ -282,6 +288,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     });
     setCondition(item?.payload.condition ?? "");
     setLayout(item?.payload.layout ?? "");
+    setLivePhotoEnabled(item?.payload.live_photo_enabled !== false);
     setMortgageAvailable(Boolean(item?.payload.mortgage_available));
     setMortgageAmount(item?.payload.mortgage_amount ?? "");
     setPosterType(item?.payload.poster_type ?? "owner");
@@ -301,6 +308,34 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setError("");
   }
 
+  function coverEnabled(item: UserSubmission) {
+    return coverOverrides[item.id] ?? (item.published_property_id
+      ? publishedById.get(item.published_property_id)?.livePhotoEnabled : undefined)
+      ?? (item.payload.live_photo_enabled !== false);
+  }
+
+  async function updatePublishedCover(item: UserSubmission, enabled: boolean) {
+    const owner = ownerRef.current;
+    if (!owner || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: updateError } = await supabase.rpc("set_own_listing_live_photo", {
+        listing_id: item.id, expected_revision: item.revision, enabled,
+      });
+      if (ownerRef.current !== owner) return;
+      const updated = (Array.isArray(data) ? data[0] : data) as UserSubmission | undefined;
+      if (updateError || !updated?.id) {
+        setError(txt("Не удалось изменить обложку. Обновите кабинет и повторите попытку.", "Muqovani o‘zgartirib bo‘lmadi. Kabinetni yangilab qayta urinib ko‘ring.", "Could not update the cover. Refresh the account and try again."));
+        return;
+      }
+      setSubmissions(current => current.map(entry => entry.id === updated.id ? updated : entry));
+      setCoverOverrides(current => ({ ...current, [item.id]: enabled }));
+      setNotice(txt("Настройка обложки сохранена.", "Muqova sozlamasi saqlandi.", "Cover setting saved."));
+    } catch {
+      if (ownerRef.current === owner) setError(txt("Проверьте соединение и повторите попытку.", "Aloqani tekshirib qayta urinib ko‘ring.", "Check your connection and try again."));
+    } finally { setBusy(false); }
+  }
+
   async function saveListing(action: "save" | "submit" | "archive", target = editing) {
     if (busy) return;
     setBusy(true); setError(""); setNotice("");
@@ -311,7 +346,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
       userId = user.id;
       const id = target?.id ?? (draftId.current ??= crypto.randomUUID());
       const payload = { ...draft, phone: draft.phone.trim(), district: draft.district.trim(),
-        poster_type: posterType, amenities, condition, layout,
+        poster_type: posterType, amenities, condition, layout, live_photo_enabled: livePhotoEnabled,
         mortgage_available: mortgageAvailable, mortgage_amount: mortgageAvailable ? mortgageAmount : "" };
       if (action === "submit" && mortgageAvailable && mortgageAmount.trim() !== "" &&
           (!(Number(mortgageAmount) > 0) || Number(mortgageAmount) > Number(draft.price))) {
@@ -394,7 +429,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
     const { error: logoutError } = await supabase.auth.signOut();
     if (logoutError) { setError("Не удалось выйти. Повторите попытку."); return; }
     ownerRef.current = null; draftId.current = null; ++loadVersion.current;
-    setUserEmail(null); setFavorites([]); setSubmissions([]); setDraft(emptyDraft); setEditing(null); setPhotos([]);
+    setUserEmail(null); setFavorites([]); setSubmissions([]); setListingImages({}); setDraft(emptyDraft); setEditing(null); setPhotos([]);
+    setLivePhotoEnabled(true); setCoverOverrides({});
     setCondition(""); setLayout(""); setMortgageAvailable(false); setMortgageAmount(""); setPosterType("owner"); setAmenities([]);
     setPassword(""); setNotice("Вы вышли из кабинета.");
   }
@@ -530,6 +566,10 @@ export default function AccountClient({ properties }: { properties: PublicProper
               </div>)}
             </fieldset>
             {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">{txt("Проверьте выделенные поля, затем отправьте объявление снова.", "Ajratilgan maydonlarni tekshirib, e’lonni qayta yuboring.", "Check the highlighted fields, then submit the listing again.")}</p>}
+            <div className="sm:col-span-2">
+              <LivePhotoSetting enabled={livePhotoEnabled} onChange={setLivePhotoEnabled} disabled={busy}
+                file={photos[0]?.file} url={previewPath ? listingImages[previewPath] : undefined} />
+            </div>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">{txt("Сохранить черновик", "Qoralamani saqlash", "Save draft")}</button>
               <button disabled={busy} className="rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Сохраняю…", "Saqlanmoqda…", "Saving…") : txt("Отправить на проверку", "Tekshiruvga yuborish", "Submit for review")}</button>
@@ -568,7 +608,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <FavoriteShare items={favoriteProperties.map(p => ({ id: p.id, title: p.title }))} />
             {favoriteProperties.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{favorites.length ? txt("По этим фильтрам ничего не найдено.", "Bu filtrlar bo‘yicha hech narsa topilmadi.", "No matches for these filters.") : txt("Пока пусто. Сохраняй объекты сердечком в каталоге.", "Hozircha bo‘sh. Obyektlarni yurakcha bilan saqlang.", "Tap the heart on a listing to save it here.")}</p> :
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favoriteProperties.map(p => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white">
-                <Link href={"/property/" + p.id}>{p.photos[0] && <img src={p.photos[0]} alt={p.title} className="h-48 w-full object-cover"/>}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
+                <Link href={"/property/" + p.id}>{p.photos[0] && <LiveListingPhoto src={p.photos[0]} alt={p.title} fit="cover" className="h-48" enabled={p.livePhotoEnabled} />}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
                 <button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button>
               </article>)}</div>}
           </>}
@@ -586,6 +626,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
           {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
           <p className="mt-2 text-sm text-[#806b74]">{listingCardFacts({ district: item.payload.district, rooms: Number(item.payload.rooms), area: Number(item.payload.area), floor: Number(item.payload.floor), totalFloors: Number(item.payload.totalFloors) }, language)}</p>
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
+          {item.status === "published" && <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="h-4 w-4 accent-[#781e38]" checked={coverEnabled(item)} disabled={busy}
+              onChange={event => void updatePublishedCover(item, event.target.checked)} />
+            {txt("Живая обложка 3D", "Jonli 3D muqova", "Live 3D cover")}
+          </label>}
           {(item.status === "draft" || item.status === "rejected" || item.status === "pending") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
             <button disabled={busy} onClick={() => void saveListing("archive", item)}>{txt("В архив", "Arxivga", "Archive")}</button>
