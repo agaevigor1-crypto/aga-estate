@@ -97,6 +97,9 @@ export default function CatalogClientPage({
           <div>
             <p className="mb-3 text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
             <h1 className="text-4xl font-semibold md:text-5xl">{siteText(language, "Каталог недвижимости в Ташкенте", "Toshkent ko‘chmas mulk katalogi", "Tashkent property listings")}</h1>
+            <Link href="/podbor" className="mt-4 inline-flex rounded-xl bg-white px-4 py-2 font-semibold text-[#781e38]">
+              {siteText(language, "Подобрать квартиру", "Kvartira tanlash", "Find an apartment")}
+            </Link>
             <p className="mt-4 max-w-xl text-sm leading-7 text-[#dfcbd1]">
               {siteText(language, "Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.", "Sotuv, ijara, yangi qurilishlar va hovlilar. A.G.A. Estate’ning dolzarb takliflari.", "For sale, rentals, new builds and houses. Current listings from A.G.A. Estate.")}
             </p>
