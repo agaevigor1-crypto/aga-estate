@@ -38,6 +38,25 @@ const concepts: readonly (readonly string[])[] = [
 ];
 const normalizedConcepts = concepts.map(group => [...new Set(group.flatMap(tokens))]);
 
+// Build safe literal terms for a database prefilter. Full matching is still
+// performed by matchesListingSearch after the database has limited the rows.
+export function listingCandidateTerms(query: string): string[] {
+  const raw = query.slice(0, 160).match(/[\p{L}\p{N}]+/gu) ?? [];
+  const ignored = new Set(["na", "v", "vo", "po", "s", "i", "u", "rayon", "rayone", "district", "tumani", "in", "on", "the", "of", "for"]);
+  const groups = [...concepts, ...Object.entries(districtSearchAliases).map(([name, aliases]) => [name, ...aliases])];
+  const candidates = raw.flatMap(word => {
+    const normalized = tokens(word)[0];
+    if (!normalized || ignored.has(normalized)) return [];
+    const matching = groups.filter(group => group.some(alias => tokens(alias).some(part => wordMatches(normalized, part))));
+    const district = matching.some(group => group.some(alias => Object.hasOwn(districtSearchAliases, alias)));
+    return [{ word, matching, rank: (district ? 100 : matching.length ? 0 : 50) + Math.min(normalized.length, 30) }];
+  }).sort((a, b) => b.rank - a.rank);
+  if (!candidates.length) return [];
+  const best = candidates[0];
+  return [...new Set([best.word, ...best.matching.flatMap(group => group.flatMap(alias => alias.match(/[\p{L}\p{N}]+/gu) ?? []))]
+    .filter(word => word.length > 0 && word.length <= 64))].slice(0, 32);
+}
+
 function closeSpelling(a: string, b: string): boolean {
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1 || /\d/.test(a + b)) return false;
   let i = 0, j = 0, edits = 0;
