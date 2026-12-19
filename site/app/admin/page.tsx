@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useSiteLanguage } from "../components/SiteLanguage";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { catalogPhotoUrl } from "../lib/catalog-photo";
 
@@ -163,6 +165,8 @@ async function compressPhoto(file: File): Promise<File> {
   }
 }
 
+const DeclutterPanel = dynamic(() => import("./DeclutterPanel"), { ssr: false });
+
 function PhotoPreview({ file, alt }: { file: File; alt: string }) {
   const image = useRef<HTMLImageElement>(null);
 
@@ -176,6 +180,31 @@ function PhotoPreview({ file, alt }: { file: File; alt: string }) {
 }
 
 export default function AdminPage() {
+  const { language } = useSiteLanguage();
+  const [declutter, allowDeclutter] = useState(false);
+  const [legacyAlbum, setLegacyAlbum] = useState(false);
+  const [album, changeAlbum] = useState(0);
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_DECLUTTER !== "1") return;
+    let active: AbortController | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      active?.abort();
+      if (!session?.user.app_metadata?.aga_moderator) {
+        allowDeclutter(false);
+        return;
+      }
+      if (event !== "TOKEN_REFRESHED") allowDeclutter(false);
+      const task = new AbortController();
+      active = task;
+      void fetch("/api/declutter/access", {
+        method: "POST", signal: task.signal,
+        headers: { Authorization: "Bearer " + session.access_token },
+      }).then(response => {
+        if (!task.signal.aborted) allowDeclutter(response.status === 204);
+      }).catch(() => { if (!task.signal.aborted) allowDeclutter(false); });
+    });
+    return () => { active?.abort(); data.subscription.unsubscribe(); };
+  }, []);
   const [loggedIn, setLoggedIn] = useState(false);
   const [sessionIdentity, setSessionIdentity] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
@@ -237,8 +266,21 @@ export default function AdminPage() {
       const {readListing, preparePhoto} = await import("./word-import");
       const draft = await readListing(file);
       const photos: File[] = [];
+      let legacy = false;
       for (const [i, image] of draft.images.entries()) {
         setImportNotice("Обработка фото " + (i + 1) + " из " + draft.images.length);
+        if (declutter && /\.(png|jpe?g)$/i.test(image.name)) {
+          const type = /\.png$/i.test(image.name) ? "image/png" : "image/jpeg";
+          const input = new File([image], image.name, { type });
+          try {
+            const { processPhoto } = await import("./declutter");
+            photos.push(await processPhoto(input, { light: false, mark: false, corner: "right" }));
+            continue;
+          } catch {
+            // Fall back to the legacy Word pipeline independently for each photo.
+          }
+        }
+        legacy = true;
         photos.push(await preparePhoto(image, i));
       }
       resetEditor();
@@ -259,8 +301,11 @@ export default function AdminPage() {
       setRoomReview(draft.changedRooms && draft.rooms !== draft.changedRooms
         ? "Комнат по характеристикам " + draft.rooms + ", после перепланировки по описанию " + draft.changedRooms + ". Проверьте поле «Комнаты»." : "");
       setCurrencyChecked(draft.currencyConfirmed);
+      setLegacyAlbum(legacy);
+      changeAlbum(n => n + 1);
+      if (declutter) setPublish(false);
       setOriginals(draft.images); setFiles(photos); setImported(true);
-      setImportNotice("Импорт завершён. Обработано фотографий: " + photos.length + ".");
+      setImportNotice("Импорт завершён. Фото: " + photos.length + (declutter && legacy ? ". Использована стандартная обработка Word. Панель отключена для предотвращения двойного знака." : "."));
     } catch (error) {
       setImportNotice(error instanceof Error ? error.message : "Не удалось прочитать Word.");
     } finally { setImporting(false); }
@@ -549,6 +594,8 @@ export default function AdminPage() {
     }
 
     setNotice("");
+    changeAlbum(n => n + 1);
+    setLegacyAlbum(false);
     setFiles(selected);
   }
 
@@ -1561,6 +1608,9 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
+            {declutter && !legacyAlbum && files.length > 0 && !joymeeSourceKey && (
+              <DeclutterPanel language={language} key={album} files={files} busy={busy || importing} apply={setFiles} />
+            )}
             {files.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {files.map((file, index) => (
@@ -1576,7 +1626,7 @@ export default function AdminPage() {
                     <div className="truncate p-2 text-xs">
                       {index + 1}. {files[index]?.name}{index === 0 ? " · Обложка" : ""}
                     </div>
-                    {imported && <div className="px-2 pb-1 text-xs font-medium text-green-800">✓ Обработано</div>}
+                    {imported && !declutter && <div className="px-2 pb-1 text-xs font-medium text-green-800">✓ Обработано</div>}
 
                     <div className="flex gap-1 px-2 pb-2">
                       {index > 0 && <button type="button" disabled={busy} onClick={() => makePhotoCover(index)} className="rounded border border-[#8b304c] px-2 py-1 text-xs text-[#781e38] disabled:opacity-50">Сделать главным</button>}
