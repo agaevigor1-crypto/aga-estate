@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationFields, emptyLocation } from "./components/LocationFields";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
@@ -19,21 +20,6 @@ type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency"
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
 
 const translations = {
   RU: {
@@ -104,7 +90,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
   const router = useRouter();
   const { language: lang } = useSiteLanguage();
   const [category, setCategory] = useState<Category>("sale");
-  const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState(emptyLocation);
   const t = translations[lang];
   const developerLinks = [
     { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
@@ -116,7 +102,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
     params.set("category", selectedCategory);
-    if (district) params.set("district", district);
+    for (const [key,value] of Object.entries(location)) if (value) params.set(key,value);
     router.push(`/catalog?${params.toString()}`);
   }
 
@@ -206,17 +192,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               ))}
             </div>
 
-            <label className="mt-6 block text-xs text-white/60">{t.location}</label>
-            <select
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-[#3b2930] px-4 py-4 text-sm text-white outline-none"
-            >
-              <option value="">{t.all}</option>
-              {districts.map((item) => (
-              <option key={item} value={item}>{districtText(lang, item)}</option>
-              ))}
-            </select>
+            <div className="mt-4 grid gap-2 text-white">
+              <LocationFields value={location} change={setLocation} className="mt-1 w-full rounded-xl border border-white/15 bg-[#3b2930] p-3 text-white" />
+            </div>
 
             <button
               onClick={() => openCatalog()}

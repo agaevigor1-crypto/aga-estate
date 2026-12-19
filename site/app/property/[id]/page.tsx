@@ -1,3 +1,4 @@
+import { locationText } from "../../lib/location";
 import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     property.complex.replace(/^\s*ЖК\s*/i, "").trim() ||
     property.district ||
     cleanListingAddress(property.address) ||
-    "Ташкент";
+    "Недвижимость";
   const titleKind = property.rooms > 0 && property.propertyType !== "commercial"
     ? `${property.rooms}-комнатная ${propertyKind}`
     : propertyKind;
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     property.floor > 0
       ? `Этаж ${property.floor}${property.totalFloors > 0 ? ` из ${property.totalFloors}` : ""}`
       : null,
-    property.district || null,
+    locationText(property.district,"RU") || null,
     property.complex ? `ЖК ${property.complex.replace(/^\s*ЖК\s*/i, "").trim()}` : null,
     cleanListingAddress(property.address) || null,
     property.renovation ? `Состояние: ${property.renovation}` : null,
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
   const price = `${property.price.toLocaleString("ru-RU")} ${currencyLabel}`;
   const description = [
-    `${dealLabel}: ${propertyKind} в Ташкенте`,
+    `${dealLabel}: ${propertyKind}`,
     ...facts,
   ].join(". ") + `. Цена — ${price}; фотографии, характеристики и контакты для уточнения деталей.`;
 
@@ -110,7 +111,7 @@ export default async function PropertyPage({ params }: PageProps) {
     [siteText(language, "Этаж", "Qavat", "Floor"), property.floor ? `${property.floor}${property.totalFloors ? ` ${siteText(language, "из", "dan", "of")} ${property.totalFloors}` : ""}` : siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Состояние", "Holati", "Condition"), property.renovation || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Жилой комплекс", "Turar joy majmuasi", "Residential complex"), property.complex || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
-    [siteText(language, "Район", "Tuman", "District"), property.district || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Местоположение", "Joylashuv", "Location"), locationText(property.district,language) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Адрес", "Manzil", "Address"), cleanListingAddress(property.address) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Ориентир", "Mo‘ljal", "Landmark"), cleanListingLandmark(property.landmark) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
   ];

@@ -1,6 +1,8 @@
 
 "use client";
 
+import { ListingLocation } from "../components/LocationFields";
+import { districts as capitalDistricts, locationData, regions, locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { catalogPhotoUrl } from "../lib/catalog-photo";
 
@@ -69,20 +71,7 @@ type JoymeeImportDraft = {
   sourceKey: string;
 };
 
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
+const districts = capitalDistricts.map(d=>d.RU as string);
 
 const conditions = [
   "Черновая отделка",
@@ -746,6 +735,10 @@ export default function AdminPage() {
     event.preventDefault();
     setNotice("");
 
+    if (regions.some(r=>r.id===district)) {
+      setNotice("Выберите город или район.");
+      return;
+    }
     if (!title.trim()) {
       setNotice("Укажи название объекта.");
       return;
@@ -805,7 +798,7 @@ export default function AdminPage() {
           category: dbCategory,
           deal_type: category.endsWith("-rent") ? "rent" : "sale",
           status: publish ? "published" : "draft",
-          district: district || null,
+          district: resolveLocation(district)?.label || district || null,
           address: address || null,
           landmark: landmark || null,
           residential_complex: complex || null,
@@ -818,6 +811,7 @@ export default function AdminPage() {
           condition: condition || null,
           description: description || null,
           features: {
+            smart_location: locationData(district),
             layout: layout || null,
             urgency,
             joymee_source_key: joymeeSourceKey || null,
@@ -1321,23 +1315,7 @@ export default function AdminPage() {
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm">
-              Район
-              <select
-                className={fieldClass}
-                value={district}
-                onChange={(event) => setDistrict(event.target.value)}
-              >
-                <option value="">Выбрать район</option>
-                {districts.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-                <option value="Другой">Другой / не указан</option>
-              </select>
-            </label>
-
+            <ListingLocation className={fieldClass} value={district} change={setDistrict} />
             <label className="text-sm">
               ЖК
               <input
@@ -1753,7 +1731,7 @@ export default function AdminPage() {
           <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm sm:grid-cols-2">
             <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{previewItem.deal_type || previewItem.category || "—"}</dd></div>
             <div><dt className="text-[#806b74]">ЖК</dt><dd className="mt-1 font-medium">{previewItem.residential_complex || "—"}</dd></div>
-            <div><dt className="text-[#806b74]">Район</dt><dd className="mt-1 font-medium">{previewItem.district || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Местоположение</dt><dd className="mt-1 font-medium">{locationText(previewItem.district || "—","RU")}</dd></div>
             <div className="min-w-0"><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 break-words font-medium">{cleanListingAddress(previewItem.address) || "—"}</dd></div>
             <div className="min-w-0"><dt className="text-[#806b74]">Ориентир</dt><dd className="mt-1 break-words font-medium">{cleanListingLandmark(previewItem.landmark) || "—"}</dd></div>
             <div><dt className="text-[#806b74]">Комнаты · площадь</dt><dd className="mt-1 font-medium">{previewItem.rooms ?? "—"} · {previewItem.area == null ? "—" : `${previewItem.area} м²`}</dd></div>

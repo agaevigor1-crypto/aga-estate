@@ -1,5 +1,7 @@
 "use client";
 
+import { LocationFields } from "../components/LocationFields";
+import { locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
@@ -15,7 +17,7 @@ import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
-import { districtText, siteText } from "../lib/site-language";
+import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
 
@@ -26,21 +28,6 @@ const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "newbuild", label: "Новостройки" },
   { id: "houses", label: "Дома" },
   { id: "commercial", label: "Коммерческие помещения" },
-];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
 ];
 
 const fieldClass =
@@ -58,7 +45,7 @@ export default function CatalogClientPage({
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
-  const { category, district, rooms, renovation } = filters;
+  const { category, rooms, renovation } = filters;
   const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
 
@@ -70,17 +57,18 @@ export default function CatalogClientPage({
     }
     else if (value) params.set(key, value);
     else params.delete(key);
+    navigate(params);
+  }
+
+  function navigate(params: URLSearchParams) {
+    params.delete("page");
     const query = params.toString();
     const nextUrl = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
     window.history.replaceState(null, "", nextUrl);
   }
 
-  const availableDistricts = useMemo(() => {
-    const fromData = properties.map((property) => property.district).filter(Boolean);
-    return Array.from(new Set([...districts, ...fromData])).sort((a, b) =>
-      a.localeCompare(b, "ru"),
-    );
-  }, [properties]);
+  const legacyDistricts = useMemo(() => Array.from(new Set(properties
+    .map(p => p.district).filter(name => name && !resolveLocation(name)))), [properties]);
 
   const filteredProperties = useMemo(() => properties.filter((property) =>
     matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
@@ -157,12 +145,16 @@ export default function CatalogClientPage({
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">{siteText(language, "Район", "Tuman", "District")}</span>
-              <select value={district} onChange={(event) => updateSearch("district", event.target.value)} className={fieldClass}>
-                <option value="">{siteText(language, "Все районы", "Barcha tumanlar", "All districts")}</option>
-                {availableDistricts.map((item) => <option key={item} value={item}>{districtText(language, item)}</option>)}
-              </select>
+            <LocationFields legacyDistricts={legacyDistricts} className={fieldClass} value={filters} change={next => {
+              const params = new URLSearchParams(window.location.search);
+              for (const key of ["region","city","district"] as const) {
+                if (next[key]) params.set(key,next[key]);
+                else params.delete(key);
+              }
+              navigate(params);
+            }} />
+            <label className="text-sm">{siteText(language,"Поиск по городу или области","Shahar yoki viloyat","City or region")}
+              <input type="search" className={fieldClass} value={filters.q} onChange={e=>updateSearch("q",e.target.value)} />
             </label>
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">{siteText(language, "Комнаты", "Xonalar", "Bedrooms")}</span>
@@ -237,6 +229,7 @@ export default function CatalogClientPage({
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
                       </p>
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
+                      <p className="text-sm">{locationText(property.district,language)}</p>
                       <p className="mt-1 text-xs text-[#806b74]">
                         {[
                           property.rooms > 0 ? property.rooms + " " + siteText(language, "комн.", "xona", "rooms") : "",
