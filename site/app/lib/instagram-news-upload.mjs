@@ -1,3 +1,4 @@
+import { newsCaption } from "./instagram-news-content.mjs";
 const base = "https://api.upload-post.com";
 const headers = key => {
   if (!key) throw new Error("Не настроен ключ Upload-Post.");
@@ -20,7 +21,7 @@ export async function sendInstagramUpload({ key, id, requestId, photos, caption 
   const response = await fetcher(base + "/api/upload_photos", {
     method: "POST", headers: { ...headers(key), "Content-Type": "application/json", "Idempotency-Key": requestId },
     body: JSON.stringify({ user: "default", platform: ["instagram"], photos,
-      instagram_description: caption, async_upload: true, request_id: requestId, external_id: id }),
+      instagram_description: newsCaption(id, caption), async_upload: true, request_id: requestId, external_id: id }),
     signal: AbortSignal.timeout(25000), cache: "no-store",
   });
   return { ok: response.ok, status: response.status, result: await response.json() };

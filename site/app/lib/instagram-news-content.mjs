@@ -48,3 +48,27 @@ export function wrapCardText(value, width = 26, maxLines = 7) {
   }
   return lines;
 }
+
+export const newsSite = "https://agaestate.uz";
+export const newsTelegram = "https://t.me/orient_luxury_uz";
+
+// Apply at delivery too, including previously saved and manually edited drafts.
+export function newsCaption(id, caption) {
+  if (!/^news-[a-f0-9]{16}$/.test(id)) throw new Error("Invalid news ID");
+  const footer = [
+    "Подробнее: " + newsSite + "/news#" + id,
+    "🌐 Наш сайт: " + newsSite,
+    "📲 Наш Telegram: " + newsTelegram,
+  ].join("\n");
+  const body = caption.split(/\r?\n/).filter(line => {
+    const text = line.trim();
+    return text !== "Подробнее — на сайте A.G.A. Estate, раздел «Новости»." &&
+      !/^Подробнее: https:\/\/agaestate\.uz\/news#news-[a-f0-9]{16}$/.test(text) &&
+      text !== "🌐 Наш сайт: " + newsSite && text !== "📲 Наш Telegram: " + newsTelegram;
+  }).join("\n").trim();
+  const limit = 2200 - footer.length - 2;
+  const shortened = body.length > limit
+    ? body.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "").trimEnd() + "…"
+    : body;
+  return [shortened, footer].filter(Boolean).join("\n\n");
+}

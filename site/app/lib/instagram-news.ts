@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getPropertyNews } from "./property-news-feed";
-import { isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
+import { newsCaption, isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
 import { editWithOpenAI } from "./instagram-news-editorial.mjs";
 import { sendInstagramUpload, verifyInstagramTarget } from "./instagram-news-upload.mjs";
 
@@ -91,7 +91,7 @@ export async function prepareNewsDrafts() {
   } else {
     prepared = drafts.map(draft => ({ ...draft, editorial_method: "template" }));
   }
-  const { error } = await db.from("instagram_news_drafts").upsert(prepared, { onConflict: "id", ignoreDuplicates: true, defaultToNull: false });
+  const { error } = await db.from("instagram_news_drafts").upsert(prepared.map(draft => ({ ...draft, caption: newsCaption(draft.id, draft.caption) })), { onConflict: "id", ignoreDuplicates: true, defaultToNull: false });
   if (error) throw new Error("Не удалось сохранить черновики.");
   return prepared.length;
 }

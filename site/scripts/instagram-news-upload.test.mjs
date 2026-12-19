@@ -20,6 +20,7 @@ test("simulates the Upload-Post profile check and carousel without network", asy
   assert.deepEqual(body.platform, ["instagram"]);
   assert.equal(body.user, "default");
   assert.equal(body.photos.length, 2);
+  assert.equal(body.instagram_description, "Текст\n\nПодробнее: https://agaestate.uz/news#news-0123456789abcdef\n🌐 Наш сайт: https://agaestate.uz\n📲 Наш Telegram: https://t.me/orient_luxury_uz");
   assert.equal(body.request_id, "test-request");
 });
 test("rejects the wrong or disconnected Instagram account", async () => {
