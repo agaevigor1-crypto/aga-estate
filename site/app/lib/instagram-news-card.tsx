@@ -3,7 +3,7 @@ import type { NewsDraft } from "./instagram-news";
 
 export function InstagramNewsCard({ draft, slide }: { draft: NewsDraft; slide: number }) {
   const paragraphs = draft.caption.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-  const summary = paragraphs.find(part => part !== draft.title && !/^(Источник:|Подробнее)/i.test(part));
+  const summary = paragraphs.find(part => part !== draft.title && !/^(Источник:|Оригинал статьи:|Подробнее)/i.test(part));
   const lines = slide === 1 ? wrapCardText(draft.title, 25, 8) :
     wrapCardText(summary ?? "Читайте новости рынка недвижимости на сайте A.G.A. Estate.", 31, 10);
   return <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column",

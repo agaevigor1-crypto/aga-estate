@@ -13,14 +13,14 @@ test("simulates the Upload-Post profile check and carousel without network", asy
   };
   await verifyInstagramTarget("test-key", fetcher);
   const result = await sendInstagramUpload({ key: "test-key", id: "news-0123456789abcdef",
-    requestId: "test-request", photos: ["https://example.org/1", "https://example.org/2"], caption: "Текст" }, fetcher);
+    requestId: "test-request", photos: ["https://example.org/1", "https://example.org/2"], caption: "Текст", sourceUrl: "https://example.org/article" }, fetcher);
   assert.equal(result.result.request_id, "test-request");
   assert.equal(calls[1].options.headers["Idempotency-Key"], "test-request");
   const body = JSON.parse(calls[1].options.body);
   assert.deepEqual(body.platform, ["instagram"]);
   assert.equal(body.user, "default");
   assert.equal(body.photos.length, 2);
-  assert.equal(body.instagram_description, "Текст\n\nПодробнее: https://agaestate.uz/news#news-0123456789abcdef\n🌐 Наш сайт: https://agaestate.uz\n📲 Наш Telegram: https://t.me/orient_luxury_uz");
+  assert.equal(body.instagram_description, "Текст\n\nОригинал статьи: https://example.org/article\nПодробнее: https://agaestate.uz/news#news-0123456789abcdef\n🌐 Наш сайт: https://agaestate.uz\n📲 Наш Telegram: https://t.me/orient_luxury_uz");
   assert.equal(body.request_id, "test-request");
 });
 test("rejects the wrong or disconnected Instagram account", async () => {

@@ -7,4 +7,4 @@ export function uploadOutcome(payload: unknown): { status: "published" | "uncert
 export function wrapCardText(value: string, width?: number, maxLines?: number): string[];
 export const newsSite: string;
 export const newsTelegram: string;
-export function newsCaption(id: string, caption: string): string;
+export function newsCaption(id: string, caption: string, sourceUrl: string): string;

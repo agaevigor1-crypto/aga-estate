@@ -17,11 +17,11 @@ export async function verifyInstagramTarget(key, fetcher = fetch) {
       instagram.reauth_required) throw new Error("Профиль default не подключён к @a.g.a_estate.");
 }
 
-export async function sendInstagramUpload({ key, id, requestId, photos, caption }, fetcher = fetch) {
+export async function sendInstagramUpload({ key, id, requestId, photos, caption, sourceUrl }, fetcher = fetch) {
   const response = await fetcher(base + "/api/upload_photos", {
     method: "POST", headers: { ...headers(key), "Content-Type": "application/json", "Idempotency-Key": requestId },
     body: JSON.stringify({ user: "default", platform: ["instagram"], photos,
-      instagram_description: newsCaption(id, caption), async_upload: true, request_id: requestId, external_id: id }),
+      instagram_description: newsCaption(id, caption, sourceUrl), async_upload: true, request_id: requestId, external_id: id }),
     signal: AbortSignal.timeout(25000), cache: "no-store",
   });
   return { ok: response.ok, status: response.status, result: await response.json() };
