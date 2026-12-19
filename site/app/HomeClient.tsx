@@ -1,5 +1,6 @@
 "use client";
 
+import ListingSearchField from "./components/ListingSearchField";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
@@ -163,6 +164,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-8 text-white/65">{t.subtitle}</p>
+            <div className="mt-5 max-w-xl"><ListingSearchField variant="hero" /></div>
             <div className="mt-7 max-w-xl">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">{t.developerHeading}</h2>

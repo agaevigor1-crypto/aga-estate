@@ -1,5 +1,6 @@
 "use client";
 
+import ListingSearchField from "../components/ListingSearchField";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
@@ -155,6 +156,9 @@ export default function CatalogClientPage({
               <SaveSearchButton />
               <button type="button" onClick={() => updateSearch()} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>
+          </div>
+          <div className="mb-5">
+            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} suggestions={properties} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">
