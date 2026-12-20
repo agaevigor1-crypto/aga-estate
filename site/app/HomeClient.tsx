@@ -1,6 +1,7 @@
 "use client";
 
 import ListingSearchField from "./components/ListingSearchField";
+import { LocationFields, emptyLocation } from "./components/LocationFields";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
@@ -17,24 +18,10 @@ import { NewYearHeroDecor } from "./components/NewYearDecor";
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
   photo?: string;
+  cadastralVerified: boolean;
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
 
 const translations = {
   RU: {
@@ -105,7 +92,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
   const router = useRouter();
   const { language: lang } = useSiteLanguage();
   const [category, setCategory] = useState<Category>("sale");
-  const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState(emptyLocation);
   const t = translations[lang];
   const developerLinks = [
     { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
@@ -117,7 +104,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
     params.set("category", selectedCategory);
-    if (district) params.set("district", district);
+    for (const [key,value] of Object.entries(location)) if (value) params.set(key,value);
     router.push(`/catalog?${params.toString()}`);
   }
 
@@ -208,17 +195,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               ))}
             </div>
 
-            <label className="mt-6 block text-xs text-white/60">{t.location}</label>
-            <select
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-[#3b2930] px-4 py-4 text-sm text-white outline-none"
-            >
-              <option value="">{t.all}</option>
-              {districts.map((item) => (
-              <option key={item} value={item}>{districtText(lang, item)}</option>
-              ))}
-            </select>
+            <div className="mt-4 grid gap-2 text-white">
+              <LocationFields value={location} change={setLocation} className="mt-1 w-full rounded-xl border border-white/15 bg-[#3b2930] p-3 text-white" />
+            </div>
 
             <button
               onClick={() => openCatalog()}
@@ -279,6 +258,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                     <p className="text-xl font-bold text-[#28171e]">
                       {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
+                    {property.cadastralVerified && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900" title={lang === "UZ" ? "Obyekt kadastr reyestri bilan solishtirilgan" : lang === "EN" ? "Number and address manually checked by a moderator" : "Модератор сверил номер и адрес с источником. Это не гарантия юридической чистоты."}>{lang === "UZ" ? "TEKSHIRILDI" : lang === "EN" ? "VERIFIED" : "КАДАСТР СВЕРЕН"}</span>}
                     <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
                     {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
                   </div>
