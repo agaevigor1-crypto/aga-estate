@@ -1,5 +1,4 @@
-import { isDistrict } from "./listing-districts";
-
+import { regions } from "./location";
 const realEstateTerms = /квартир|новостро|недвижим|дом|участ|помещен|комнат|аренд|офис|xonadon|kvartira|ijara|hovli|qavat|uy/i;
 const prohibitedTerms = /(^|[^а-яёa-z0-9_])(бля(д[а-яё]*)?|мудак[а-яё]*|хуй[а-яё]*|пизд[а-яё]*)([^а-яёa-z0-9_]|$)/i;
 const spamPhrases = /казино|пассивный доход|заработок без вложений|ставки на спорт/i;
@@ -24,7 +23,7 @@ export function getListingFieldErrors(fields: ListingFields, photoCount: number)
   if (!/^[0-9]{1,12}(\.[0-9]{1,2})?$/.test(fields.price) || Number(fields.price) <= 0) {
     errors.price = "Укажите цену больше нуля, например 75000.";
   }
-  if (!isDistrict(fields.district)) errors.district = "Выберите район, в котором находится объект.";
+  if (!fields.district.trim() || regions.some(r=>r.id===fields.district)) errors.district = "Укажите регион и город или район.";
   if (!/^[0-9]{1,8}(\.[0-9]{1,2})?$/.test(fields.area) || Number(fields.area) <= 0) {
     errors.area = "Укажите площадь больше нуля, например 47,5 м².";
   }

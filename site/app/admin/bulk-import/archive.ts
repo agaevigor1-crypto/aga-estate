@@ -1,6 +1,6 @@
 import { unzipSync } from "fflate";
 import { readListing } from "../word-import";
-import { isDistrict } from "../../lib/listing-districts";
+import { resolveLocation } from "../../lib/location";
 
 const MiB = 1024 ** 2;
 const imageTypes: Record<string, string> = {
@@ -30,7 +30,7 @@ export function problems(row: Row) {
   if (!listing) return [];
   return [
     !listing.title.trim() && "заголовок",
-    !isDistrict(listing.district) && "район",
+    !resolveLocation(listing.district) && "район",
     !(Number.isFinite(Number(listing.price)) && Number(listing.price) > 0) && "цену в USD",
     !row.photos.length && "фото",
     row.folder.startsWith("aga-link-") && !/^\+998\d{9}$/.test((listing.seller_phone ?? "").replace(/\s/g, "")) && "телефон",

@@ -7,6 +7,7 @@ import "./globals.css";
 import "leaflet/dist/leaflet.css";
 import VisitTracker from "./components/VisitTracker";
 import MetricaTracker from "./components/MetricaTracker";
+import GoogleAnalyticsTracker from "./components/GoogleAnalyticsTracker";
 import { SiteLanguageProvider } from "./components/SiteLanguage";
 import NewYearDecor from "./components/NewYearDecor";
 import { getNewYearCampaign } from "./lib/new-year-2027";
@@ -94,6 +95,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-full flex flex-col">
         <VisitTracker />
         <MetricaTracker />
+        <GoogleAnalyticsTracker />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

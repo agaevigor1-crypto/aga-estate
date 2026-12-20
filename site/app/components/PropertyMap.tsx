@@ -26,6 +26,7 @@ export default function PropertyMap(props: MapProps) {
   useEffect(() => { callbacks.current = props; }, [props]);
   useEffect(() => {
     let cancelled = false;
+    let resize: ResizeObserver | undefined;
     let map: LeafletMap | undefined;
     const element = container.current;
     void import("leaflet").then((leaflet) => {
@@ -33,6 +34,8 @@ export default function PropertyMap(props: MapProps) {
       const initial = center.current;
       const instance = leaflet.map(element).setView(initial ? [initial.lat, initial.lng] : [41.311, 69.279], initial ? 15 : 11);
       map = instance;
+      resize = new ResizeObserver(()=>instance.invalidateSize());
+      resize.observe(element);
       const tiles = leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -55,13 +58,14 @@ export default function PropertyMap(props: MapProps) {
       setMapState({ map: instance, leaflet, layer });
       publishBounds();
     }).catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; map?.remove(); };
+    return () => { cancelled = true; resize?.disconnect(); map?.remove(); };
   }, []);
 
   useEffect(() => {
     if (!mapState) return;
     const { layer, leaflet } = mapState;
     layer.clearLayers();
+    if(pins?.length)mapState.map.fitBounds(pins.map(p=>[p.location.lat,p.location.lng] as [number,number]),{maxZoom:14,padding:[24,24],animate:false});
     const icon = leaflet.divIcon({
       className: "",
       html: '<span style="display:block;width:20px;height:20px;background:#781e38;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #333"></span>',

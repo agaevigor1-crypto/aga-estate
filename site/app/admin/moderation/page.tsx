@@ -1,4 +1,6 @@
 "use client";
+import PropertyMap from "../../components/PropertyMap";
+import {readPropertyLocation} from "../../lib/property-location";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -121,6 +123,7 @@ function ModerationCard({ item, onDone }: { item: Submission; onDone: () => Prom
         return value ? <div key={key} className="break-words"><dt className="font-medium">{label}</dt><dd className="whitespace-pre-wrap">{String(value)}</dd></div> : null;
       })}
     </dl>
+    {readPropertyLocation(item.payload.location) && <details><summary>Посмотреть точку на карте</summary><PropertyMap point={readPropertyLocation(item.payload.location)}/></details>}
     <button type="button" className="text-[#781e38] underline" onClick={() => void loadPhotos()}>Показать фото ({item.photo_paths.length})</button>
     <div className="my-3 flex flex-wrap gap-3">{photos.map(({ order, url }) => <a key={order} href={url} target="_blank" rel="noreferrer"><img className="h-24 w-28 rounded object-cover" src={url} alt={order ? "Фото " + (order + 1) : "Главное фото"} /></a>)}</div>
     <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">

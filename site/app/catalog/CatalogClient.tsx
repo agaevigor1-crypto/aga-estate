@@ -1,10 +1,12 @@
 "use client";
 
+import ListingSearchField from "../components/ListingSearchField";
+import { LocationFields } from "../components/LocationFields";
+import { locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
-import ListingSearchField from "../components/ListingSearchField";
 import ListingCategorySelect from "../components/ListingCategorySelect";
 import SaveSearchButton from "./SaveSearchButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
@@ -19,7 +21,7 @@ import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingCardFacts, listingDisplayTitle } from "../lib/listing-display";
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
-import { districtText, siteText } from "../lib/site-language";
+import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
 
@@ -30,21 +32,6 @@ const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "newbuild", label: "Новостройки" },
   { id: "houses", label: "Дома" },
   { id: "commercial", label: "Коммерческие помещения" },
-];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
 ];
 
 const fieldClass =
@@ -62,7 +49,7 @@ export default function CatalogClientPage({
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
-  const { category, district, rooms, renovation } = filters;
+  const { category, rooms, renovation } = filters;
   const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
   const [mapOpen, setMapOpen] = useState(false);
@@ -76,23 +63,24 @@ export default function CatalogClientPage({
     }
     else if (value) params.set(key, value);
     else params.delete(key);
+    navigate(params);
+  }
+
+  function navigate(params: URLSearchParams) {
+    params.delete("page");
     const query = params.toString();
     const nextUrl = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
     window.history.replaceState(null, "", nextUrl);
   }
 
-  const availableDistricts = useMemo(() => {
-    const fromData = properties.map((property) => property.district).filter(Boolean);
-    return Array.from(new Set([...districts, ...fromData])).sort((a, b) =>
-      a.localeCompare(b, "ru"),
-    );
-  }, [properties]);
+  const legacyDistricts = useMemo(() => Array.from(new Set(properties
+    .map(p => p.district).filter(name => name && !resolveLocation(name)))), [properties]);
 
   const matches = useMemo(() => properties.filter((property) =>
     matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
   ), [properties, filters, newYearOfferIds, newYearOnly]);
   const pins = useMemo(() => matches.flatMap(({ id, title, location }) => location ? [{ id, title, location }] : []), [matches]);
-  const filteredProperties = mapOpen
+  const filteredProperties = mapOpen && pins.length > 0
     ? matches.filter(({ location }) => location && (!bounds || isWithinBounds(location, bounds)))
     : matches;
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
@@ -172,13 +160,14 @@ export default function CatalogClientPage({
             <ListingCategorySelect value={category} onChange={value => updateSearch("category", value === "all" ? "" : value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-sm">
-              <span className="mb-2 block text-[#765d67]">{siteText(language, "Район", "Tuman", "District")}</span>
-              <select value={district} onChange={(event) => updateSearch("district", event.target.value)} className={fieldClass}>
-                <option value="">{siteText(language, "Все районы", "Barcha tumanlar", "All districts")}</option>
-                {availableDistricts.map((item) => <option key={item} value={item}>{districtText(language, item)}</option>)}
-              </select>
-            </label>
+            <LocationFields legacyDistricts={legacyDistricts} className={fieldClass} value={filters} change={next => {
+              const params = new URLSearchParams(window.location.search);
+              for (const key of ["region","city","district"] as const) {
+                if (next[key]) params.set(key,next[key]);
+                else params.delete(key);
+              }
+              navigate(params);
+            }} />
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">{siteText(language, "Комнаты", "Xonalar", "Bedrooms")}</span>
               <select value={rooms} onChange={(event) => updateSearch("rooms", event.target.value)} className={fieldClass}>
@@ -228,7 +217,7 @@ export default function CatalogClientPage({
           </label>
         )}
         {mapOpen && <div className="mb-5 space-y-2">
-          <p className="text-sm text-[#806b74]">{siteText(language, "Перемещайте карту для поиска. Показаны объявления с точкой в видимой области.", "Qidirish uchun xaritani siljiting. Ko‘rinadigan hududdagi nuqtali e’lonlar ko‘rsatiladi.", "Move the map to search. Listings with pins in the visible area are shown.")}</p>
+          <p className="text-sm text-[#806b74]">{!pins.length ? siteText(language,"У этих объявлений пока нет точек. Список сохранён.","Bu e’lonlarda hali nuqtalar yo‘q. Ro‘yxat saqlandi.","No map pins yet. Showing the full filtered list.") : siteText(language, "Перемещайте карту для поиска. Показаны объявления с точкой в видимой области.", "Qidirish uchun xaritani siljiting. Ko‘rinadigan hududdagi nuqtali e’lonlar ko‘rsatiladi.", "Move the map to search. Listings with pins in the visible area are shown.")}</p>
           <PropertyMap pins={pins} onBoundsChange={setBounds} />
         </div>}
         {filteredProperties.length > 0 ? (
@@ -256,6 +245,7 @@ export default function CatalogClientPage({
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
                       </p>
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
+                      <p className="text-sm">{locationText(property.district,language)}</p>
                       <p className="mt-1 text-xs text-[#806b74]">
                         {listingCardFacts(property, language)}
                       </p>
@@ -267,7 +257,7 @@ export default function CatalogClientPage({
                         : (property.dealType === "rent" ? "Аренда" : "Продажа") + " · " + categoryLabels[property.category]) +
                         (property.complex ? " · " + property.complex : "")}
                     </p>
-                    {property.cadastralVerified && <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900" title={siteText(language, "Объект сверен с кадастровым реестром", "Obyekt kadastr reyestri bilan solishtirilgan", "Property matched to the cadastral register")}>{siteText(language, "ПРОВЕРЕНО", "TEKSHIRILDI", "VERIFIED")}</span>}
+                    {property.cadastralVerified && <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900" title={siteText(language, "Модератор сверил номер и адрес с источником. Это не гарантия юридической чистоты.", "Obyekt kadastr reyestri bilan solishtirilgan", "Number and address manually checked by a moderator")}>{siteText(language, "КАДАСТР СВЕРЕН", "TEKSHIRILDI", "VERIFIED")}</span>}
                     {property.urgency && property.urgency !== "urgent" && (
                       <span className={"inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>
                         Срочность: {getUrgencyOption(property.urgency).label}
