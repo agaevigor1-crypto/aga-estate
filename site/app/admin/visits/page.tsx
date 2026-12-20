@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import SiteHeader from "../../components/SiteHeader";
 import { supabase } from "../../lib/supabase";
 
 type Visit = {
@@ -69,7 +68,6 @@ export default function VisitsAdminPage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return <>
-    <SiteHeader />
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -79,6 +77,7 @@ export default function VisitsAdminPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="https://metrika.yandex.ru/dashboard?id=115038450" target="_blank" rel="noreferrer" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Отчёты Яндекс.Метрики ↗</a>
+          <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Google Analytics ↗</a>
           {allowed && <button type="button" onClick={() => void refresh()} className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium">Обновить</button>}
         </div>
       </div>

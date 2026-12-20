@@ -1,35 +1,27 @@
 "use client";
 
+import ListingSearchField from "./components/ListingSearchField";
+import { LocationFields, emptyLocation } from "./components/LocationFields";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
-import SiteHeader from "./components/SiteHeader";
+import SpecialOffersTicker from "./components/SpecialOffersTicker";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
 import type { PublicProperty } from "./lib/public-properties";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSiteLanguage } from "./components/SiteLanguage";
+import { districtText } from "./lib/site-language";
+import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
+import { NewYearHeroDecor } from "./components/NewYearDecor";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
   photo?: string;
+  cadastralVerified: boolean;
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
 
 const translations = {
   RU: {
@@ -39,6 +31,8 @@ const translations = {
     accent: "для новой жизни",
     subtitle:
       "Недвижимость Ташкента. Проверенные предложения, удобный поиск и профессиональное сопровождение.",
+    developerHeading: "Официальные сайты девелоперов-партнёров",
+    developerNote: "Проекты и рендеры",
     search: "Найти недвижимость",
     location: "Район или ориентир",
     all: "Все районы",
@@ -56,6 +50,8 @@ const translations = {
     accent: "yangi hayot uchun",
     subtitle:
       "Toshkent ko'chmas mulki. Ishonchli takliflar, qulay qidiruv va professional xizmat.",
+    developerHeading: "Hamkor quruvchilarning rasmiy saytlari",
+    developerNote: "Loyihalar va renderlar",
     search: "Ko'chmas mulkni izlash",
     location: "Tuman yoki mo'ljal",
     all: "Barcha tumanlar",
@@ -66,52 +62,60 @@ const translations = {
     button: "Taklif tanlash",
     footer: "Ko'chmas mulk bo'yicha ishonchli hamkoringiz.",
   },
+  EN: {
+    developerHeading: "Official developer partner websites",
+    developerNote: "Projects and renderings",
+    tagline: "TASHKENT REAL ESTATE",
+    nav: ["For sale", "Rent", "New builds", "Houses", "Commercial properties"],
+    title: "Find your space",
+    accent: "for a new life",
+    subtitle: "Tashkent real estate. Verified listings, easy search and professional support.",
+    search: "Find property",
+    location: "District or landmark",
+    all: "All districts",
+    categories: ["For sale", "Rent", "New builds", "Houses", "Commercial properties"],
+    section: "Find the right property",
+    sectionText: "Choose a property category",
+    contact: "Contact us",
+    button: "Find a property",
+    footer: "Your trusted real estate partner.",
+  },
 };
 
-export default function HomeClient({ latestNews, tickerNews, latestProperties }: {
+export default function HomeClient({ latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
   latestNews: PropertyNews[];
   tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
+  showNewYear: boolean;
+  newYearOfferIds: string[];
 }) {
   const router = useRouter();
-  const [lang, setLang] = useState<"RU" | "UZ">("RU");
+  const { language: lang } = useSiteLanguage();
   const [category, setCategory] = useState<Category>("sale");
-  const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState(emptyLocation);
   const t = translations[lang];
+  const developerLinks = [
+    { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "NRG-BI", href: "https://nrg-bi.uz/uz-ru", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "MILLENNIUM HOUSE", href: "https://millenniumhouse.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "AVALON RESIDENCE", href: "https://aparto.uz/uz-cyrl/new-buildings/avalon-residence-329", label: lang === "RU" ? "Карточка проекта" : lang === "EN" ? "Project page" : "Loyiha sahifasi" },
+  ];
 
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
     params.set("category", selectedCategory);
-    if (district) params.set("district", district);
+    for (const [key,value] of Object.entries(location)) if (value) params.set(key,value);
     router.push(`/catalog?${params.toString()}`);
   }
 
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
-      <SiteHeader
-        contactLabel={lang === "RU" ? "Контакты" : "Aloqa"}
-        languageControl={
-          <div className="flex rounded-full border border-[#eadfdf] p-1 text-xs">
-            {(["RU", "UZ"] as const).map((language) => (
-              <button
-                key={language}
-                onClick={() => setLang(language)}
-                className={`rounded-full px-3 py-2 ${
-                  lang === language ? "bg-[#651b2d] text-white" : "text-[#6c5b60]"
-                }`}
-              >
-                {language}
-              </button>
-            ))}
-          </div>
-        }
-      />
 
       {tickerNews.length > 0 && (
-        <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
+        <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : lang === "EN" ? "Real estate news" : "Новости недвижимости"}
           className="flex h-11 items-center gap-3 overflow-hidden border-b border-white/10 bg-[#171717] px-4 text-xs text-white sm:px-6">
           <Link href="/news" className="shrink-0 font-semibold text-white underline underline-offset-2">
-            {lang === "UZ" ? "Yangiliklar" : "Новости"}
+            {lang === "UZ" ? "Yangiliklar" : lang === "EN" ? "News" : "Новости"}
           </Link>
           <div className="group min-w-0 flex-1 overflow-hidden" tabIndex={0}>
             <div className="news-ticker-track flex w-max items-center" aria-live="off">
@@ -128,15 +132,16 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               ))}
             </div>
           </div>
-          <Link href="/news" aria-label={lang === "UZ" ? "Barcha yangiliklar" : "Все новости"}
+          <Link href="/news" aria-label={lang === "UZ" ? "Barcha yangiliklar" : lang === "EN" ? "All news" : "Все новости"}
             className="hidden shrink-0 font-semibold text-white underline underline-offset-2 sm:inline">→</Link>
         </section>
       )}
 
-      <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
+      <section className="estate-city-hero aga-winter-hero aga-winter-home relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
+        <NewYearHeroDecor />
 
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
+        <div className="relative z-[2] mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
@@ -146,6 +151,25 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-8 text-white/65">{t.subtitle}</p>
+            <div className="mt-5 max-w-xl"><ListingSearchField variant="hero" /></div>
+            <div className="mt-7 max-w-xl">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">{t.developerHeading}</h2>
+                <span className="text-[10px] text-white/45">{t.developerNote}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {developerLinks.map((developer) => (
+                  <a key={developer.name} href={developer.href} target="_blank" rel="noreferrer"
+                    className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 transition hover:border-[#d6a1af]/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6a1af]">
+                    <span>
+                      <span className="block text-xs font-semibold tracking-wide text-white">{developer.name}</span>
+                      <span className="mt-1 block text-[10px] text-white/55">{developer.label}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-sm text-[#e1b2bf] transition-transform group-hover:translate-x-0.5">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
             <div className="mt-9 flex items-center gap-4 text-sm text-white/60">
               <span className="h-px w-12 bg-[#c28b9b]" />
               A.G.A ESTATE
@@ -171,17 +195,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               ))}
             </div>
 
-            <label className="mt-6 block text-xs text-white/60">{t.location}</label>
-            <select
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-[#3b2930] px-4 py-4 text-sm text-white outline-none"
-            >
-              <option value="">{t.all}</option>
-              {districts.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
+            <div className="mt-4 grid gap-2 text-white">
+              <LocationFields value={location} change={setLocation} className="mt-1 w-full rounded-xl border border-white/15 bg-[#3b2930] p-3 text-white" />
+            </div>
 
             <button
               onClick={() => openCatalog()}
@@ -189,31 +205,40 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
             >
               {t.button} →
             </button>
+            <Link href="/mortgage" className="mt-3 flex justify-center rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10">
+              {lang === "RU" ? "Калькулятор ипотеки" : lang === "EN" ? "Mortgage calculator" : "Ipoteka kalkulyatori"}
+            </Link>
             <p className="mt-3 text-xs leading-5 text-white/60">
               {lang === "RU"
                 ? "Результаты поиска будут показаны в каталоге актуальных объявлений."
-                : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
+                : lang === "EN" ? "Search results will appear in the current listings catalog." : "Qidiruv natijalari e'lonlar katalogida ko'rsatiladi."}
             </p>
           </div>
         </div>
       </section>
 
+      {showNewYear && (
+        <div className="px-4 sm:px-6">
+          <NewYearBanner language={lang} hasOffers={newYearOfferIds.length > 0} />
+        </div>
+      )}
+
       {latestProperties.length > 0 && (
         <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="latest-listings-heading" className="text-2xl font-semibold md:text-3xl">
-              {lang === "UZ" ? "Yangi e’lonlar" : "Свежие объявления"}
+              {lang === "UZ" ? "Yangi e’lonlar" : lang === "EN" ? "Latest listings" : "Свежие объявления"}
             </h2>
             <Link href="/catalog" className="font-semibold text-[#8b304c] hover:underline">
-              {lang === "UZ" ? "Barcha e’lonlar" : "Все объявления"} <span aria-hidden="true">→</span>
+              {lang === "UZ" ? "Barcha e’lonlar" : lang === "EN" ? "All listings" : "Все объявления"} <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {latestProperties.map((property) => {
               const details = [
-                property.district,
+                districtText(lang, property.district),
                 property.area > 0 ? `${property.area} м²` : "",
-                property.rooms > 0 ? `${property.rooms} ${lang === "UZ" ? "xona" : "комн."}` : "",
+                property.rooms > 0 ? `${property.rooms} ${lang === "UZ" ? "xona" : lang === "EN" ? "rooms" : "комн."}` : "",
               ].filter(Boolean).join(" · ");
               return (
                 <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
@@ -224,14 +249,16 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
                       <img src={property.photo} alt="" loading="lazy" className="h-full w-full object-cover" />
                     ) : (
                       <div className="grid h-full place-items-center text-sm text-[#806b74]">
-                        {lang === "UZ" ? "Surat yo‘q" : "Нет фото"}
+                        {lang === "UZ" ? "Surat yo‘q" : lang === "EN" ? "No photo" : "Нет фото"}
                       </div>
                     )}
                   </div>
                   <div className="p-4">
+                    {newYearOfferIds.includes(property.id) && <NewYearRibbon language={lang} />}
                     <p className="text-xl font-bold text-[#28171e]">
-                      {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
+                      {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
+                    {property.cadastralVerified && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900" title={lang === "UZ" ? "Obyekt kadastr reyestri bilan solishtirilgan" : lang === "EN" ? "Number and address manually checked by a moderator" : "Модератор сверил номер и адрес с источником. Это не гарантия юридической чистоты."}>{lang === "UZ" ? "TEKSHIRILDI" : lang === "EN" ? "VERIFIED" : "КАДАСТР СВЕРЕН"}</span>}
                     <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
                     {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
                   </div>
@@ -245,7 +272,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
       <section className="mx-auto max-w-7xl px-6 pb-8 pt-4">
           <aside aria-labelledby="hero-news-heading" className="rounded-3xl bg-[#28171e] p-5 text-[#fff5f8]">
             <h2 id="hero-news-heading" className="text-lg font-semibold tracking-tight text-[#fff5f8]">
-              {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : "Новости недвижимости"}
+              {lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : lang === "EN" ? "Real estate news" : "Новости недвижимости"}
             </h2>
             {latestNews.length > 0 && (
               <ul className="mt-2 divide-y divide-white/15">
@@ -261,13 +288,13 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
             )}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/15 pt-2 text-sm font-semibold text-[#ffd5e4]">
               <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Barcha yangiliklar" : "Все новости"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Barcha yangiliklar" : lang === "EN" ? "All news" : "Все новости"} <span aria-hidden="true">→</span>
               </Link>
               <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Aksiyalar" : "Акции"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Aksiyalar" : lang === "EN" ? "Special offers" : "Акции"} <span aria-hidden="true">→</span>
               </Link>
               <a href={telegramChannel} className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Telegram kanali" : "Канал в Telegram"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Telegram kanali" : lang === "EN" ? "Telegram channel" : "Канал в Telegram"} <span aria-hidden="true">→</span>
               </a>
             </div>
           </aside>
@@ -290,12 +317,14 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               </div>
               <div className="text-lg font-semibold">{item}</div>
               <div className="mt-3 text-sm text-[#8b5362]">
-                {lang === "RU" ? "Смотреть предложения" : "Takliflarni ko'rish"} →
+                {lang === "RU" ? "Смотреть предложения" : lang === "EN" ? "View listings" : "Takliflarni ko'rish"} →
               </div>
             </button>
           ))}
         </div>
       </section>
+
+      <SpecialOffersTicker lang={lang} />
 
       <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 sm:flex-row sm:items-center">
@@ -304,12 +333,12 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
             <p className="mt-2 text-sm text-white/55">{t.footer}</p>
           </div>
           <div>
-            <h2 className="mb-2 text-base font-semibold">{lang === "RU" ? "Контакты" : "Aloqa"}</h2>
+            <h2 className="mb-2 text-base font-semibold">{lang === "RU" ? "Контакты" : lang === "EN" ? "Contact" : "Aloqa"}</h2>
             <a href="tel:+998887519999" className="text-sm text-[#e0b3bf]">
               {t.contact}: +998 88 751 99 99
             </a>
             <nav
-              aria-label={lang === "RU" ? "Социальные сети" : "Ijtimoiy tarmoqlar"}
+              aria-label={lang === "RU" ? "Социальные сети" : lang === "EN" ? "Social networks" : "Ijtimoiy tarmoqlar"}
               className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm"
             >
               {socialLinks.map(({ label, href }) => (

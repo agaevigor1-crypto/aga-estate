@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getPropertyNews } from "../lib/property-news-feed";
 import CatalogClient from "./CatalogClient";
-import { getPublishedProperties } from "../lib/public-properties";
+import { getCatalogProperties } from "../lib/public-properties";
+import { getNewYearCampaign } from "../lib/new-year-2027";
 
 export const dynamic = 'force-dynamic';
 
@@ -27,19 +28,10 @@ export const metadata: Metadata = {
   },
 };
 
-type SearchParams = Promise<{
-  category?: string;
-  district?: string;
-}>;
-
-export default async function CatalogPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const [properties, query, news] = await Promise.all([
-    getPublishedProperties(),
-    searchParams,
+export default async function CatalogPage() {
+  const { offerIds } = getNewYearCampaign();
+  const [properties, news] = await Promise.all([
+    getCatalogProperties(),
     getPropertyNews(),
   ]);
 
@@ -72,8 +64,7 @@ export default async function CatalogPage({
       <CatalogClient
         properties={properties}
         latestNews={news.slice(0, 3)}
-        initialCategory={query.category ?? "all"}
-        initialDistrict={query.district ?? ""}
+        newYearOfferIds={offerIds}
       />
     </>
   );

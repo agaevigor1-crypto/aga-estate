@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getPublishedProperties } from "../lib/public-properties";
 import AccountClient from "./AccountClient";
-import SiteHeader from "../components/SiteHeader";
+import MortgageAdminLink from "./MortgageAdminLink";
 import { messageId } from "../lib/message-id";
 
 export const dynamic = "force-dynamic";
@@ -20,5 +20,5 @@ export default async function AccountPage({ searchParams }: {
   const messageThread = messageId(query.messageThread);
   const messageDestination = messageThread ? `/messages?thread=${messageThread}` :
     messageFor ? `/messages?object=${messageFor}` : query.next === "messages" ? "/messages" : undefined;
-  return <><SiteHeader /><AccountClient properties={properties} messageDestination={messageDestination} /></>;
+  return <><MortgageAdminLink /><AccountClient properties={properties} messageDestination={messageDestination} /></>;
 }

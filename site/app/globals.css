@@ -29,6 +29,32 @@ body {
   to { transform: translateX(-50%); }
 }
 
+.special-offers-track {
+  animation: news-ticker-scroll 58s linear infinite;
+}
+
+.special-offers-viewport:hover .special-offers-track {
+  animation-play-state: paused;
+}
+
+.special-offers-viewport[data-paused="true"] {
+  overflow-x: auto;
+}
+
+.special-offers-viewport[data-paused="true"] .special-offers-track {
+  animation: none;
+}
+
+.special-offers-viewport[data-paused="true"] .special-offers-group[aria-hidden="true"] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .special-offers-viewport { overflow-x: auto; }
+  .special-offers-track { animation: none; }
+  .special-offers-group[aria-hidden="true"], .special-offers-pause { display: none; }
+}
+
 .news-ticker-track {
   animation: news-ticker-scroll 38s linear infinite;
 }
@@ -41,3 +67,36 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .news-ticker-track { animation: none; }
 }
+
+/* Keep touch, pointer and keyboard feedback consistent across the site. */
+a[href]:not([aria-disabled="true"]):active {
+  opacity: .72;
+}
+
+:is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href][class*="rounded"]):not(:disabled, [aria-disabled="true"]):active {
+  filter: brightness(.83);
+  scale: .97;
+}
+
+:is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href]):focus-visible {
+  outline: 2px solid #a34d68;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"], summary, [role="button"], a[href][class*="rounded"]):not(:disabled, [aria-disabled="true"]):active {
+    scale: none;
+  }
+}
+
+@keyframes listing-heart-pop {
+  0% { opacity: 0; transform: scale(.25) rotate(-12deg); }
+  24% { opacity: 1; transform: scale(1.15); }
+  42%, 70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.85) translateY(-16px); }
+}
+.listing-heart { animation: listing-heart-pop 850ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .listing-heart { animation: listing-heart-fade 700ms both; }
+}
+@keyframes listing-heart-fade { to { opacity: 0; } }

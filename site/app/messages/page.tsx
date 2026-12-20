@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import SiteHeader from "../components/SiteHeader";
 import { messageId } from "../lib/message-id";
 import Messages from "./Messages";
 
@@ -11,5 +10,5 @@ export default async function MessagesPage({ searchParams }: {
   const query = await searchParams;
   const listing = messageId(query.object);
   const thread = messageId(query.thread);
-  return <><SiteHeader /><Messages key={thread ?? listing ?? "inbox"} listing={listing} thread={thread} /></>;
+  return <Messages key={thread ?? listing ?? "inbox"} listing={listing} thread={thread} />;
 }

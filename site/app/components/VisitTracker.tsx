@@ -42,12 +42,21 @@ export default function VisitTracker() {
       const shouldCountPage = pageView || isNew;
       const path = pathname;
       sessionStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-      void supabase.rpc("record_site_visit", {
-        p_session_id: sessionId,
-        p_path: path.slice(0, 500),
-        p_is_page_view: shouldCountPage,
-        p_referrer_host: referrer,
-      });
+      void (async () => {
+        try {
+          const { error } = await supabase.rpc("record_site_visit", {
+            p_session_id: sessionId,
+            p_path: path.slice(0, 500),
+            p_is_page_view: shouldCountPage,
+            p_referrer_host: referrer,
+          });
+          if (error && process.env.NODE_ENV === "development") {
+            console.warn("Site visit recording failed", error.message);
+          }
+        } catch {
+          // Visit tracking must never interrupt site navigation.
+        }
+      })();
     };
 
     record(true, referrerHost);
