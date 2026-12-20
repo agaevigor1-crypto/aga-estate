@@ -1,6 +1,7 @@
 "use client";
 
 import ListingSearchField from "./components/ListingSearchField";
+import {Rail} from "./market/Placements";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
@@ -95,8 +96,8 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
-  latestNews: PropertyNews[];
+export default function HomeClient({ vip, latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
+  vip?:PublicProperty[]; latestNews: PropertyNews[];
   tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
   showNewYear: boolean;
@@ -244,6 +245,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
         </div>
       )}
 
+      {vip?.length ? <div className="px-6 pt-8"><Rail vip items={vip.map(property=>({property}))}/></div>:null}
       {latestProperties.length > 0 && (
         <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">

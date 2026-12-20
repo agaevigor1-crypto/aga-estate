@@ -1,13 +1,14 @@
 
 "use client";
 
+import {track} from "../../market/Events";
 import { useState } from "react";
 
 type Props = {
-  phone: string;
+  id?:string; phone: string;
 };
 
-export default function ContactButton({ phone }: Props) {
+export default function ContactButton({ phone,id }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -31,6 +32,7 @@ export default function ContactButton({ phone }: Props) {
       <button
         type="button"
         onClick={() => {
+          if(id)void track(id,"phone");
           setIsOpen(true);
           setCopied(false);
         }}

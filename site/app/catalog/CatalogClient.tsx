@@ -1,6 +1,9 @@
 "use client";
 
 import ListingSearchField from "../components/ListingSearchField";
+import {Rail,Placement} from "../market/Placements"
+import {Exposure} from "../market/Events"
+import {arrange,type Feed} from "../market/layout-feed"
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
@@ -48,11 +51,11 @@ const fieldClass =
   "w-full rounded-lg border border-[#e5d9de] bg-white p-3 text-sm outline-none focus:border-[#781e38]";
 
 export default function CatalogClientPage({
-  properties,
+  market, properties,
   latestNews,
   newYearOfferIds,
 }: {
-  properties: PublicProperty[];
+  market?:Feed|null; properties: PublicProperty[];
   latestNews: PropertyNews[];
   newYearOfferIds: string[];
 }) {
@@ -86,6 +89,7 @@ export default function CatalogClientPage({
   const filteredProperties = useMemo(() => properties.filter((property) =>
     matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
   ), [properties, filters, newYearOfferIds, newYearOnly]);
+  const placement=useMemo(()=>arrange(filteredProperties,market??null),[filteredProperties,market]);
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
     .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
 
@@ -216,10 +220,13 @@ export default function CatalogClientPage({
             {siteText(language, "Новогодние предложения", "Yangi yil takliflari", "New Year offers")}
           </label>
         )}
+        <Rail items={placement.leaders}/>
         {filteredProperties.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property) => (
+            {placement.rows.map((property) => placement.ads.has(property.id) ?
+              <Placement key={property.id} property={property} plan={placement.ads.get(property.id)?.plan}/> : (
               <article key={property.id} className="relative overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
+                {market && <Exposure id={property.id}/>}
                 <FavoriteButton propertyId={property.id} />
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="relative aspect-[5/4] bg-[#f3eaed]">

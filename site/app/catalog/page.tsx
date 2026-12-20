@@ -1,3 +1,4 @@
+import { feed } from "../market/server";
 import type { Metadata } from "next";
 import { getPropertyNews } from "../lib/property-news-feed";
 import CatalogClient from "./CatalogClient";
@@ -30,9 +31,9 @@ export const metadata: Metadata = {
 
 export default async function CatalogPage() {
   const { offerIds } = getNewYearCampaign();
-  const [properties, news] = await Promise.all([
+  const [properties, news, market] = await Promise.all([
     getPublishedProperties(),
-    getPropertyNews(),
+    getPropertyNews(),feed(),
   ]);
 
   const structuredData = {
@@ -61,7 +62,7 @@ export default async function CatalogPage() {
           __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
-      <CatalogClient
+      <CatalogClient market={market}
         properties={properties}
         latestNews={news.slice(0, 3)}
         newYearOfferIds={offerIds}

@@ -1,5 +1,6 @@
 
 "use client";
+import AdminLink from "../market/AdminLink";
 
 import Link from "next/link";
 import { catalogPhotoUrl } from "../lib/catalog-photo";
@@ -1214,6 +1215,7 @@ export default function AdminPage() {
         <Link href="/" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           На сайт
         </Link>
+        <AdminLink/>
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>

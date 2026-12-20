@@ -100,3 +100,8 @@ a[href]:not([aria-disabled="true"]):active {
   .listing-heart { animation: listing-heart-fade 700ms both; }
 }
 @keyframes listing-heart-fade { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .aga-placement { animation: aga-market-in .35s ease-out both; }
+  @keyframes aga-market-in { from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:none} }
+}

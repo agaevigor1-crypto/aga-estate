@@ -1,3 +1,4 @@
+import {flags} from "../market/server";
 import type { Metadata } from "next";
 import { getPublishedProperties } from "../lib/public-properties";
 import AccountClient from "./AccountClient";
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 
 export default async function AccountPage() {
   const properties = await getPublishedProperties();
-  return <><MortgageAdminLink /><AccountClient properties={properties} /></>;
+  return <><MortgageAdminLink /><AccountClient wallet={flags.wallet} properties={properties} /></>;
 }

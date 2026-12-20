@@ -40,7 +40,7 @@ const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", co
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 
-export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
+export default function AccountClient({ properties,wallet }: {wallet?:boolean; properties: PublicProperty[] }) {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const localizedStatus = (status: UserSubmission["status"]) => status === "draft"
@@ -418,6 +418,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([ [submissions.length, txt("Все объявления", "Barcha e’lonlar", "All listings")], [submissions.filter(s => s.status === "published").length, txt("Опубликовано", "E’lon qilindi", "Published")], [submissions.filter(s => s.status === "pending").length, txt("На проверке", "Tekshiruvda", "Under review")], [favorites.length, txt("Избранное", "Saralanganlar", "Saved")] ] as const).map(([count, label]) => <div key={label} className="rounded-xl border border-[#eadde1] bg-white p-3 sm:p-4"><div className="text-xl font-semibold">{count}</div><div className="text-sm text-[#806b74]">{label}</div></div>)}
         </div>
+        {wallet&&<Link className="mt-5 block font-semibold text-[#781e38]" href="/account/wallet">{txt("Кошелёк и продвижение","Hamyon va reklama","Wallet and promotion")}</Link>}
         <div className="mt-7 flex flex-wrap gap-2">{([ ["listings", txt("Мои объявления", "E’lonlarim", "My listings")], ["favorites", `${txt("Избранное", "Saralanganlar", "Saved")} (${favorites.length})`] ] as const).map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`rounded-full border px-4 py-2 text-sm ${tab === id ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white"}`}>{label}</button>)}</div>
         {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}{notice && <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
         {tab === "submit" && <section className="mt-6 rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-7"><button type="button" onClick={() => setTab("listings")} className="mb-3 text-sm text-[#781e38]">← {txt("К моим объявлениям", "E’lonlarimga", "My listings")}</button><h2 className="text-xl font-semibold">{editing ? txt("Редактировать объявление", "E’lonni tahrirlash", "Edit listing") : txt("Новое объявление", "Yangi e’lon", "New listing")}</h2><p className="mt-2 text-sm text-[#806b74]">{txt("Статус объявления появится в разделе «Мои объявления» после проверки.", "Tekshiruvdan keyin e’lon holati «E’lonlarim» bo‘limida ko‘rinadi.", "After review, check the status under My listings.")}</p>

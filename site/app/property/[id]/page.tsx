@@ -1,3 +1,5 @@
+import {Exposure} from "../../market/Events";
+import {flags} from "../../market/server";
 import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -171,6 +173,7 @@ export default async function PropertyPage({ params }: PageProps) {
         </nav>
 
         <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
+          {flags.ads && <Exposure id={property.id} kind="view"/>}
           <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
           {property.urgency && (
@@ -204,7 +207,7 @@ export default async function PropertyPage({ params }: PageProps) {
               ))}
             </div>
                         {property.sellerPhone ? (
-<ContactButton phone={property.sellerPhone} />
+<ContactButton id={flags.ads?property.id:undefined} phone={property.sellerPhone} />
             ) : (
               <p className="mt-7 rounded-xl bg-gray-100 px-6 py-4 text-center text-sm text-gray-500">
                 {siteText(language, "Телефон продавца не указан", "Sotuvchi telefon raqamini ko‘rsatmagan", "Seller phone number is unavailable")}
