@@ -15,6 +15,7 @@ import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { matchesFilters, readFilters } from "../catalog/filters";
 import { readSavedSearches } from "../catalog/saved-searches";
+import { accountListingCategories, accountListingCategory, countAccountListingCategories, type AccountCategoryFilter, type AccountListingCategory } from "../lib/account-listing-categories";
 import { ListingLocation } from "../components/LocationFields";
 import { locationData, regions, resolveLocation } from "../lib/location";
 import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
@@ -96,9 +97,20 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
   const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
+  const [listingCategoryFilter, setListingCategoryFilter] = useState<AccountCategoryFilter>("all");
   const [listingImages, setListingImages] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
+  const categoryCounts = useMemo(() => countAccountListingCategories(submissions), [submissions]);
+  const visibleSubmissions = submissions.filter(item =>
+    (statusFilter === "all" || item.status === statusFilter) &&
+    (listingCategoryFilter === "all" || accountListingCategory(item.payload.category) === listingCategoryFilter)
+  );
+  const listingCategoryLabel = (category: AccountListingCategory) => {
+    if (category === "uncategorized") return txt("Без категории", "Toifasiz", "Uncategorized");
+    const index = accountListingCategories.indexOf(category);
+    return txt(categoryLabels[category], ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"][index], ["Sale", "Rent", "New builds", "Houses", "Commercial"][index]);
+  };
   const [draft, setDraft] = useState<ListingDraft>(emptyDraft);
   const draftId = useRef<string | null>(null);
   const [editing, setEditing] = useState<UserSubmission | null>(null);
@@ -527,7 +539,21 @@ export default function AccountClient({ properties }: { properties: PublicProper
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
             {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
-          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}</p>
+          </select></div>
+          <div className="mt-4 rounded-2xl border border-[#eadde1] bg-white p-4">
+            <h3 className="font-semibold">{txt("По категориям", "Toifalar bo‘yicha", "By category")}</h3>
+            <p className="mt-1 text-sm text-[#806b74]">{txt("Все статусы ваших объявлений. Выберите категорию для фильтрации.", "Barcha holatlardagi e’lonlaringiz. Filtrlash uchun toifani tanlang.", "Your listings across all statuses. Select a category to filter.")}</p>
+            <div className="mt-3 flex flex-wrap gap-2" aria-label={txt("Фильтр по категории", "Toifa filtri", "Category filter")}>
+              {(["all", ...accountListingCategories, ...(categoryCounts.uncategorized ? ["uncategorized" as const] : [])] as const).map(category =>
+                <button key={category} type="button" aria-pressed={listingCategoryFilter === category} onClick={() => setListingCategoryFilter(category)}
+                  className={"rounded-full border px-3 py-2 text-sm " + (listingCategoryFilter === category ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#eadde1] bg-white text-[#4b3540]")}>
+                  {category === "all" ? txt("Все категории", "Barcha toifalar", "All categories") : listingCategoryLabel(category)}{" "}
+                  <span className="font-semibold">({category === "all" ? submissions.length : categoryCounts[category]})</span>
+                </button>
+              )}
+            </div>
+          </div>
+          {visibleSubmissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с выбранными фильтрами.", "Tanlangan filtrlarga mos e’lonlar yo‘q.", "No listings match these filters.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleSubmissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}</p>
           {(item.status === "pending" || item.status === "rejected") && <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
             <p className="font-semibold">{item.status === "rejected" ? txt("Причина отказа", "Rad etish sababi", "Reason for rejection") : txt("Причина проверки", "Tekshiruv sababi", "Reason for review")}</p>
             <p className="mt-1">{item.moderation_note || item.review_flag ? formatReviewReason(item.moderation_note || item.review_flag || "") : txt("Причина прежней проверки не сохранена. Откройте объявление и отправьте его повторно.", "Avvalgi tekshiruv sababi saqlanmagan. E’lonni ochib qayta yuboring.", "The previous review reason was not saved. Open the listing and submit it again.")}</p>

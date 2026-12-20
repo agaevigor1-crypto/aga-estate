@@ -7,6 +7,14 @@ const scenes = [
   { id: "day", photographer: "Jaloliddin Ismailov", ru: "Nest One", uz: "Nest One", en: "Nest One",
     factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
     factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi.", factEn: "At 266.5 m, it is Uzbekistan’s tallest building according to CTBUH." },
+  { id: "charvak", photographer: "Arina Pan", sourceUrl: "https://commons.wikimedia.org/wiki/File:Лето_на_Чарвакском_водохранилище.jpg", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    license: "CC BY-SA 4.0", ru: "Чарвакское водохранилище", uz: "Chorvoq suv ombori", en: "Charvak Reservoir",
+    factRu: "Водохранилище на Чирчике. Строительство плотины началось в 1963 году.",
+    factUz: "Chirchiq daryosidagi suv ombori. To‘g‘on qurilishi 1963-yilda boshlangan.", factEn: "A reservoir on the Chirchiq River. Construction of the dam began in 1963." },
+  { id: "kyzylkum", photographer: "Bgag", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ayaz-Kala_01.jpg", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    license: "CC0", ru: "Аяз-Кала, Кызылкум", uz: "Ayozqal’a, Qizilqum", en: "Ayaz-Kala, Kyzylkum",
+    factRu: "Крепость Аяз-Кала I на краю Кызылкума относят к IV–III векам до н. э.",
+    factUz: "Qizilqum chetidagi Ayozqal’a I miloddan avvalgi IV–III asrlarga oid.", factEn: "Ayaz-Kala I, on the edge of the Kyzylkum, dates to the 4th–3rd centuries BCE." },
   { id: "night", photographer: "Drksll", ru: "Tashkent City ночью", uz: "Tungi Tashkent City", en: "Tashkent City at night",
     factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
     factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi.", factEn: "Tashkent City business district covers 80 hectares in the capital’s centre." },
@@ -109,7 +117,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
   }
 
   return <div ref={rootRef} className="estate-city-scenes">
-    <div className="estate-city-images" aria-hidden="true">
+    <div className="estate-city-images" data-scene={scene.id} aria-hidden="true">
       {scenes.map((item, position) => (
         <div key={item.id} className={`estate-city-frame estate-city-${item.id}`} data-active={position === index}>
           <div className="estate-city-parallax">
@@ -142,9 +150,10 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
           {"photographer" in scene && (
             <p>
               {russian ? "Фото" : english ? "Photo" : "Foto"}{" "}
-              <a className="underline underline-offset-2" href="/hero-tashkent/credits.txt">
+              <a className="underline underline-offset-2" href={"sourceUrl" in scene ? scene.sourceUrl : "/hero-tashkent/credits.txt"}>
                 {scene.photographer}
               </a>
+              {"licenseUrl" in scene && <> · <a className="underline underline-offset-2" href={scene.licenseUrl}>{scene.license}</a></>}
             </p>
           )}
         </div>
