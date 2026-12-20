@@ -1,5 +1,6 @@
 "use client";
 
+import ListingSearchField from "./ListingSearchField";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -41,12 +42,15 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 lg:flex-nowrap">
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
             <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
             <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
+          <div className="order-3 w-full lg:order-2 lg:min-w-0 lg:max-w-xl lg:flex-1">
+            <ListingSearchField variant="header" />
+          </div>
+          <div className="order-2 lg:order-3 flex shrink-0 items-center gap-2 text-sm sm:gap-3">
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
             <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline sm:inline">{t.contacts}</Link>
             <LanguageSelector />

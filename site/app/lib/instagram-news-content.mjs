@@ -48,3 +48,32 @@ export function wrapCardText(value, width = 26, maxLines = 7) {
   }
   return lines;
 }
+
+export const newsSite = "https://agaestate.uz";
+export const newsTelegram = "https://t.me/orient_luxury_uz";
+
+// Apply at delivery too, including previously saved and manually edited drafts.
+export function newsCaption(id, caption, sourceUrl) {
+  if (!/^news-[a-f0-9]{16}$/.test(id)) throw new Error("Invalid news ID");
+  const source = new URL(sourceUrl);
+  if (source.protocol !== "https:" || source.username || source.password) throw new Error("Invalid article URL");
+  const footer = [
+    "Оригинал статьи: " + source.href,
+    "Подробнее: " + newsSite + "/news#" + id,
+    "🌐 Наш сайт: " + newsSite,
+    "📲 Наш Telegram: " + newsTelegram,
+  ].join("\n");
+  const body = caption.split(/\r?\n/).filter(line => {
+    const text = line.trim();
+    if (/^Оригинал статьи: https:\/\/\S+$/.test(text)) return false;
+    return text !== "Подробнее — на сайте A.G.A. Estate, раздел «Новости»." &&
+      !/^Подробнее: https:\/\/agaestate\.uz\/news#news-[a-f0-9]{16}$/.test(text) &&
+      text !== "🌐 Наш сайт: " + newsSite && text !== "📲 Наш Telegram: " + newsTelegram;
+  }).join("\n").trim();
+  const limit = 2200 - footer.length - 2;
+  if (limit < 1) throw new Error("Article URL exceeds Instagram caption limit");
+  const shortened = body.length > limit
+    ? body.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "").trimEnd() + "…"
+    : body;
+  return [shortened, footer].filter(Boolean).join("\n\n");
+}

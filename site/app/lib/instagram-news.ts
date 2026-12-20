@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getPropertyNews } from "./property-news-feed";
-import { isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
+import { newsCaption, isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
 import { editWithOpenAI } from "./instagram-news-editorial.mjs";
 import { sendInstagramUpload, verifyInstagramTarget } from "./instagram-news-upload.mjs";
 
@@ -91,7 +91,7 @@ export async function prepareNewsDrafts() {
   } else {
     prepared = drafts.map(draft => ({ ...draft, editorial_method: "template" }));
   }
-  const { error } = await db.from("instagram_news_drafts").upsert(prepared, { onConflict: "id", ignoreDuplicates: true, defaultToNull: false });
+  const { error } = await db.from("instagram_news_drafts").upsert(prepared.map(draft => ({ ...draft, caption: newsCaption(draft.id, draft.caption, draft.source_url) })), { onConflict: "id", ignoreDuplicates: true, defaultToNull: false });
   if (error) throw new Error("Не удалось сохранить черновики.");
   return prepared.length;
 }
@@ -145,7 +145,7 @@ export async function publishNews(id: string, automatic: boolean) {
   if (!claimedDraft || claimedDraft.request_id !== requestId) return false;
   // A timeout can occur after acceptance. Keep the request ID for reconciliation.
   try {
-    const response = await sendInstagramUpload({ key, id, requestId, photos, caption: claimedDraft.caption });
+    const response = await sendInstagramUpload({ key, id, requestId, photos, caption: claimedDraft.caption, sourceUrl: claimedDraft.source_url });
     const result = response.result;
     if (response.ok && result.results && !result.request_id) {
       const outcome = uploadOutcome({ ...result, status: "completed" });
@@ -172,7 +172,10 @@ export async function runInstagramNews() {
   await Promise.allSettled((pending ?? []).map(item => reconcileNews(item.id)));
   const settings = await readNewsSettings();
   let started = 0;
+  let connectionVerified = false;
   if (settings.mode === "auto" && settings.auto_since && process.env.INSTAGRAM_NEWS_LIVE === "true") {
+    await verifyInstagramTarget(uploadKey());
+    connectionVerified = true;
     const { data: ready, error } = await db.from("instagram_news_drafts").select("id")
       .eq("status", "draft").gte("published_at", settings.auto_since)
       .gte("published_at", new Date(Date.now() - 48 * 3600000).toISOString()).order("published_at").limit(2);
@@ -181,5 +184,5 @@ export async function runInstagramNews() {
     started = results.filter(result => result.status === "fulfilled" && result.value).length;
     if (results.some(result => result.status === "rejected")) throw new Error("Не удалось начать часть отправок.");
   }
-  return { prepared, started };
+  return { prepared, started, connectionVerified };
 }

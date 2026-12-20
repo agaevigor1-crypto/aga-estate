@@ -45,3 +45,17 @@ test("card text is bounded and wraps long words", () => {
   assert.ok(lines.every(line => line.length <= 8));
   assert.ok(lines.at(-1).endsWith("…"));
 });
+
+test("caption footer survives edits, legacy drafts and the Instagram length limit", async () => {
+  const { newsCaption } = await import("../app/lib/instagram-news-content.mjs");
+  const id = "news-0123456789abcdef";
+  const source = "https://example.org/article?id=55";
+  const caption = newsCaption(id, "Новость\n\nПодробнее — на сайте A.G.A. Estate, раздел «Новости».", source);
+  assert.equal(newsCaption(id, caption, source), caption);
+  assert.ok(!caption.includes("раздел"));
+  const long = newsCaption(id, "🌐".repeat(1100), source);
+  assert.ok(long.length <= 2200 && long.endsWith("https://t.me/orient_luxury_uz"));
+  assert.equal(long, newsCaption(id, long, source));
+  assert.ok(long.includes("Оригинал статьи: " + source));
+  assert.throws(() => newsCaption(id, caption, "javascript:void(0)"));
+});

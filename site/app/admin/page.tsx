@@ -1,6 +1,8 @@
 
 "use client";
 
+import { ListingLocation } from "../components/LocationFields";
+import { locationData, regions, locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { catalogPhotoUrl } from "../lib/catalog-photo";
 
@@ -17,6 +19,11 @@ import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } f
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
+import { resolveDistrict } from "../lib/listing-districts";
+import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
+import { PropertyLocationField } from "../components/PropertyMap";
+import { cleanFeatures, reviewed, identity } from "../lib/cadastre";
+import CadastralReview from "./CadastralReview";
 
 type Listing = {
   id: string;
@@ -69,20 +76,7 @@ type JoymeeImportDraft = {
   sourceKey: string;
 };
 
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
+
 
 const conditions = [
   "Черновая отделка",
@@ -200,6 +194,10 @@ export default function AdminPage() {
   const [urgency, setUrgency] = useState<UrgencyLevel>("standard");
   const [category, setCategory] = useState<Category>("apartment-sale");
   const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState<PropertyLocation | null>(null);
+  const [cadastralNumber, setCadastralNumber] = useState("");
+  const [reviewTarget, setReviewTarget] = useState<{id:string;identity:string;verified:boolean}|null>(null);
+  const [savedFeatures, setSavedFeatures] = useState<Record<string, unknown>>({});
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
   const [complex, setComplex] = useState("");
@@ -244,7 +242,7 @@ export default function AdminPage() {
       resetEditor();
       setTitle(draft.title); setCategory(draft.category as Category);
       setUrgency(draft.urgency);
-      setDistrict(districts.find(d => draft.districtText.includes(d)) ?? "");
+      setDistrict(resolveLocation(draft.districtText)?.label ?? "");
       setComplex(draft.complex); setAddress(draft.address); setLandmark(draft.landmark);
       setDescription(draft.description); setPrice(draft.price);
       setRooms(draft.rooms); setArea(draft.area); setFloor(draft.floor); setTotalFloors(draft.floors);
@@ -396,8 +394,8 @@ export default function AdminPage() {
           : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
               : categoryText === "rent" || rentDetected ? "apartment-rent" : "apartment-sale";
-        const districtText = value("district").replace(/\s*район$/i, "").trim().toLocaleLowerCase("ru");
-        const nextDistrict = districts.find(item => item.toLocaleLowerCase("ru").replace(/\s*район$/i, "") === districtText) ?? "";
+        const nextDistrict = resolveLocation(value("city"))?.label || resolveLocation(value("district"))?.label || resolveDistrict(value("district")) ||
+          resolveDistrict(value("address"), value("landmark"), importedTitle, value("description"), value("jk"));
         resetEditor();
         setTitle(importedTitle);
         setCategory(nextCategory);
@@ -443,6 +441,7 @@ export default function AdminPage() {
     setAutoSubmitJoymee(false);
     const missing = [
       !title.trim() ? "название" : "",
+      !resolveLocation(district) ? "район" : "",
       !area || Number(area) <= 0 ? "площадь" : "",
       !floor || Number(floor) < 0 ? "этаж" : "",
       !totalFloors || Number(totalFloors) <= 0 ? "этажность дома" : "",
@@ -455,7 +454,7 @@ export default function AdminPage() {
       return;
     }
     requestAnimationFrame(() => propertyFormRef.current?.requestSubmit());
-  }, [autoSubmitJoymee, title, area, floor, totalFloors, price, files, currencyChecked]);
+  }, [autoSubmitJoymee, title, district, area, floor, totalFloors, price, files, currencyChecked]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -595,6 +594,12 @@ export default function AdminPage() {
 
       const dbCategory = categoryFromDatabase(data.category, data.deal_type);
       const featureData = (data.features ?? {}) as Record<string, unknown>;
+      setSavedFeatures(cleanFeatures(featureData));
+      setReviewTarget({id:item.id,identity:identity(data),verified:reviewed(data)});
+      const {data:linked}=await supabase.from("property_submissions").select("payload").eq("published_property_id",item.id).eq("status","published").maybeSingle();
+      setLocation(readPropertyLocation("location" in featureData ? featureData.location : linked?.payload?.location));
+      const supplied=linked?.payload?.cadastral_number;
+      setCadastralNumber(typeof supplied==="string"?supplied:"");
       setTitle(data.title ?? "");
       setUrgency(
         featureData.urgency === "urgent" || featureData.urgency === "flexible" || featureData.urgency === "standard"
@@ -663,6 +668,7 @@ export default function AdminPage() {
     setRemovedPhotoPaths([]);
     setFiles([]);
     setTitle(""); setUrgency("standard"); setCategory("apartment-sale"); setDistrict(""); setAddress("");
+    setLocation(null); setCadastralNumber(""); setSavedFeatures({});
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
@@ -746,8 +752,17 @@ export default function AdminPage() {
     event.preventDefault();
     setNotice("");
 
+    if (regions.some(r=>r.id===district)) {
+      setNotice("Выберите город или район.");
+      return;
+    }
     if (!title.trim()) {
       setNotice("Укажи название объекта.");
+      return;
+    }
+
+    if (!resolveLocation(district) && !(editingId && district && items.find(i=>i.id===editingId)?.district===district)) {
+      setNotice("Выберите район Ташкента или город области.");
       return;
     }
 
@@ -805,7 +820,7 @@ export default function AdminPage() {
           category: dbCategory,
           deal_type: category.endsWith("-rent") ? "rent" : "sale",
           status: publish ? "published" : "draft",
-          district: district || null,
+          district: resolveLocation(district)?.label || district || null,
           address: address || null,
           landmark: landmark || null,
           residential_complex: complex || null,
@@ -818,6 +833,9 @@ export default function AdminPage() {
           condition: condition || null,
           description: description || null,
           features: {
+            ...savedFeatures,
+            location,
+            smart_location: locationData(district),
             layout: layout || null,
             urgency,
             joymee_source_key: joymeeSourceKey || null,
@@ -949,6 +967,9 @@ export default function AdminPage() {
       setUrgency("standard");
       setCategory("apartment-sale");
       setDistrict("");
+      setLocation(null);
+      setCadastralNumber("");
+      setSavedFeatures({});
       setAddress("");
       setLandmark("");
       setComplex("");
@@ -1321,23 +1342,7 @@ export default function AdminPage() {
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm">
-              Район
-              <select
-                className={fieldClass}
-                value={district}
-                onChange={(event) => setDistrict(event.target.value)}
-              >
-                <option value="">Выбрать район</option>
-                {districts.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-                <option value="Другой">Другой / не указан</option>
-              </select>
-            </label>
-
+            <ListingLocation className={fieldClass} value={district} change={value=>{setDistrict(value);setLocation(null)}} />
             <label className="text-sm">
               ЖК
               <input
@@ -1355,6 +1360,16 @@ export default function AdminPage() {
                 onChange={(event) => setAddress(event.target.value)}
               />
             </label>
+            <label className="text-sm">
+              Номер для сверки после сохранения. Не публикуется. При редактировании сверка сбрасывается.
+              <input className={fieldClass} maxLength={48} value={cadastralNumber} onChange={(event) => setCadastralNumber(event.target.value)} />
+            </label>
+            <PropertyLocationField value={location} onChange={setLocation} />
+            {editingId && reviewTarget?.id===editingId && (reviewTarget.verified || (cadastralNumber.trim() && address.trim())) &&
+              address === items.find((item) => item.id === editingId)?.address && (
+                <CadastralReview key={editingId + cadastralNumber + address} id={editingId} number={cadastralNumber.trim()} address={address}
+                  expected={reviewTarget.identity} verified={reviewTarget.verified} disabled={busy} />
+              )}
 
             <label className="text-sm">
               Ориентир
@@ -1753,7 +1768,7 @@ export default function AdminPage() {
           <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm sm:grid-cols-2">
             <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{previewItem.deal_type || previewItem.category || "—"}</dd></div>
             <div><dt className="text-[#806b74]">ЖК</dt><dd className="mt-1 font-medium">{previewItem.residential_complex || "—"}</dd></div>
-            <div><dt className="text-[#806b74]">Район</dt><dd className="mt-1 font-medium">{previewItem.district || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Местоположение</dt><dd className="mt-1 font-medium">{locationText(previewItem.district || "—","RU")}</dd></div>
             <div className="min-w-0"><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 break-words font-medium">{cleanListingAddress(previewItem.address) || "—"}</dd></div>
             <div className="min-w-0"><dt className="text-[#806b74]">Ориентир</dt><dd className="mt-1 break-words font-medium">{cleanListingLandmark(previewItem.landmark) || "—"}</dd></div>
             <div><dt className="text-[#806b74]">Комнаты · площадь</dt><dd className="mt-1 font-medium">{previewItem.rooms ?? "—"} · {previewItem.area == null ? "—" : `${previewItem.area} м²`}</dd></div>
