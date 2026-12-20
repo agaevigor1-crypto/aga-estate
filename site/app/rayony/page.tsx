@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "../components/SiteHeader";
 import { getPublishedProperties } from "../lib/public-properties";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText, districtText } from "../lib/site-language";
 import { getDistrictListings, tashkentDistricts } from "../lib/districts";
+import { NewYearHeroDecor } from "../components/NewYearDecor";
 
 export const dynamic = "force-dynamic";
 
@@ -47,10 +47,10 @@ export default async function DistrictDirectoryPage() {
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
-      <section className="bg-[#28171e] px-6 py-12 text-white">
-        <div className="mx-auto max-w-6xl">
+      <section className="aga-winter-hero bg-[#28171e] px-6 py-12 text-white">
+        <NewYearHeroDecor />
+        <div className="relative z-[2] mx-auto max-w-6xl">
           <p className="text-xs uppercase tracking-[0.3em] text-[#d99aaa]">A.G.A. Estate · Tashkent</p>
           <h1 className="mt-3 text-3xl font-semibold md:text-4xl">{siteText(language, "Недвижимость по районам Ташкента", "Toshkent tumanlari bo‘yicha ko‘chmas mulk", "Properties by Tashkent district")}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#dfcbd1]">{siteText(language, "Выберите район, чтобы посмотреть опубликованные объявления A.G.A. Estate. Подборки показывают доступные сейчас объекты и обновляются вместе с каталогом.", "A.G.A. Estate e’lonlarini ko‘rish uchun tumanni tanlang. Ro‘yxat mavjud obyektlar bilan yangilanadi.", "Choose a district to browse published A.G.A. Estate listings. Available properties are kept up to date with the catalog.")}</p>

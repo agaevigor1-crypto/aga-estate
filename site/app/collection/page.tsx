@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "../components/SiteHeader";
 import { getPublishedProperties } from "../lib/public-properties";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
@@ -20,7 +19,6 @@ export default async function CollectionPage({ searchParams }: {
   const byId = new Map(properties.map((property) => [property.id, property]));
   return (
     <main className="min-h-screen bg-[#faf7f7]">
-      <SiteHeader />
       <section className="mx-auto max-w-6xl px-5 py-10">
         <h1 className="text-3xl font-semibold sm:text-5xl">{siteText(language, "Подборка недвижимости", "Ko‘chmas mulk tanlovi", "Property collection")}</h1>
         {properties.length ? (

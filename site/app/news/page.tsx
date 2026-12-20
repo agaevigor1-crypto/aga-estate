@@ -1,6 +1,5 @@
 import { telegramChannel } from "../lib/social-links";
 import type { Metadata } from "next";
-import SiteHeader from "../components/SiteHeader";
 import { getDeveloperPromotions, getPropertyNews } from "../lib/property-news-feed";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
@@ -18,10 +17,15 @@ export default async function NewsPage() {
   const publicationLocaleFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Tashkent" });
   return (
     <>
-      <SiteHeader />
       <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold text-[#252020] sm:text-5xl">{siteText(language, "Новости недвижимости", "Ko‘chmas mulk yangiliklari", "Real estate news")}</h1>
         <a href={telegramChannel} className="mt-4 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Канал A.G.A. Estate в Telegram", "A.G.A. Estate Telegram kanali", "A.G.A. Estate on Telegram")}</a>
+        <aside className="mt-6 rounded-xl border border-[#eadde1] bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#a34d68]">{siteText(language, "Покупателям", "Xaridorlarga", "For buyers")}</p>
+          <h2 className="mt-2 text-lg font-semibold text-[#28171e]">{siteText(language, "Готовитесь к просмотру квартиры?", "Kvartirani ko‘rishga tayyorlanyapsizmi?", "Preparing for an apartment viewing?")}</h2>
+          <p className="mt-2 text-sm leading-6 text-[#66525a]">{siteText(language, "Сохраните практический чеклист и сравнивайте объекты по одним и тем же пунктам.", "Amaliy ro‘yxatni saqlang va obyektlarni bir xil mezonlar bo‘yicha solishtiring.", "Save the practical checklist and compare properties using the same criteria.")}</p>
+          <a href="/guides/checklist-osmotra-kvartiry" className="mt-3 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Открыть чеклист осмотра →", "Ko‘rik ro‘yxatini ochish →", "Open viewing checklist →")}</a>
+        </aside>
         <section id="promotions" aria-labelledby="promotions-heading" className="mt-8 scroll-mt-40 rounded-2xl border border-[#eadde1] bg-[#fff8fa] p-5 sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="promotions-heading" className="text-xl font-semibold text-[#781e38] sm:text-2xl">{siteText(language, "Акции застройщиков", "Quruvchilar aksiyalari", "Developer offers")}</h2>

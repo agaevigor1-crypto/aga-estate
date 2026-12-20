@@ -1,8 +1,12 @@
 "use client";
 
+import ListingSearchField from "./ListingSearchField";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
+import { NewYearSnowSwitch } from "./NewYearDecor";
 import { districtText, siteText } from "../lib/site-language";
 
 const categories = [
@@ -20,44 +24,57 @@ const districts = [
 ] as const;
 
 const labels = {
-  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", submit: "ПОДАТЬ ОБЪЯВЛЕНИЕ!", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Админка" },
-  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", submit: "E’LON JOYLASHTIRISH!", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Admin paneli" },
-  EN: { home: "Home", contacts: "Contacts", account: "Account", submit: "POST A LISTING!", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Admin" },
+  RU: { home: "Главная", contacts: "Контакты", account: "Кабинет", addListing: "Добавить объявление", categories: ["Продажа", "Аренда", "Новостройки", "Дома", "Коммерческие помещения"], districts: "Районы", districtCatalog: "Подборка недвижимости по районам →", catalog: "Все объявления каталога", admin: "Администратор" },
+  UZ: { home: "Bosh sahifa", contacts: "Aloqa", account: "Kabinet", addListing: "E’lon qo‘shish", categories: ["Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"], districts: "Tumanlar", districtCatalog: "Tumanlar bo‘yicha ko‘chmas mulk →", catalog: "Katalogdagi barcha e’lonlar", admin: "Administrator" },
+  EN: { home: "Home", contacts: "Contacts", account: "Account", addListing: "Add a listing", categories: ["For sale", "Rent", "New builds", "Houses", "Commercial"], districts: "Districts", districtCatalog: "Browse properties by district →", catalog: "All listings", admin: "Administrator" },
 } as const;
 
 export default function SiteHeader() {
   const { language } = useSiteLanguage();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => { if (active) setSignedIn(Boolean(data.session)); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const t = labels[language];
   return (
     <header className="sticky top-0 z-50 border-b border-[#eadde1] bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 lg:flex-nowrap">
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
             <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
-            <span className="border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a]">/ Этажи</span>
+            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-3">
+          <div className="order-3 w-full lg:order-2 lg:min-w-0 lg:max-w-xl lg:flex-1">
+            <ListingSearchField variant="header" />
+          </div>
+          <div className="order-2 lg:order-3 flex shrink-0 items-center gap-2 text-sm sm:gap-3">
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
-            <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline md:inline">{t.contacts}</Link>
+            <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline sm:inline">{t.contacts}</Link>
             <LanguageSelector />
-            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{t.account}</Link>
-            <Link href="/account?next=submit" className="hidden items-center rounded-full bg-[#781e38] px-4 py-2 text-xs font-black tracking-wide text-white shadow-md transition hover:bg-[#5e1429] hover:shadow-lg active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#781e38] sm:inline-flex">{t.submit}</Link>
+            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{signedIn && <span className="mr-1 text-green-700" aria-hidden="true">●</span>}{t.account}{signedIn && <span className="sr-only"> · {siteText(language, "Вы вошли", "Siz kirdingiz", "Signed in")}</span>}</Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
           </div>
         </div>
         <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 text-xs font-medium text-[#781e38] lg:order-last lg:shrink-0">
-            {socialLinks.map(({ label, href }) => (
-              <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
-              {label}
-              </a>
-            ))}
-            <Link href="/admin" className="underline-offset-4 hover:underline focus-visible:underline">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:order-last lg:shrink-0">
+            <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-[#781e38]">
+              {socialLinks.map(({ label, href }) => (
+                <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
+                  {label}
+                </a>
+              ))}
+              <NewYearSnowSwitch />
+            </nav>
+            <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
+            <Link href="/admin" className="text-[#75666b] underline-offset-4 hover:text-[#781e38] hover:underline focus-visible:underline 2xl:absolute 2xl:bottom-3 2xl:right-4">
               {t.admin}
             </Link>
-          </nav>
+          </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
-            <Link href="/account?next=submit" className="inline-flex shrink-0 items-center rounded-full bg-[#781e38] px-4 py-2 text-[11px] font-black tracking-wide text-white shadow-md transition hover:bg-[#5e1429] hover:shadow-lg active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#781e38] sm:hidden">{t.submit}</Link>
+            <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>
             {categories.map(([, href], index) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.categories[index]}</Link>
             ))}

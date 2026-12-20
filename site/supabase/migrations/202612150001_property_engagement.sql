@@ -1,10 +1,5 @@
 begin;
 
-create table public.property_likes (
-  property_id uuid not null references public.properties(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  primary key (property_id, user_id)
-);
 create table public.property_alert_subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -32,10 +27,9 @@ create table public.property_alerts (
 create index property_alerts_user_recent on public.property_alerts (user_id, created_at desc);
 create unique index property_alerts_one_discovery on public.property_alerts (user_id, property_id) where kind = 'search';
 
-alter table public.property_likes enable row level security;
 alter table public.property_alert_subscriptions enable row level security;
 alter table public.property_alerts enable row level security;
-revoke all on public.property_likes, public.property_alert_subscriptions, public.property_alerts from public, anon, authenticated;
+revoke all on public.property_alert_subscriptions, public.property_alerts from public, anon, authenticated;
 grant select, delete on public.property_alert_subscriptions to authenticated;
 grant select, update(seen) on public.property_alerts to authenticated;
 create policy subscriptions_owner on public.property_alert_subscriptions for select to authenticated using (user_id = (select auth.uid()));
@@ -43,28 +37,6 @@ create policy subscriptions_remove on public.property_alert_subscriptions for de
 create policy alerts_owner on public.property_alerts for select to authenticated using (user_id = (select auth.uid()));
 create policy alerts_mark_seen on public.property_alerts for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-
-create function public.property_reaction(listing uuid, turn_on boolean default null)
-returns table(like_count bigint, liked boolean)
-language plpgsql security definer set search_path = '' as $$
-declare actor uuid := auth.uid();
-begin
-  if not exists (select 1 from public.properties p where p.id = listing and p.is_published)
-  then raise exception 'listing_unavailable'; end if;
-  if turn_on is not null then
-    if actor is null or not exists (
-      select 1 from auth.users u where u.id = actor and u.email_confirmed_at is not null
-    ) then raise exception 'email_required'; end if;
-    if turn_on then
-      insert into public.property_likes values (listing, actor) on conflict do nothing;
-    else
-      delete from public.property_likes l where l.property_id = listing and l.user_id = actor;
-    end if;
-  end if;
-  return query select count(*), coalesce(bool_or(l.user_id = actor), false)
-    from public.property_likes l where l.property_id = listing;
-end;
-$$;
 
 create function public.save_property_alert(listing uuid, search_query text, criteria jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -155,10 +127,8 @@ $$;
 create trigger notify_property_subscribers after insert or update of price, is_published on public.properties
 for each row execute function public.record_property_alerts();
 
-revoke execute on function public.property_reaction(uuid, boolean) from public;
 revoke execute on function public.save_property_alert(uuid, text, jsonb) from public, anon;
 revoke execute on function public.property_alert_in_range(numeric, jsonb, jsonb),
   public.property_alert_matches(public.properties, jsonb), public.record_property_alerts() from public, anon, authenticated;
-grant execute on function public.property_reaction(uuid, boolean) to anon, authenticated;
 grant execute on function public.save_property_alert(uuid, text, jsonb) to authenticated;
 commit;

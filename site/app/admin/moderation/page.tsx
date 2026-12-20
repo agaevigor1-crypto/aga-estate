@@ -1,9 +1,10 @@
 "use client";
+import PropertyMap from "../../components/PropertyMap";
+import {readPropertyLocation} from "../../lib/property-location";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import CommentModeration from "./CommentModeration";
-import SiteHeader from "../../components/SiteHeader";
 import { supabase } from "../../lib/supabase";
 
 type Submission = {
@@ -16,12 +17,17 @@ export default function ModerationPage() {
   const [ready, setReady] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState("");
+  const [manualReview, setManualReview] = useState<boolean | null>(null);
+  const [savingMode, setSavingMode] = useState(false);
+  const [modeMessage, setModeMessage] = useState("");
 
   const refresh = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     const moderator = user?.app_metadata?.aga_moderator === true;
     setAllowed(moderator); setReady(true);
     if (!moderator) { setItems([]); return; }
+    const { data: mode, error: modeError } = await supabase.rpc("guest_listing_review_mode");
+    setManualReview(modeError || typeof mode !== "boolean" ? null : mode);
     const { data, error: queryError } = await supabase.from("property_submissions")
       .select("id,payload,revision,photo_paths,review_flag").eq("status", "pending").order("created_at").limit(100);
     if (queryError) { setItems([]); setError("Не удалось загрузить очередь. Проверьте настройки Supabase."); }
@@ -30,10 +36,39 @@ export default function ModerationPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  return <><SiteHeader /><main className="mx-auto max-w-5xl px-4 py-8">
+  async function changeMode(manual: boolean) {
+    setSavingMode(true);
+    setModeMessage("");
+    try {
+      const { data, error } = await supabase.rpc("guest_listing_review_mode", { new_mode: manual });
+      if (error || typeof data !== "boolean") {
+        setModeMessage("Не удалось изменить режим. Попробуйте снова.");
+        return;
+      }
+      setManualReview(data);
+      setModeMessage("Режим сохранён.");
+    } finally {
+      setSavingMode(false);
+    }
+  }
+
+  return <><main className="mx-auto max-w-5xl px-4 py-8">
     <Link href="/admin" className="text-[#781e38] underline">Вернуться в админку</Link>
     <h1 className="my-4 text-3xl font-bold">Модерация объявлений</h1>
     {error && <p role="alert">{error}</p>}
+    {allowed && <div className="mb-5 rounded-xl border bg-white p-4">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={manualReview === true} disabled={manualReview === null || savingMode}
+          onChange={event => void changeMode(event.target.checked)} />
+        Проверять вручную все новые объявления
+      </label>
+      <p className="mt-2 text-sm">{manualReview === null
+        ? "Настройка режима недоступна."
+        : manualReview
+          ? "Все объявления, прошедшие автопроверку, поступают в очередь."
+          : "Объявления без замечаний публикуются сразу. Спорные поступают в очередь."}</p>
+      {modeMessage && <p role="status" className="mt-2 text-sm">{modeMessage}</p>}
+    </div>}
     {!ready ? <p>Загружаю…</p> : !allowed ? <p>Для доступа нужна роль модератора.</p> :
       items.length ? <div className="space-y-4">{items.map(item => <ModerationCard key={item.id} item={item} onDone={refresh} />)}</div> :
         <p>Заявок на проверке пока нет.</p>}
@@ -44,7 +79,7 @@ export default function ModerationPage() {
 const fields: Record<string, string> = {
   title: "Заголовок", category: "Категория", price: "Цена, у.е.", district: "Район", complex: "ЖК",
   rooms: "Комнаты", area: "Площадь", floor: "Этаж", totalFloors: "Этажность", address: "Адрес",
-  landmark: "Ориентир", phone: "Телефон", description: "Описание", condition: "Состояние",
+  landmark: "Ориентир", cadastral_number: "Кадастровый номер", phone: "Телефон", description: "Описание", condition: "Состояние",
   layout: "Планировка", poster_type: "Автор", mortgage_amount: "Ипотека", amenities: "Удобства",
 };
 
@@ -88,6 +123,7 @@ function ModerationCard({ item, onDone }: { item: Submission; onDone: () => Prom
         return value ? <div key={key} className="break-words"><dt className="font-medium">{label}</dt><dd className="whitespace-pre-wrap">{String(value)}</dd></div> : null;
       })}
     </dl>
+    {readPropertyLocation(item.payload.location) && <details><summary>Посмотреть точку на карте</summary><PropertyMap point={readPropertyLocation(item.payload.location)}/></details>}
     <button type="button" className="text-[#781e38] underline" onClick={() => void loadPhotos()}>Показать фото ({item.photo_paths.length})</button>
     <div className="my-3 flex flex-wrap gap-3">{photos.map(({ order, url }) => <a key={order} href={url} target="_blank" rel="noreferrer"><img className="h-24 w-28 rounded object-cover" src={url} alt={order ? "Фото " + (order + 1) : "Главное фото"} /></a>)}</div>
     <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">

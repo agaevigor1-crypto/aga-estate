@@ -1,8 +1,9 @@
 "use client";
 
+import ListingSearchField from "./components/ListingSearchField";
+import { LocationFields, emptyLocation } from "./components/LocationFields";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
-import SiteHeader from "./components/SiteHeader";
 import SpecialOffersTicker from "./components/SpecialOffersTicker";
 import { socialLinks, telegramChannel } from "./lib/social-links";
 import type { PropertyNews } from "./lib/property-news";
@@ -11,28 +12,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
+import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
+import { NewYearHeroDecor } from "./components/NewYearDecor";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
   photo?: string;
+  cadastralVerified: boolean;
 };
 
 const types: Category[] = ["sale", "rent", "newbuild", "houses", "commercial"];
-
-const districts = [
-  "Алмазарский",
-  "Бектемирский",
-  "Мирабадский",
-  "Мирзо-Улугбекский",
-  "Сергелийский",
-  "Учтепинский",
-  "Чиланзарский",
-  "Шайхантахурский",
-  "Юнусабадский",
-  "Яккасарайский",
-  "Яшнабадский",
-  "Янгихаётский",
-];
 
 const translations = {
   RU: {
@@ -42,6 +31,8 @@ const translations = {
     accent: "для новой жизни",
     subtitle:
       "Недвижимость Ташкента. Проверенные предложения, удобный поиск и профессиональное сопровождение.",
+    developerHeading: "Официальные сайты девелоперов-партнёров",
+    developerNote: "Проекты и рендеры",
     search: "Найти недвижимость",
     location: "Район или ориентир",
     all: "Все районы",
@@ -59,6 +50,8 @@ const translations = {
     accent: "yangi hayot uchun",
     subtitle:
       "Toshkent ko'chmas mulki. Ishonchli takliflar, qulay qidiruv va professional xizmat.",
+    developerHeading: "Hamkor quruvchilarning rasmiy saytlari",
+    developerNote: "Loyihalar va renderlar",
     search: "Ko'chmas mulkni izlash",
     location: "Tuman yoki mo'ljal",
     all: "Barcha tumanlar",
@@ -70,6 +63,8 @@ const translations = {
     footer: "Ko'chmas mulk bo'yicha ishonchli hamkoringiz.",
   },
   EN: {
+    developerHeading: "Official developer partner websites",
+    developerNote: "Projects and renderings",
     tagline: "TASHKENT REAL ESTATE",
     nav: ["For sale", "Rent", "New builds", "Houses", "Commercial properties"],
     title: "Find your space",
@@ -87,27 +82,34 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews, tickerNews, latestProperties }: {
+export default function HomeClient({ latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
   latestNews: PropertyNews[];
   tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
+  showNewYear: boolean;
+  newYearOfferIds: string[];
 }) {
   const router = useRouter();
   const { language: lang } = useSiteLanguage();
   const [category, setCategory] = useState<Category>("sale");
-  const [district, setDistrict] = useState("");
+  const [location, setLocation] = useState(emptyLocation);
   const t = translations[lang];
+  const developerLinks = [
+    { name: "MURAD BUILDINGS", href: "https://mbc.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "NRG-BI", href: "https://nrg-bi.uz/uz-ru", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "MILLENNIUM HOUSE", href: "https://millenniumhouse.uz/", label: lang === "RU" ? "Официальный сайт" : lang === "EN" ? "Official website" : "Rasmiy sayt" },
+    { name: "AVALON RESIDENCE", href: "https://aparto.uz/uz-cyrl/new-buildings/avalon-residence-329", label: lang === "RU" ? "Карточка проекта" : lang === "EN" ? "Project page" : "Loyiha sahifasi" },
+  ];
 
   function openCatalog(selectedCategory: Category = category) {
     const params = new URLSearchParams();
     params.set("category", selectedCategory);
-    if (district) params.set("district", district);
+    for (const [key,value] of Object.entries(location)) if (value) params.set(key,value);
     router.push(`/catalog?${params.toString()}`);
   }
 
   return (
     <main className="min-h-screen bg-[#faf8f7] text-[#252020]">
-      <SiteHeader />
 
       {tickerNews.length > 0 && (
         <section aria-label={lang === "UZ" ? "Ko‘chmas mulk yangiliklari" : lang === "EN" ? "Real estate news" : "Новости недвижимости"}
@@ -135,10 +137,11 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
         </section>
       )}
 
-      <section className="estate-city-hero relative overflow-hidden bg-[#28171e]">
+      <section className="estate-city-hero aga-winter-hero aga-winter-home relative overflow-hidden bg-[#28171e]">
         <HeroSkyline lang={lang} />
+        <NewYearHeroDecor />
 
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
+        <div className="relative z-[2] mx-auto grid max-w-7xl gap-8 px-6 pb-36 pt-10 sm:pb-28 lg:grid-cols-2 lg:items-center lg:pt-14">
           <div>
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
@@ -148,6 +151,25 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-8 text-white/65">{t.subtitle}</p>
+            <div className="mt-5 max-w-xl"><ListingSearchField variant="hero" /></div>
+            <div className="mt-7 max-w-xl">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">{t.developerHeading}</h2>
+                <span className="text-[10px] text-white/45">{t.developerNote}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {developerLinks.map((developer) => (
+                  <a key={developer.name} href={developer.href} target="_blank" rel="noreferrer"
+                    className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 transition hover:border-[#d6a1af]/70 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6a1af]">
+                    <span>
+                      <span className="block text-xs font-semibold tracking-wide text-white">{developer.name}</span>
+                      <span className="mt-1 block text-[10px] text-white/55">{developer.label}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-sm text-[#e1b2bf] transition-transform group-hover:translate-x-0.5">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
             <div className="mt-9 flex items-center gap-4 text-sm text-white/60">
               <span className="h-px w-12 bg-[#c28b9b]" />
               A.G.A ESTATE
@@ -173,17 +195,9 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
               ))}
             </div>
 
-            <label className="mt-6 block text-xs text-white/60">{t.location}</label>
-            <select
-              value={district}
-              onChange={(event) => setDistrict(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/15 bg-[#3b2930] px-4 py-4 text-sm text-white outline-none"
-            >
-              <option value="">{t.all}</option>
-              {districts.map((item) => (
-              <option key={item} value={item}>{districtText(lang, item)}</option>
-              ))}
-            </select>
+            <div className="mt-4 grid gap-2 text-white">
+              <LocationFields value={location} change={setLocation} className="mt-1 w-full rounded-xl border border-white/15 bg-[#3b2930] p-3 text-white" />
+            </div>
 
             <button
               onClick={() => openCatalog()}
@@ -202,6 +216,12 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
           </div>
         </div>
       </section>
+
+      {showNewYear && (
+        <div className="px-4 sm:px-6">
+          <NewYearBanner language={lang} hasOffers={newYearOfferIds.length > 0} />
+        </div>
+      )}
 
       {latestProperties.length > 0 && (
         <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
@@ -234,9 +254,11 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties }:
                     )}
                   </div>
                   <div className="p-4">
+                    {newYearOfferIds.includes(property.id) && <NewYearRibbon language={lang} />}
                     <p className="text-xl font-bold text-[#28171e]">
                       {property.price.toLocaleString(lang === "UZ" ? "uz-UZ" : lang === "EN" ? "en-US" : "ru-RU")} {property.currency === "USD" && lang === "RU" ? "у.е." : property.currency}
                     </p>
+                    {property.cadastralVerified && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900" title={lang === "UZ" ? "Obyekt kadastr reyestri bilan solishtirilgan" : lang === "EN" ? "Number and address manually checked by a moderator" : "Модератор сверил номер и адрес с источником. Это не гарантия юридической чистоты."}>{lang === "UZ" ? "TEKSHIRILDI" : lang === "EN" ? "VERIFIED" : "КАДАСТР СВЕРЕН"}</span>}
                     <h3 className="mt-1 line-clamp-2 font-semibold group-hover:underline">{property.title}</h3>
                     {details && <p className="mt-2 text-sm text-[#806b74]">{details}</p>}
                   </div>
