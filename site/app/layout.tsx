@@ -4,9 +4,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 import VisitTracker from "./components/VisitTracker";
 import MetricaTracker from "./components/MetricaTracker";
+import GoogleAnalyticsTracker from "./components/GoogleAnalyticsTracker";
 import { SiteLanguageProvider } from "./components/SiteLanguage";
+import NewYearDecor from "./components/NewYearDecor";
+import { getNewYearCampaign } from "./lib/new-year-2027";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -88,11 +92,13 @@ const organizationStructuredData = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getSiteLanguage();
+  const { active: showNewYearDecor } = getNewYearCampaign();
   return (
-    <html lang={language.toLowerCase()} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang={language.toLowerCase()} data-new-year={showNewYearDecor ? "2027" : undefined} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <VisitTracker />
         <MetricaTracker />
+        <GoogleAnalyticsTracker />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -100,8 +106,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           }}
         />
         <SiteLanguageProvider initialLanguage={language}>
-          <SiteHeader />
-          {children}
+          <NewYearDecor active={showNewYearDecor}>
+            <SiteHeader />
+            {children}
+          </NewYearDecor>
         </SiteLanguageProvider>
       </body>
     </html>

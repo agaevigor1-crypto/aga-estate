@@ -1,14 +1,17 @@
 "use client";
+import TelegramListingPreview from "./TelegramListingPreview";
 
 import Link from "next/link";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { compressPhoto } from "../../lib/property-photo";
 import { categories, fingerprint, problems, readArchive, type Listing, type Row } from "./archive";
-import TelegramListingPreview from "./TelegramListingPreview";
+
+import { entries } from "../../lib/location";
+const districts = entries.map(e=>e.label);
 
 const inputs = [
-  ["title", "Заголовок"], ["district", "Район"], ["price", "Цена, USD"],
+  ["title", "Заголовок"], ["price", "Цена, USD"],
   ["area", "Площадь, м²"], ["rooms", "Комнат"], ["floor", "Этаж"], ["total_floors", "Этажность"],
   ["address", "Адрес"], ["landmark", "Ориентир"], ["residential_complex", "ЖК"], ["condition", "Ремонт"],
 ] as const;
@@ -119,6 +122,10 @@ export default function BulkImportPage() {
                     {inputs.map(([key, label]) => (
                       <label key={key}>{label}<input className={fieldClass} value={row.listing![key]} onChange={(event) => update(row.folder, { listing: { ...row.listing!, [key]: event.target.value } })} /></label>
                     ))}
+                    <label>Район или город *<select required className={fieldClass} value={row.listing.district} onChange={(event) => update(row.folder, { listing: { ...row.listing!, district: event.target.value } })}>
+                      <option value="">Выберите район</option>
+                      {districts.map((district) => <option key={district}>{district}</option>)}
+                    </select></label>
                     <label>Категория<select className={fieldClass} value={row.listing.category} onChange={(event) => update(row.folder, { listing: { ...row.listing!, category: event.target.value as Listing["category"] } })}>
                       {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select></label>
@@ -126,8 +133,8 @@ export default function BulkImportPage() {
                       <option value="sale">Продажа</option><option value="rent">Аренда</option>
                     </select></label>
                   </div>
-                  <label className="block">Описание<textarea className={fieldClass} value={row.listing.description} onChange={(event) => update(row.folder, { listing: { ...row.listing!, description: event.target.value } })} /></label>
                   <TelegramListingPreview listing={row.listing} />
+                  <label className="block">Описание<textarea className={fieldClass} value={row.listing.description} onChange={(event) => update(row.folder, { listing: { ...row.listing!, description: event.target.value } })} /></label>
                   {row.listing.seller_phone !== undefined && <label className="block">Телефон продавца<input type="tel" className={fieldClass} value={row.listing.seller_phone} onChange={(event) => update(row.folder, { listing: { ...row.listing!, seller_phone: event.target.value.replace(/\s/g, "") } })} /></label>}
                   {!!problems(row).length && <p className="text-red-800">Проверьте: {problems(row).join(", ")}.</p>}
                 </fieldset>

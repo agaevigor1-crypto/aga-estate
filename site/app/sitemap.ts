@@ -2,8 +2,6 @@ import type { MetadataRoute } from "next";
 import { getPublishedProperties } from "./lib/public-properties";
 import { getDistrictListings, tashkentDistricts } from "./lib/districts";
 
-export const dynamic = "force-dynamic";
-
 const siteUrl = "https://www.agaestate.uz";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
