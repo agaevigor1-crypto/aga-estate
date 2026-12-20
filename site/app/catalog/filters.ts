@@ -1,3 +1,4 @@
+import { matchesLocation } from "../lib/location";
 import type { PublicProperty } from "../lib/public-properties";
 import { matchesListingSearch } from "../lib/listing-search";
 
@@ -11,7 +12,7 @@ export const numberFilters = [
 const roomsOptions = ["1", "2", "3", "4", "5"];
 const renovations = ["yes", "no"];
 const categoryOptions = ["sale", "rent", "newbuild", "houses", "commercial"];
-export const filterKeys = ["category", "district", "rooms", "renovation", "q", ...numberFilters.map(([key]) => key)];
+export const filterKeys = ["category", "region", "city", "q", "district", "rooms", "renovation", ...numberFilters.map(([key]) => key)];
 type Range = { min?: number; max?: number };
 
 function number(value: string | null): number | undefined {
@@ -27,6 +28,8 @@ export function readFilters(params: URLSearchParams | { get(key: string): string
   return {
     q: (params.get("q") ?? "").slice(0, 160),
     category: categoryOptions.includes(category) ? category : "all",
+    region: params.get("region") ?? "",
+    city: params.get("city") ?? "",
     district: params.get("district") ?? "",
     rooms: roomsOptions.includes(rooms) ? rooms : "",
     renovation: renovations.includes(renovation) ? renovation : "",
@@ -51,13 +54,13 @@ function renovationStatus(value: string) {
 }
 
 export function matchesFilters(property: PublicProperty, filters: ReturnType<typeof readFilters>) {
-  const { category, rooms, district, renovation, price, area, floor, totalFloors } = filters;
+  const { category, rooms, renovation, price, area, floor, totalFloors } = filters;
   const categoryMatches = category === "all" ||
     (category === "sale" || category === "rent" ? property.dealType === category : property.propertyType === category);
   const usdPrice = property.currency.toUpperCase() === "USD" ? property.price : 0;
   return categoryMatches &&
-    matchesListingSearch(filters.q, property) &&
-    (!district || property.district === district) &&
+    (matchesListingSearch(filters.q, property) || matchesLocation(property.district, filters)) &&
+    matchesLocation(property.district, {...filters,q:""}) &&
     (!rooms || (rooms === "5" ? property.rooms >= 5 : property.rooms === Number(rooms))) &&
     (!renovation || renovationStatus(property.renovation) === renovation) &&
     inRange(usdPrice, price) && inRange(property.area, area) &&

@@ -1,5 +1,6 @@
 "use client";
 
+import ListingSearchField from "./ListingSearchField";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -7,7 +8,6 @@ import { supabase } from "../lib/supabase";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
 import { NewYearSnowSwitch } from "./NewYearDecor";
-import ListingSearchField from "./ListingSearchField";
 import { districtText, siteText } from "../lib/site-language";
 
 const categories = [
@@ -51,7 +51,7 @@ export default function SiteHeader() {
           <div className="order-3 w-full lg:order-2 lg:min-w-0 lg:max-w-xl lg:flex-1">
             <ListingSearchField variant="header" />
           </div>
-          <div className="order-2 flex shrink-0 items-center gap-2 text-sm sm:gap-3 lg:order-3">
+          <div className="order-2 lg:order-3 flex shrink-0 items-center gap-2 text-sm sm:gap-3">
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
             <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline sm:inline">{t.contacts}</Link>
             <LanguageSelector />

@@ -1,3 +1,5 @@
+import PropertyMap from "../../components/PropertyMap";
+import { locationText } from "../../lib/location";
 import ListingVotes from "../../components/ListingVotes";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     property.complex.replace(/^\s*ЖК\s*/i, "").trim() ||
     property.district ||
     cleanListingAddress(property.address) ||
-    "Ташкент";
+    "Недвижимость";
   const titleKind = property.rooms > 0 && property.propertyType !== "commercial"
     ? `${property.rooms}-комнатная ${propertyKind}`
     : propertyKind;
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     property.floor > 0
       ? `Этаж ${property.floor}${property.totalFloors > 0 ? ` из ${property.totalFloors}` : ""}`
       : null,
-    property.district || null,
+    locationText(property.district,"RU") || null,
     property.complex ? `ЖК ${property.complex.replace(/^\s*ЖК\s*/i, "").trim()}` : null,
     cleanListingAddress(property.address) || null,
     property.renovation ? `Состояние: ${property.renovation}` : null,
@@ -61,7 +63,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const currencyLabel = property.currency === "USD" ? "у.е." : property.currency;
   const price = `${property.price.toLocaleString("ru-RU")} ${currencyLabel}`;
   const description = [
-    `${dealLabel}: ${propertyKind} в Ташкенте`,
+    `${dealLabel}: ${propertyKind}`,
     ...facts,
   ].join(". ") + `. Цена — ${price}; фотографии, характеристики и контакты для уточнения деталей.`;
 
@@ -110,7 +112,7 @@ export default async function PropertyPage({ params }: PageProps) {
     [siteText(language, "Этаж", "Qavat", "Floor"), property.floor ? `${property.floor}${property.totalFloors ? ` ${siteText(language, "из", "dan", "of")} ${property.totalFloors}` : ""}` : siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Состояние", "Holati", "Condition"), property.renovation || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Жилой комплекс", "Turar joy majmuasi", "Residential complex"), property.complex || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
-    [siteText(language, "Район", "Tuman", "District"), property.district || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
+    [siteText(language, "Местоположение", "Joylashuv", "Location"), locationText(property.district,language) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Адрес", "Manzil", "Address"), cleanListingAddress(property.address) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
     [siteText(language, "Ориентир", "Mo‘ljal", "Landmark"), cleanListingLandmark(property.landmark) || siteText(language, "Не указано", "Ko‘rsatilmagan", "Not specified")],
   ];
@@ -173,8 +175,9 @@ export default async function PropertyPage({ params }: PageProps) {
         <div className="relative mt-6 rounded-2xl bg-[#28171e] p-8 pr-20 text-white">
           <FavoriteButton propertyId={property.id} />
           {property.complex && <p className="text-sm text-white/70">{property.complex}</p>}
-          {property.cadastralVerified && <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-900" title={siteText(language, "Объект сверен с кадастровым реестром", "Obyekt kadastr reyestri bilan solishtirilgan", "Property matched to the cadastral register")}>
-              {siteText(language, "ПРОВЕРЕНО", "TEKSHIRILDI", "VERIFIED")}
+          {property.location && <details className="my-3"><summary className="cursor-pointer text-[#781e38]">{siteText(language,"Показать на карте","Xaritada ko‘rsatish","Show on map")}</summary><PropertyMap point={property.location}/></details>}
+          {property.cadastralVerified && <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-900" title={siteText(language, "Модератор сверил номер и адрес с источником. Это не гарантия юридической чистоты.", "Obyekt kadastr reyestri bilan solishtirilgan", "Number and address manually checked by a moderator")}>
+              {siteText(language, "КАДАСТР СВЕРЕН", "TEKSHIRILDI", "VERIFIED")}
             </span>}
           {property.urgency && (
             <span className={"mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold " + getUrgencyOption(property.urgency).badgeClasses}>

@@ -1,3 +1,5 @@
+import { reviewed } from "./cadastre";
+import { storedLabel } from "./location";
 
 import { supabase } from "./supabase";
 import { catalogPhotoUrl } from "./catalog-photo";
@@ -110,9 +112,9 @@ function mapProperty(row: DbProperty): PublicProperty {
     category: mapCategory(row),
     propertyType: mapPropertyType(row),
     dealType: row.deal_type === "rent" ? "rent" : "sale",
-    district: row.district ?? "",
+    district: storedLabel(row.district ?? "",features.smart_location),
     location: readPropertyLocation(features.location),
-    cadastralVerified: features.cadastral_verification === "confirmed",
+    cadastralVerified: reviewed(row),
     livePhotoEnabled: features.live_photo_enabled !== false,
     address: row.address ?? "",
     landmark: row.landmark ?? "",
@@ -157,6 +159,30 @@ const propertySelect = `
   features,
   property_images (storage_path, sort_order)
 `;
+
+// Hydrate the complete catalog before applying interactive filters. PostgREST
+// caps individual responses even when the caller doesn't specify a limit.
+export async function getCatalogProperties(): Promise<PublicProperty[]> {
+  const pageSize = 500;
+  const properties = new Map<string, PublicProperty>();
+  for (let offset = 0; ; ) {
+    const { data, error, count } = await supabase.from("properties")
+      .select(propertySelect, { count: "exact" })
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.error("A.G.A Estate: failed to load catalog", error.message);
+      return [];
+    }
+    const rows = (data ?? []) as unknown as DbProperty[];
+    for (const row of rows) properties.set(row.id, mapProperty(row));
+    offset += rows.length;
+    if (!rows.length || (count === null ? rows.length < pageSize : offset >= count)) break;
+  }
+  return Array.from(properties.values());
+}
 
 export async function getPublishedProperties(limit?: number, ids?: string[]): Promise<PublicProperty[]> {
   if (ids?.length === 0) return [];
