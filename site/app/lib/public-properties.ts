@@ -1,7 +1,11 @@
+import { reviewed } from "./cadastre";
+import { storedLabel } from "./location";
 
-import { supabase, publicPropertySupabase } from "./supabase";
+import { publicPropertySupabase as supabase } from "./supabase";
+import { catalogPhotoUrl } from "./catalog-photo";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";
+import { readPropertyLocation, type PropertyLocation } from "./property-location";
 
 export type PublicCategory = "sale" | "rent" | "newbuild" | "houses" | "commercial";
 export type PublicPropertyType = "apartment" | "newbuild" | "houses" | "commercial";
@@ -13,6 +17,8 @@ export type PublicProperty = {
   propertyType: PublicPropertyType;
   dealType: "sale" | "rent";
   district: string;
+  location: PropertyLocation | null;
+  cadastralVerified: boolean;
   address: string;
   landmark: string;
   complex: string;
@@ -27,11 +33,8 @@ export type PublicProperty = {
   furnished: string;
   description: string;
   sellerPhone: string;
-  mortgageAvailable: boolean;
-  mortgageAmount: number | null;
   urgency: UrgencyLevel | null;
   createdDateLabel: string;
-  ageLabel: string;
   ageBand: ListingAgeBand | null;
   photos: string[];
 };
@@ -60,7 +63,6 @@ type DbProperty = {
   description: string | null;
   seller_phone: string | null;
   created_at: string | null;
-  published_at: string | null;
   features: Record<string, unknown> | null;
   property_images?: DbPropertyImage[] | null;
 };
@@ -92,18 +94,11 @@ function mapProperty(row: DbProperty): PublicProperty {
   );
 
   const photos = images
-    .map((image) => {
-      const { data } = supabase.storage
-        .from("property-photos")
-        .getPublicUrl(image.storage_path);
-      return data.publicUrl;
-    })
+    .map((image) => catalogPhotoUrl(image.storage_path))
     .filter(Boolean);
 
   const features = row.features ?? {};
-  const createdAt = row.published_at ?? row.created_at ?? "";
-  const ageDays = createdAt ? Math.max(0, Math.floor((Date.now() - Date.parse(createdAt)) / 86_400_000)) : null;
-  const ageLabel = ageDays === null || !Number.isFinite(ageDays) ? "" : ageDays === 0 ? "Сегодня" : ageDays === 1 ? "Вчера" : ageDays < 30 ? `${ageDays} дн. на сайте` : ageDays < 365 ? `${Math.floor(ageDays / 30)} мес. на сайте` : `${Math.floor(ageDays / 365)} г. на сайте`;
+  const createdAt = row.created_at ?? "";
   const urgency = isUrgencyLevel(features.urgency)
     ? features.urgency
     : /срочн/i.test(row.title + " " + (row.description ?? ""))
@@ -116,7 +111,9 @@ function mapProperty(row: DbProperty): PublicProperty {
     category: mapCategory(row),
     propertyType: mapPropertyType(row),
     dealType: row.deal_type === "rent" ? "rent" : "sale",
-    district: row.district ?? "",
+    district: storedLabel(row.district ?? "",features.smart_location),
+    location: readPropertyLocation(features.location),
+    cadastralVerified: reviewed(row),
     address: row.address ?? "",
     landmark: row.landmark ?? "",
     complex: row.residential_complex ?? "",
@@ -131,11 +128,8 @@ function mapProperty(row: DbProperty): PublicProperty {
     furnished: typeof features.furnished === "string" ? features.furnished : "",
     description: row.description ?? "",
     sellerPhone: row.seller_phone ?? "",
-    mortgageAvailable: features.mortgage_available === true,
-    mortgageAmount: Number.isFinite(Number(features.mortgage_amount)) && Number(features.mortgage_amount) > 0 ? Number(features.mortgage_amount) : null,
     urgency,
     createdDateLabel: formatListingDate(createdAt),
-    ageLabel,
     ageBand: createdAt ? getListingAgeBand(createdAt) : null,
     photos,
   };
@@ -160,14 +154,37 @@ const propertySelect = `
   description,
   seller_phone,
   created_at,
-  published_at,
   features,
   property_images (storage_path, sort_order)
 `;
 
+// Hydrate the complete catalog before applying interactive filters. PostgREST
+// caps individual responses even when the caller doesn't specify a limit.
+export async function getCatalogProperties(): Promise<PublicProperty[]> {
+  const pageSize = 500;
+  const properties = new Map<string, PublicProperty>();
+  for (let offset = 0; ; ) {
+    const { data, error, count } = await supabase.from("properties")
+      .select(propertySelect, { count: "exact" })
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.error("A.G.A Estate: failed to load catalog", error.message);
+      return [];
+    }
+    const rows = (data ?? []) as unknown as DbProperty[];
+    for (const row of rows) properties.set(row.id, mapProperty(row));
+    offset += rows.length;
+    if (!rows.length || (count === null ? rows.length < pageSize : offset >= count)) break;
+  }
+  return Array.from(properties.values());
+}
+
 export async function getPublishedProperties(limit?: number, ids?: string[]): Promise<PublicProperty[]> {
   if (ids?.length === 0) return [];
-  let query = publicPropertySupabase
+  let query = supabase
     .from("properties")
     .select(propertySelect)
     .eq("is_published", true)
@@ -186,7 +203,7 @@ export async function getPublishedProperties(limit?: number, ids?: string[]): Pr
 export async function getPublishedPropertyById(
   id: string,
 ): Promise<PublicProperty | null> {
-  const { data, error } = await publicPropertySupabase
+  const { data, error } = await supabase
     .from("properties")
     .select(propertySelect)
     .eq("id", id)

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { cache } from "react";
+import { parseSpot, parseKun } from "./property-news-listings.mjs";
 import { propertyNews, type PropertyNews } from "./property-news";
 
 const datedArticlePath = /^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/;
@@ -21,7 +22,7 @@ const months = ["января", "февраля", "марта", "апреля", 
 const tashkentDate = new Intl.DateTimeFormat("en-CA", {
   year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tashkent",
 });
-const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+const entities: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", mdash: "—", ndash: "–", laquo: "«", raquo: "»" };
 
 function decodeText(value: string) {
   return value.trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1")
@@ -70,13 +71,32 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
     if (url.protocol !== "https:" || url.hostname.replace(/^www\./, "") !== feed.host ||
         !feed.articlePath.test(url.pathname)) continue;
     const title = readField(item, "title");
-    const localArticle = feed.host === "kun.uz" ||
+    const localArticle = feed.host === "kun.uz" || feed.host === "uzdaily.uz" ||
       localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "));
     if (!topic.test(title) || !localArticle) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
     if (article) output.push(article);
   }
   return output;
+}
+
+async function loadSpot(): Promise<PropertyNews[]> {
+  const html = await fetchSource("https://www.spot.uz/ru/real-estate/");
+  return parseSpot(html).flatMap(item => {
+    const article = toNews(decodeText(item.title.replace(/<[^>]+>/g, " ")), item.publishedAt, new URL(item.url), "Spot.uz");
+    return article ? [article] : [];
+  });
+}
+
+async function loadKun(): Promise<PropertyNews[]> {
+  const html = await fetchSource("https://kun.uz/ru/news/list");
+  return parseKun(html).flatMap(item => {
+    const title = decodeText(item.title.replace(/<[^>]+>/g, " "));
+    const localBuilding = localContext.test(title) && /(?:здани[еяй]|этаж[а-яё]*|генплан)/iu.test(title);
+    if (!topic.test(title) && !localBuilding) return [];
+    const article = toNews(title, item.publishedAt, new URL(item.url), "Kun.uz");
+    return article ? [article] : [];
+  });
 }
 
 async function loadMurad(): Promise<PropertyNews[]> {
@@ -89,6 +109,47 @@ async function loadMurad(): Promise<PropertyNews[]> {
     const link = card.match(/href="(https:\/\/mbc\.uz\/news\/(?:company|cooperation)\/[^"?#]+)"/)?.[1];
     if (!date || !heading || !link || !topic.test(decodeText(heading))) continue;
     const article = toNews(decodeText(heading), Date.parse(`${date[3]}-${date[2]}-${date[1]}T00:00:00+05:00`), new URL(link), "Murad Buildings");
+    if (article) articles.push(article);
+  }
+  return articles;
+}
+
+async function loadReview(): Promise<PropertyNews[]> {
+  const base = "https://review.uz";
+  const html = await fetchSource(base + "/tag/nedvijimost");
+  const articles: PropertyNews[] = [];
+  for (const card of html.split('<div class="article"').slice(1)) {
+    const entry = card.match(/<h2 class="entry-title">\s*<a href="\s*([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    const date = card.match(/<li class="publish-date">[\s\S]*?(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/i);
+    if (!entry || !date) continue;
+    const title = decodeText(entry[2].replace(/<[^>]+>/g, " "));
+    if (!topic.test(title)) continue;
+    let url: URL;
+    try {
+      url = new URL(decodeText(entry[1]), base);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "https:" || url.hostname !== "review.uz" || !/^\/post\/[^/]+\/?$/.test(url.pathname)) continue;
+    const publishedAt = Date.parse(`${date[3]}-${date[2]}-${date[1]}T${date[4]}:${date[5]}:00+05:00`);
+    const article = toNews(title, publishedAt, url, "Review.uz");
+    if (article) articles.push(article);
+  }
+  return articles;
+}
+
+async function loadCmwp(): Promise<PropertyNews[]> {
+  const base = "https://cmwp.uz";
+  const html = await fetchSource(base + "/news");
+  const articles: PropertyNews[] = [];
+  for (const [, path, card] of html.matchAll(/<a href="(\/news\/[^"?#]+)" class="news-card"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const date = card.match(/<time datetime="(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})"/i)?.[1];
+    const heading = card.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1];
+    if (!date || !heading) continue;
+    const title = decodeText(heading.replace(/<[^>]+>/g, " "));
+    if (!topic.test(title) && !/New Tashkent|Hospitality Investment Forum|новый ташкент|офисн[а-яё]* рынок|торгов[а-яё]* рынок/iu.test(title)) continue;
+    const url = new URL(path, base);
+    const article = toNews(title, Date.parse(date + ":00+05:00"), url, "CMWP Uzbekistan");
     if (article) articles.push(article);
   }
   return articles;
@@ -141,7 +202,7 @@ async function loadTelegramChannel(): Promise<PropertyNews[]> {
     const post = card.match(/data-post="orient_luxury_uz\/(\d+)"/)?.[1];
     const timestamp = card.match(/<time[^>]*datetime="([^"]+)"/)?.[1];
     const markup = card.match(/class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1];
-    if (!post || !timestamp || !markup) continue;
+    if (!post || !timestamp || !markup || /agaestate\.uz\/news#news-/i.test(markup)) continue;
 
     const body = decodeText(markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " "))
       .replace(/[\t ]+/g, " ").trim();
@@ -212,12 +273,18 @@ function normalizeHeadline(title: string) {
 }
 
 function headlineEvent(title: string) {
+  if (/чирчик/u.test(title) && /этаж/u.test(title) && /(?:ташкент|здани)/u.test(title)) {
+    return "tashkent-chirchiq-highrises";
+  }
   if (/сенат\s+(?:узбекистана\s+)?одобрил\s+закон\s+о\s+долевом\s+строительстве/u.test(title)) {
     return "senate-approved-shared-construction";
   }
   if (/продаж[а-я]*\s+недвижимост/u.test(title) &&
       /(?:выросл[а-я]*|увеличил[а-я]*|рост)/u.test(title) &&
       /(?:16|шестнадцат)[а-я]*/u.test(title)) {
+    return "uzbekistan-property-sales-growth-16-percent";
+  }
+  if (/^активность на рынке недвижимости узбекистана растет второй месяц подряд$/u.test(title)) {
     return "uzbekistan-property-sales-growth-16-percent";
   }
   return null;
@@ -236,7 +303,7 @@ function sameStory(first: PropertyNews, second: PropertyNews) {
 }
 
 export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
-  const results = await Promise.allSettled([...feeds.map(loadFeed), loadMurad(), loadNrg(), loadMillennium(), loadAvalon(), loadTelegramChannel()]);
+  const results = await Promise.allSettled([...feeds.map(loadFeed), loadSpot(), loadKun(), loadMurad(), loadNrg(), loadMillennium(), loadAvalon(), loadReview(), loadCmwp(), loadTelegramChannel()]);
   const items = [...propertyNews, ...results.flatMap(result => result.status === "fulfilled" ? result.value : [])];
   const unique = new Map(items.map(article => [article.id, article]));
   const sorted = [...unique.values()].sort((a, b) => b.date.localeCompare(a.date) || b.title.length - a.title.length);

@@ -1,19 +1,19 @@
-# Telegram code sign-in (Preview)
+# Вход в кабинет через Telegram Gateway
 
-The account form uses Supabase Phone OTP. Supabase generates and verifies the one-time code; the Send SMS Auth Hook delivers that same code through Telegram Gateway. The Gateway token and Supabase hook secret belong only in Supabase secrets, never in the website or Git.
+Supabase создаёт и проверяет одноразовый код. Подписанный Send SMS Hook передаёт код в Telegram Gateway. Вход по email остаётся доступным. Аккаунты по email и телефону автоматически не объединяются.
 
-## Preview setup still required
+## Настройка Supabase
 
-1. Get a Telegram Gateway API token from the Telegram Gateway account settings. This is separate from a BotFather bot token. Gateway charges for successful delivery to other people's phone numbers; verify the current balance/pricing before enabling it. Telegram documents delivery to your own phone as free.
-2. Deploy the function from `site/` to the staging Supabase project `aga-estate-staging`:
-   `supabase functions deploy telegram-sms-hook --project-ref inruukmdtronotowymqn`
-3. In Supabase **Edge Functions → Secrets**, add `TELEGRAM_GATEWAY_TOKEN` and `SUPABASE_SEND_SMS_HOOK_SECRET`. Create the latter as a Supabase Auth Hook secret (`v1,whsec_...`) and store the exact same value as the function secret. Do not commit either value.
-4. In Supabase **Authentication → Providers → Phone**, enable phone login.
-5. In **Authentication → Hooks**, add a **Send SMS** HTTP hook pointing to:
-   `https://inruukmdtronotowymqn.supabase.co/functions/v1/telegram-sms-hook`
-   Configure the generated webhook secret to match `SUPABASE_SEND_SMS_HOOK_SECRET`.
-6. Apply the prepared migration `migrations/202612110001_phone_auth.sql` to the **staging project only**. It updates the existing listing/comment confirmation checks to accept either a confirmed email or confirmed phone. It does not alter RLS policies. This file has not been run.
-7. In Vercel, set `NEXT_PUBLIC_TELEGRAM_AUTH_ENABLED=true` for **Preview** on project `aga-estate-tashkent`, then redeploy the Preview branch. Leave this variable unset in Production for now.
-8. Confirm that the staging project's Auth rate limits and allowed redirect URLs are appropriate. Test first with your own number; only real Gateway deliveries to other numbers may incur charges.
+1. Сравните определения `save_property_submission` и `submit_property_comment` в базе с миграциями репозитория и сохраните резервную копию. Примените `migrations/202612160005_phone_auth.sql`.
+2. Из каталога `site` разверните функцию командой `supabase functions deploy telegram-sms-hook --project-ref <PROJECT_REF>`. В `config.toml` проверка JWT отключена только для этой функции. Запросы Send SMS Hook проверяются по подписи.
+3. В Edge Function Secrets добавьте `TELEGRAM_GATEWAY_TOKEN` из настроек Telegram Gateway и `TELEGRAM_SMS_HOOK_SECRET`. Для второго используйте случайный секрет вида `v1,whsec_<base64>`. То же значение укажите в настройках HTTP Auth Hook. Префикс `SUPABASE_` зарезервирован.
+4. В Authentication включите Phone provider, оставьте автоматическое подтверждение телефона выключенным. Подключите Send SMS Hook к `https://<PROJECT_REF>.supabase.co/functions/v1/telegram-sms-hook` с тем же секретом.
+5. Проверьте лимиты Auth и расходы Gateway. Проверьте регистрацию, повторный вход, неверный и просроченный код, сохранение объявления и комментарий. Telegram может списывать средства за отправку сторонним номерам.
 
-Production is not configured by this setup. Do not enable Phone OTP in Production until staging has been checked.
+Миграция `202612160006_telegram_daily_limit.sql` создаёт серверный счётчик. Примените её до обновления Edge Function. На каждый нормализованный номер разрешено до пяти попыток отправки за календарный день по времени Ташкента. Неудачные обращения к Gateway тоже занимают попытку. При недоступности счётчика отправка блокируется. В базе хранится HMAC номера, исходный номер в счётчик не записывается.
+
+Сайт показывает Telegram после успешной проверки функции, наличия двух секретов и включённого Phone provider. Проверка готовности не подтверждает доставку сообщения. Для аварийного отключения интерфейса задайте в Vercel `NEXT_PUBLIC_TELEGRAM_AUTH_DISABLED=true` и пересоберите сайт.
+
+Для отката настроек Hook восстановите предыдущие параметры Auth. Миграцию откатывайте по сохранённым определениям функций после проверки существующих телефонных аккаунтов.
+
+Токены, коды и секреты не должны попадать в Git, клиентские переменные или журналы.

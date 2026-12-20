@@ -59,7 +59,7 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
       });
       if (error) {
         const messages: Record<string, string> = {
-          comment_login_required: txt("Войдите и подтвердите почту или телефон.", "Kiring va elektron pochta yoki telefonni tasdiqlang.", "Sign in and verify your email or phone."),
+          comment_login_required: txt("Войдите и подтвердите электронную почту.", "Kiring va elektron pochtangizni tasdiqlang.", "Sign in and verify your email."),
           comment_invalid_length: txt("Напишите от 3 до 1000 символов.", "3 dan 1000 tagacha belgi kiriting.", "Write between 3 and 1,000 characters."),
           comment_language: txt("Уберите мат и оскорбления, затем попробуйте снова.", "Haqoratli so‘zlarni olib tashlab, qayta urinib ko‘ring.", "Remove abusive language and try again."),
           comment_unavailable: txt("Комментарии к этому объявлению недоступны.", "Bu e’longa izoh yozib bo‘lmaydi.", "Comments are unavailable for this listing."),
@@ -103,7 +103,7 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
               <textarea id="comment-body" required minLength={3} maxLength={1000} rows={3} value={body}
                 onChange={(event) => { setBody(event.target.value); setNotice(""); }}
                 className="w-full rounded-xl border border-[#eadde1] p-3" />
-              <p className="text-sm text-gray-600">{txt("Пишите по теме объявления. Автоматический фильтр блокирует мат и оскорбления.", "E’lon mavzusida yozing. Avtomatik filtr so‘kinish va haqoratlarni bloklaydi.", "Keep comments relevant. An automatic filter blocks profanity and insults.")}</p>
+              <p className="text-sm text-gray-600">{txt("Пишите по теме объявления.", "E’lon mavzusida yozing.", "Keep comments relevant.")}</p>
               <button type="submit" disabled={busy || body.trim().length < 3}
                 className="rounded-xl bg-[#781e38] px-4 py-2 font-semibold text-white disabled:opacity-60">
                 {busy ? txt("Отправляем…", "Yuborilmoqda…", "Posting…") : txt("Опубликовать комментарий", "Izohni e’lon qilish", "Post comment")}
