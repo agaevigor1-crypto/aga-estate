@@ -19,6 +19,7 @@ export type PublicProperty = {
   district: string;
   location: PropertyLocation | null;
   cadastralVerified: boolean;
+  livePhotoEnabled: boolean;
   address: string;
   landmark: string;
   complex: string;
@@ -114,6 +115,7 @@ function mapProperty(row: DbProperty): PublicProperty {
     district: storedLabel(row.district ?? "",features.smart_location),
     location: readPropertyLocation(features.location),
     cadastralVerified: reviewed(row),
+    livePhotoEnabled: features.live_photo_enabled !== false,
     address: row.address ?? "",
     landmark: row.landmark ?? "",
     complex: row.residential_complex ?? "",

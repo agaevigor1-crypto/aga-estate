@@ -24,6 +24,7 @@ import { readPropertyLocation, type PropertyLocation } from "../lib/property-loc
 import { PropertyLocationField } from "../components/PropertyMap";
 import { cleanFeatures, reviewed, identity } from "../lib/cadastre";
 import CadastralReview from "./CadastralReview";
+import LivePhotoSetting from "../components/LivePhotoSetting";
 
 type Listing = {
   id: string;
@@ -198,6 +199,7 @@ export default function AdminPage() {
   const [cadastralNumber, setCadastralNumber] = useState("");
   const [reviewTarget, setReviewTarget] = useState<{id:string;identity:string;verified:boolean}|null>(null);
   const [savedFeatures, setSavedFeatures] = useState<Record<string, unknown>>({});
+  const [livePhotoEnabled, setLivePhotoEnabled] = useState(true);
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
   const [complex, setComplex] = useState("");
@@ -600,6 +602,7 @@ export default function AdminPage() {
       setLocation(readPropertyLocation("location" in featureData ? featureData.location : linked?.payload?.location));
       const supplied=linked?.payload?.cadastral_number;
       setCadastralNumber(typeof supplied==="string"?supplied:"");
+      setLivePhotoEnabled(featureData.live_photo_enabled !== false);
       setTitle(data.title ?? "");
       setUrgency(
         featureData.urgency === "urgent" || featureData.urgency === "flexible" || featureData.urgency === "standard"
@@ -669,6 +672,7 @@ export default function AdminPage() {
     setFiles([]);
     setTitle(""); setUrgency("standard"); setCategory("apartment-sale"); setDistrict(""); setAddress("");
     setLocation(null); setCadastralNumber(""); setSavedFeatures({});
+    setLivePhotoEnabled(true);
     setLandmark(""); setComplex(""); setRooms(""); setArea("");
     setFloor(""); setTotalFloors(""); setPrice(""); setCondition("");
     setLayout(""); setDescription(""); setSellerName(""); setSellerPhone(AGENCY_PHONE);
@@ -834,6 +838,7 @@ export default function AdminPage() {
           description: description || null,
           features: {
             ...savedFeatures,
+            live_photo_enabled: livePhotoEnabled,
             location,
             smart_location: locationData(district),
             layout: layout || null,
@@ -970,6 +975,7 @@ export default function AdminPage() {
       setLocation(null);
       setCadastralNumber("");
       setSavedFeatures({});
+      setLivePhotoEnabled(true);
       setAddress("");
       setLandmark("");
       setComplex("");
@@ -1569,6 +1575,10 @@ export default function AdminPage() {
               )}
               Сохранено: {existingPhotos.length}; новых выбрано: {files.length}; максимум 20.
             </p>
+            <div className="mt-4">
+              <LivePhotoSetting enabled={livePhotoEnabled} onChange={setLivePhotoEnabled} disabled={busy}
+                file={existingPhotos.length ? undefined : files[0]} url={existingPhotos[0]?.url} />
+            </div>
             {existingPhotos.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {existingPhotos.map((photo, index) => (

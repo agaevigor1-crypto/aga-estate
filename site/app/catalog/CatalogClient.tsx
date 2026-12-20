@@ -24,6 +24,7 @@ import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
+import LiveListingPhoto from "../components/LiveListingPhoto";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -228,7 +229,7 @@ export default function CatalogClientPage({
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="relative aspect-[5/4] bg-[#f3eaed]">
                     {property.photos[0] ? (
-                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-contain" loading="lazy" />
+                      <LiveListingPhoto src={property.photos[0]} alt={property.title} className="h-full" enabled={property.livePhotoEnabled} />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>
                     )}
