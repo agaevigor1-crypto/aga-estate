@@ -15,10 +15,15 @@ import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { matchesFilters, readFilters } from "../catalog/filters";
 import { readSavedSearches } from "../catalog/saved-searches";
-import { tashkentDistricts } from "../lib/districts";
+import { ListingLocation } from "../components/LocationFields";
+import { locationData, regions, resolveLocation } from "../lib/location";
+import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
+import { PropertyLocationField } from "../components/PropertyMap";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
+  location?: PropertyLocation | null;
+  cadastral_number?: string;
   title: string; category: "sale" | "rent" | "newbuild" | "houses"; district: string; complex: string;
   rooms: string; area: string; floor: string; totalFloors: string; price: string; phone: string;
   address: string; landmark: string; description: string;
@@ -236,7 +241,11 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setTouchedFields([]);
     draftId.current = null;
     setEditing(item);
-    setDraft({ ...emptyDraft, ...item?.payload });
+    setDraft({
+      ...emptyDraft, ...item?.payload,
+      district: item?.payload.district ?? "",
+      location: readPropertyLocation(item?.payload.location),
+    });
     setCondition(item?.payload.condition ?? "");
     setLayout(item?.payload.layout ?? "");
     setMortgageAvailable(Boolean(item?.payload.mortgage_available));
@@ -267,7 +276,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
       if (!user || (!user.email_confirmed_at && !user.phone_confirmed_at)) { setError("Войдите и подтвердите email или телефон."); return; }
       userId = user.id;
       const id = target?.id ?? (draftId.current ??= crypto.randomUUID());
-      const payload = { ...draft, phone: draft.phone.trim(), district: draft.district.trim(),
+      const payload = { ...draft, phone: draft.phone.trim(), district: regions.some(r=>r.id===draft.district) ? "" : resolveLocation(draft.district)?.label ?? draft.district.trim(),
+        smart_location: locationData(draft.district),
         poster_type: posterType, amenities, condition, layout,
         mortgage_available: mortgageAvailable, mortgage_amount: mortgageAvailable ? mortgageAmount : "" };
       if (action === "submit" && mortgageAvailable && mortgageAmount.trim() !== "" &&
@@ -323,7 +333,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     const first = Object.keys(errors)[0];
     setShowFieldErrors(Boolean(first));
     if (first) {
-      const field = event.currentTarget.elements.namedItem(first);
+      const field = event.currentTarget.elements.namedItem(first === "district" ? (draft.district === regions[1].id ? "city" : draft.district ? "district" : "region") : first);
       if (field instanceof HTMLElement) field.focus();
       return;
     }
@@ -429,14 +439,19 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <label className="text-sm sm:col-span-2">{txt("Заголовок", "Sarlavha", "Title")} *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
             <label className="text-sm">{txt("Тип объявления", "E’lon turi", "Listing type")}<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
             <label className="text-sm">{txt("Цена, у.е.", "Narxi, sh.b.", "Price, USD")} *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
+            <ListingLocation className={inputClass + " min-h-12 appearance-auto touch-manipulation"} value={draft.district} change={district=>setDraft({...draft,district,location:null})} />
+            {fieldMessage("district")}
             <label className="text-sm">{txt("Жилой комплекс", "Turar joy majmuasi", "Residential complex")}<input className={inputClass} value={draft.complex} onChange={(e) => setDraft({ ...draft, complex: e.target.value })} /></label>
-            <label className="text-sm">{txt("Район", "Tuman", "District")} *<select name="district" aria-invalid={Boolean(fieldErrors.district)} aria-describedby={fieldErrors.district ? "listing-error-district" : undefined} className={inputClass + " min-h-12 appearance-auto touch-manipulation"} required value={draft.district} onChange={(e) => setDraft({ ...draft, district: e.target.value })}><option value="">{txt("Выберите район", "Tumanni tanlang", "Select a district")}</option>{tashkentDistricts.map((district) => <option key={district.slug} value={district.name}>{district.name}</option>)}</select>{fieldMessage("district")}</label>
             <label className="text-sm">{txt("Комнат", "Xonalar", "Bedrooms")}<input className={inputClass} type="number" min="0" value={draft.rooms} onChange={(e) => setDraft({ ...draft, rooms: e.target.value })} /></label>
             <label className="text-sm">{txt("Площадь, м²", "Maydon, m²", "Area, m²")} *<input name="area" aria-invalid={Boolean(fieldErrors.area)} aria-describedby={fieldErrors.area ? "listing-error-area" : undefined} className={inputClass} type="number" min="0.01" step="0.01" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />{fieldMessage("area")}</label>
             <label className="text-sm">{txt("Этаж", "Qavat", "Floor")} *<input name="floor" aria-invalid={Boolean(fieldErrors.floor)} aria-describedby={fieldErrors.floor ? "listing-error-floor" : undefined} className={inputClass} type="number" min="0" value={draft.floor} onChange={(e) => setDraft({ ...draft, floor: e.target.value })} />{fieldMessage("floor")}</label>
             <label className="text-sm">{txt("Этажность дома", "Uy qavatlari", "Total floors")} *<input name="totalFloors" aria-invalid={Boolean(fieldErrors.totalFloors)} aria-describedby={fieldErrors.totalFloors ? "listing-error-totalFloors" : undefined} className={inputClass} type="number" min="0" value={draft.totalFloors} onChange={(e) => setDraft({ ...draft, totalFloors: e.target.value })} />{fieldMessage("totalFloors")}</label>
             <label className="text-sm">{txt("Адрес", "Manzil", "Address")}<input className={inputClass} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></label>
             <label className="text-sm">{txt("Ориентир", "Mo‘ljal", "Landmark")}<input className={inputClass} value={draft.landmark} onChange={(e) => setDraft({ ...draft, landmark: e.target.value })} /></label>
+            <label className="text-sm">{txt("Кадастровый номер (для модератора, необязательно)", "Kadastr raqami (ixtiyoriy)", "Cadastral number (optional)")}
+              <input className={inputClass} maxLength={48} value={draft.cadastral_number ?? ""} onChange={(e) => setDraft({ ...draft, cadastral_number: e.target.value })} />
+            </label>
+            <PropertyLocationField value={draft.location ?? null} onChange={(location) => setDraft((current) => ({ ...current, location }))} />
             <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">{txt("Кто размещает объявление?", "E’lonni kim joylashtiryapti?", "Who is posting this listing?")}</legend>
               <div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "owner"} onChange={() => setPosterType("owner")} />{txt("Собственник", "Mulk egasi", "Owner")}</label>
                 <label className="flex items-center gap-2"><input type="radio" name="posterType" checked={posterType === "realtor"} onChange={() => setPosterType("realtor")} />{txt("Риелтор", "Rieltor", "Agent")}</label></div>
