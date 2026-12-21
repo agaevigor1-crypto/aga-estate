@@ -6,6 +6,20 @@ try {
     $env:BOT_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
     $env:ADMIN_CHAT_ID = $config.AdminChatId
     $env:CHANNEL_ID = $config.ChannelId
+    $sitePath = Join-Path $homeDir 'site-config.xml'
+    if (Test-Path -LiteralPath $sitePath) {
+        try {
+            $site = Import-Clixml -LiteralPath $sitePath
+            $env:PUBLISHER_SUPABASE_URL = $site.Project
+            $env:PUBLISHER_SUPABASE_KEY = $site.PublicKey
+            $env:PUBLISHER_SITE_EMAIL = $site.Email
+            $env:PUBLISHER_SITE_PASSWORD = [System.Net.NetworkCredential]::new('', $site.Password).Password
+            $env:PUBLISHER_OWNER_ID = $site.OwnerId
+        } catch {
+            Remove-Item Env:PUBLISHER_OWNER_ID -ErrorAction SilentlyContinue
+            Write-Warning 'Website publishing disabled. Check site-config.xml.'
+        }
+    }
     $env:PUBLISHER_DB = Join-Path $homeDir 'data/publisher.sqlite'
     $env:PUBLISHER_CATALOG_SCAN = '1'
     $env:PUBLISHER_READY_FILE = Join-Path $homeDir 'publisher-ready.json'
@@ -43,6 +57,7 @@ try {
     }
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
+    Remove-Item Env:PUBLISHER_SITE_PASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:BOT_TOKEN -ErrorAction SilentlyContinue
 }
 exit $code

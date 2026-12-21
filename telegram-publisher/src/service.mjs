@@ -1,3 +1,5 @@
+import { createSiteDialog, siteButton, siteOwner } from './site-dialog.mjs';
+import { createSitePublisher, siteConfig } from './site-publish.mjs';
 import { channelEdit, matchesChannel } from './listing-tags.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -75,12 +77,13 @@ async function api(method,body={},timeout=15000) {
   }
   return result.result;
 }
-async function send(chat_id,text,reply_markup) {
-  try { return await api('sendMessage',{chat_id,text,...(reply_markup?{reply_markup}:{})}); }
+async function send(chat_id,text,reply_markup,protect = false) {
+  const message = {chat_id,text,reply_markup,protect_content:protect};
+  try { return await api('sendMessage',message); }
   catch(e) {
     if(e.code===429&&e.retryAfter&&e.retryAfter<=30) {
       await wait(e.retryAfter*1000);
-      return api('sendMessage',{chat_id,text,...(reply_markup?{reply_markup}:{})});
+      return api('sendMessage',message);
     }
     throw e;
   }
@@ -89,6 +92,13 @@ function getState(chat) {
   const row=getChat.get(String(chat));
   try { return row?JSON.parse(row.state):fresh(); } catch { return fresh(); }
 }
+const owner = siteOwner(admin, process.env.PUBLISHER_OWNER_ID);
+const handleSite = createSiteDialog({
+  db, owner, send, getState,
+  getSubmission: id => getSubmission.get(id),
+  publish: owner && createSitePublisher({config:siteConfig(), api, token}),
+});
+
 async function photos(chat,files,caption='') {
   if(!files.length) return;
   if(files.length===1) return api('sendPhoto',{chat_id:chat,photo:files[0],...(caption?{caption}:{})});
@@ -107,6 +117,12 @@ async function sendContent(chat,s) {
 }
 async function show(chat,s,error='',render=false) {
   const v=view(s,error,{phone:phoneFor(chat),moderation:moderation()});
+  const personal = chat === owner && s.stage === 'review';
+  if (personal) {
+    const rows = v.reply_markup.inline_keyboard;
+    if (!moderation()) rows[0][0].text = 'Опубликовать в канале';
+    rows.splice(1, 0, [siteButton('own:' + s.rev)]);
+  }
   if(s.stage==='review'&&render&&!error) {
     try { await sendContent(chat,s); }
     catch {
@@ -116,7 +132,7 @@ async function show(chat,s,error='',render=false) {
       return;
     }
   }
-  return send(chat,v.text,v.reply_markup);
+  return send(chat,v.text,v.reply_markup,personal);
 }
 function moderationKeyboard(id) {
   return {inline_keyboard:[[
@@ -128,7 +144,11 @@ async function review(id) {
   const row=getSubmission.get(id);
   if(!row) return;
   await sendContent(admin,JSON.parse(row.state));
-  await send(admin,'Заявка '+id,row.status==='pending'?moderationKeyboard(id):undefined);
+  const keyboard = row.status === 'pending' ? moderationKeyboard(id) : {inline_keyboard:[]};
+  if (owner && ['pending','published','publish_uncertain'].includes(row.status)) {
+    keyboard.inline_keyboard.push([siteButton('row:' + id)]);
+  }
+  await send(admin,'Заявка '+id,keyboard.inline_keyboard.length ? keyboard : undefined,Boolean(owner));
 }
 async function publish(id) {
   const row=getSubmission.get(id);
@@ -153,7 +173,8 @@ async function publish(id) {
     saveChat.run(row.chat,JSON.stringify({...current,delivery}));
   const text=delivery==='published'?'Объявление опубликовано в канале.':
     'Не удалось подтвердить публикацию. Проверьте канал перед повтором.';
-  await send(row.chat,text).catch(()=>console.error('Publication notification failed.'));
+  const actions = row.chat === owner ? {inline_keyboard:[[siteButton('row:' + id)]]} : undefined;
+  await send(row.chat,text,actions,Boolean(actions)).catch(()=>console.error('Publication notification failed.'));
 }
 async function moderate(q) {
   if(String(q.message?.chat?.id||'')!==admin||String(q.from?.id)!==admin) return;
@@ -227,6 +248,10 @@ async function processUpdate(u) {
     markSeen.run(u.update_id);
     return;
   }
+  if (await handleSite(u)) {
+    markSeen.run(u.update_id);
+    return;
+  }
   const q=u.callback_query;
   if(q?.data?.startsWith('mod:')) {
     await moderate(q);
@@ -237,6 +262,11 @@ async function processUpdate(u) {
   if(!m||m.chat?.type!=='private') { markSeen.run(u.update_id); return; }
   const chat=String(m.chat.id),text=m.text||'';
   const isAdmin=chat===admin&&String(m.from?.id)===admin&&!q;
+  if (isAdmin && text === '/myid') {
+    await send(chat,'Ваш Telegram ID · ' + chat, undefined, true);
+    markSeen.run(u.update_id);
+    return;
+  }
   if(isAdmin&&/^\/moderation(?:@\w+)?(?:\s|$)/i.test(text)) {
     const arg=text.trim().split(/\s+/)[1]?.toLowerCase();
     if(arg==='on'||arg==='off') setMeta.run('moderation',arg);
