@@ -1,0 +1,127 @@
+{
+  "name": "AGA Estate Publisher",
+  "version": "1.5.0",
+  "entry": "src/service.mjs",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "C2265696563B1769A00BC79AEDF9C7CDA5BC1C7EEACF0C73560B3EB7757AC30C"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "A79691A93B46E49CE460C26EF22AFCC03D6ECA1E63BF2EDBC20E96159510F6C9"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "E2B3B69152C88A60D596C2C14C67396549A88FB28CBABBBF9D3AE7B925980A74"
+    },
+    {
+      "path": "configure-site.ps1",
+      "sha256": "81172FC8518FD2F2948311F25B10D8933319F46591FF638C699AD1109D3D7D1B"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "04F037FB1F61A39AB95AAB830EB8C4A9648234BE6A891D5A5453AB1CD85C9BF6"
+    },
+    {
+      "path": "install.ps1",
+      "sha256": "1A8B0D643A9EB355D9C6B0BBC28A74F934CB1FD48ECEDD2BA0FB71F6AAB97E57"
+    },
+    {
+      "path": "package.json",
+      "sha256": "09EB2E5FBAC4C893ABB6B15991A627C458C079CEA2C68E4EF94F9F2D1BCEB225"
+    },
+    {
+      "path": "README.md",
+      "sha256": "109A2FF57CDBCA37EF3A74237FCC43BF1A53F82986A134764373A23EA746D3E7"
+    },
+    {
+      "path": "run.ps1",
+      "sha256": "53B8891F51A5DC216974D486AF89DFFD7AF3B8DBD85AE1E224D2A784EBBC2426"
+    },
+    {
+      "path": "src/catalog-scan.mjs",
+      "sha256": "12306D7CE247FDEBB59C7B4CC99DDAEF56D13AD5D03F97504F828130B67C91BF"
+    },
+    {
+      "path": "src/catalog-seed.json",
+      "sha256": "A5D9747CA3E6D66520B34DACEC12E01C32998B5D2CC80988769E02E6C3A546B6"
+    },
+    {
+      "path": "src/catalog.mjs",
+      "sha256": "B311622CED504043989E23FC5F25421D5F8035C341EB2FCAFE6DC27FE5D08768"
+    },
+    {
+      "path": "src/check-site.mjs",
+      "sha256": "5A901E8A83EEBF4D2CF46BC73E636268942B779D33D10B02C60BAE5B6115311D"
+    },
+    {
+      "path": "src/dialog.mjs",
+      "sha256": "1B1819FE997BA5DF7D99C754F8F008686222875DEAAD4C9395809F876DE5F0D9"
+    },
+    {
+      "path": "src/listing-tags.mjs",
+      "sha256": "C9F178403A15A4FC94C20A241D00E998AC9E0EA462835E7E1F7D5F5ECC68853B"
+    },
+    {
+      "path": "src/service.mjs",
+      "sha256": "2B588BD2773A5800D910CE87EBD6DD6B45EEA8B517DE4AF6CB174F57158811D9"
+    },
+    {
+      "path": "src/site-dialog.mjs",
+      "sha256": "B9272BF79EAD554B661A36DA815C7A01EB8CB2E128953958829C30ACBED0C2E8"
+    },
+    {
+      "path": "src/site-publish.mjs",
+      "sha256": "116797A77DEFD646E6637FB86E740D057E0B841F1BE427DDF2F76B3D3936AC95"
+    },
+    {
+      "path": "test/catalog-flow.test.mjs",
+      "sha256": "7E9A95C2871DC811D5F321BCB74FA12566D317E95F7AEA4FADCEC4FFF00493B7"
+    },
+    {
+      "path": "test/catalog.test.mjs",
+      "sha256": "19B6516F071FACCFD9EF351A3F67114F5B8B261028A79BA964245F6E505AD0F6"
+    },
+    {
+      "path": "test/dialog.test.mjs",
+      "sha256": "5B5DBC8E7398912F22C7C08B7A55B4A264112160CD3AA9C5D975AB1D7B2A4414"
+    },
+    {
+      "path": "test/flow.test.mjs",
+      "sha256": "68459617E9AE1CD959026AE2DB41FF928A77640E814638EC5910B90D8BD55860"
+    },
+    {
+      "path": "test/listing-tags.test.mjs",
+      "sha256": "4528091C0C22EC4AD089D9B067C640234D9E424F69DD3323B6CADC4DCCF5B63A"
+    },
+    {
+      "path": "test/mock-catalog.mjs",
+      "sha256": "3AD176DF0752CA8F4EC89B8476452429395937A03197AA4EE1B8E62FA1EFAFEF"
+    },
+    {
+      "path": "test/mock-flow.mjs",
+      "sha256": "B4AE6F9034FA8532DCDE767274052F2EA958C464EFAF399D8C6000B0D877431C"
+    },
+    {
+      "path": "test/mock-telegram.mjs",
+      "sha256": "F1BFA37E54F1AE5291062E7A04F1512B743F5FB1DC86F0314FA4727B814A445E"
+    },
+    {
+      "path": "test/service.test.mjs",
+      "sha256": "0546582336E5314512095C179BAA25B33724C4DE6AF4016A8B0ED12AAE8C20F5"
+    },
+    {
+      "path": "test/site-dialog.test.mjs",
+      "sha256": "5DBA152EA723A70375977B4502E3E76593797D5E23A532574E164FC17F31064B"
+    },
+    {
+      "path": "test/site-flow.test.mjs",
+      "sha256": "D1A80ACA3F3D7808558B6D74C8EDFD4D060CF7E87DDF1CF309C999B1CF9B0A38"
+    },
+    {
+      "path": "test/site-publish.test.mjs",
+      "sha256": "6D104B5D521E9EB1D7F794B91026D82C5705FE450283AC3DEDE0D6B9773F73EE"
+    }
+  ]
+}
