@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (body.action === "reset" && body.confirm === "checked-instagram") {
       const { data, error } = await newsDb().from("instagram_news_drafts")
         .update({ status: "draft", request_id: null, post_url: null, updated_at: new Date().toISOString() })
-        .eq("id", body.id).eq("status", "uncertain").select("id").maybeSingle();
+        .eq("id", body.id).eq("status", "uncertain").is("post_url", null).select("id").maybeSingle();
       if (error || !data) return reply({ error: "Запись уже изменилась." }, 409);
       return reply({ ok: true });
     }

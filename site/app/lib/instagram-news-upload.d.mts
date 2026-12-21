@@ -4,3 +4,4 @@ export function sendInstagramUpload(input: {
 }, fetcher?: typeof fetch): Promise<{ ok: boolean; status: number; result: {
   success?: boolean; request_id?: string; results?: unknown; status?: string;
 } }>;
+export function checkRecordedLinks(key: string, url: string | null, draft: { id: string; source_url: string }, fetcher?: typeof fetch): Promise<boolean | null>;
