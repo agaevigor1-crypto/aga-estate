@@ -183,7 +183,13 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               {t.categories.map((item, index) => (
                 <button
                   key={item}
-                  onClick={() => setCategory(types[index])}
+                  onClick={() => {
+                    const selected = types[index];
+                    setCategory(selected);
+                    if (selected === "sale" && window.matchMedia("(width < 640px)").matches) {
+                      openCatalog(selected);
+                    }
+                  }}
                   className={`rounded-xl border px-3 py-4 text-sm transition ${
                     category === types[index]
                       ? "border-[#d6a1af] bg-[#651b2d] text-white"
