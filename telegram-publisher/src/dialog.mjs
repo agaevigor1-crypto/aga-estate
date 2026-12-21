@@ -1,3 +1,4 @@
+import { taggedListing } from './listing-tags.mjs';
 import { randomBytes } from 'node:crypto';
 
 export const districts = ['Алмазарский','Бектемирский','Мирабадский','Мирзо-Улугбекский','Сергелийский','Учтепинский','Чиланзарский','Шайхантахурский','Юнусабадский','Яккасарайский','Яшнабадский','Янгихаётский'];
@@ -47,8 +48,9 @@ export function preview(s) {
     const districtIndex=districts.indexOf(v.district);
     const hasDistrict=districtIndex>=0&&norm(raw).includes(norm(short[districtIndex]));
     const hasRooms=v.rooms&&new RegExp('(?:^|\\D)'+v.rooms+'[\\s-]*комнат','i').test(raw);
-    return [raw,v.district&&!hasDistrict&&'📍 '+v.district+' район',
+    const text = [raw,v.district&&!hasDistrict&&'📍 '+v.district+' район',
       v.rooms&&!hasRooms&&'Комнат: '+v.rooms].filter(Boolean).join('\n');
+    return taggedListing(text, v.rooms);
   }
   const v=s.values;
   const lines=[
@@ -62,12 +64,7 @@ export function preview(s) {
     v.description&&'\n'+v.description,
     v.contact&&'📞 '+v.contact
   ].filter(Boolean);
-  const n=Number(v.rooms);
-  if(Number.isInteger(n)&&n>=1&&n<=20) {
-    const word=n===1?'комната':n>=2&&n<=4?'комнаты':'комнат';
-    lines.push('\n#'+n+word+'@orient_luxury_uz');
-  }
-  return lines.join('\n');
+  return taggedListing(lines.join('\n'), v.rooms);
 }
 export function view(s,error='',options={}) {
   const button=(text,action)=>({text,callback_data:'aga:'+s.rev+':'+action});
