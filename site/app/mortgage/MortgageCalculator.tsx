@@ -8,7 +8,7 @@ import { calculateMortgage } from "./calculation";
 import { downloadMortgageCsv, downloadMortgagePdf, type MortgageReport, type ReportLabels } from "./download-report";
 import { type MortgageProgram, type RateRule } from "./programs";
 import { formatSheetDate, type MortgageSettings } from "./program-settings";
-import { minimumDeposit, loanCosts, stale, findTariff, paymentSchedule, quoteMortgage, requiredDown, type MortgageInputs, type MortgageQuote } from "./mortgage-rules";
+import { loanAmount, minimumDeposit, loanCosts, stale, findTariff, paymentSchedule, quoteMortgage, requiredDown, type MortgageInputs, type MortgageQuote } from "./mortgage-rules";
 
 const field = "mt-2 w-full rounded-xl border border-[#dfccd3] bg-white px-3 py-3 outline-none focus:border-[#781e38] focus:ring-1 focus:ring-[#781e38]";
 const panel = "rounded-2xl border border-[#eadde1] bg-white p-5 sm:p-6";
@@ -66,7 +66,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
     basis === "price" ? downNumber / amountNumber * 100 : downNumber / (amountNumber + downNumber) * 100;
   const price = basis === "price" ? amountNumber :
     downPercent < 100 ? amountNumber / (1 - downPercent / 100) : NaN;
-  const loan = price * (1 - downPercent / 100);
+  const loan = loanAmount(price, downPercent);
   const input: MortgageInputs = {
     price, downPercent, months: number(months), phase, coBorrower, income,
     cbuRate: number(cbuRate), refinanceRate: refinanceRate.trim() ? number(refinanceRate) : null,
@@ -477,7 +477,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
 
                 {!program.source && !program.userProvided && <p className="text-[#6c525d]">{t("Ранее внесённая таблица. Уточните тариф у банка.", "Avval kiritilgan jadval. Tarifni bankdan aniqlang.", "Previously entered tariff table. Confirm terms with the bank.")}</p>}
                 {quote?.status === "ok" && <div className="space-y-1">
-                  {quote.parts.map((part, index) => <p key={index}>{t("Часть кредита", "Kredit qismi", "Loan portion")} {money(part.amount)} · {pct(part.rate)} · {part.months} {t("мес.", "oy", "mo.")} · {money(part.payment)} / {t("мес.", "oy", "mo.")}</p>)}
+                  {quote.parts.map((part, index) => <p key={index}>{t("Часть кредита", "Kredit qismi", "Loan portion")} {money(part.amount)} · {pct(part.rate)} · {part.months} {t("мес.", "oy", "mo.")} · {money(part.payment)} / {t("мес.", "oy", "mo.")} · {t("Проценты за срок", "Muddatdagi foizlar", "Total interest")} {money(part.interest)}</p>)}
                   <p>{t("Проценты за срок", "Muddatdagi foizlar", "Total interest")}: {money(quote.interest)}</p>
                 </div>}
               </div>}
@@ -506,7 +506,7 @@ export default function MortgageCalculator({ initialPrice, initialCurrency, sett
             <input className={field} type="number" min="0" max="100" step="0.01" value={manualRate} onChange={(event) => setActiveRate(event.target.value)} />
           </label> : <div className="mt-3 text-sm">
             <p className="font-semibold">{t("Ставка по введённому взносу", "Kiritilgan to‘lov bo‘yicha stavka", "Rate for the entered down payment")}</p>
-            {effectiveQuote?.status === "ok" ? effectiveQuote.parts.map((part, i) => <p key={i} className="mt-1 text-[#4b3540]">{pct(part.rate)} · {money(part.amount)}</p>)
+            {effectiveQuote?.status === "ok" ? effectiveQuote.parts.map((part, i) => <p key={i} className="mt-1 text-[#4b3540]">{pct(part.rate)} · {money(part.amount)} · {part.months} {t("мес.", "oy", "mo.")} · {money(part.payment)} / {t("мес.", "oy", "mo.")} · {t("Проценты за срок", "Muddatdagi foizlar", "Total interest")} {money(part.interest)}</p>)
               : <p className="mt-1 text-amber-900">{active.quote ? reasonText(active.quote) : ""}</p>}
           </div>}
           {manualRate !== undefined && <p className="mt-2 text-xs text-[#6c525d]">{t("Ручная ставка применяется ко всей сумме кредита. Уточните её в банке.",

@@ -59,8 +59,14 @@ export function findTariff(program: MortgageProgram, input: MortgageInputs): Mor
   ).sort((a, b) => b.minDown - a.minDown || (a.months ?? Infinity) - (b.months ?? Infinity))[0];
 }
 
+// Normalize once to tiyin before comparing caps or splitting principal.
+// Percentages reconstructed from a cash deposit can straddle an exact threshold.
+export function loanAmount(price: number, downPercent: number) {
+  return Math.round((price - price * downPercent / 100) * 100) / 100;
+}
+
 export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): MortgageQuote {
-  const loan = input.price * (1 - input.downPercent / 100);
+  const loan = loanAmount(input.price, input.downPercent);
   const empty = { loan, parts: [], payment: 0, interest: 0, maxRate: 0 };
   const fail = (reason: MortgageQuote["reason"], required?: number): MortgageQuote =>
     ({ ...empty, status: "ineligible", reason, requiredDown: required });
@@ -79,7 +85,7 @@ export function quoteMortgage(program: MortgageProgram, input: MortgageInputs): 
   if (program.minMonths !== undefined && input.months < program.minMonths) return fail("term");
   const tariff = findTariff(program, input);
   if (!tariff) return fail("term");
-  if (loan > Math.min(program.maxLoan ?? Infinity, tariff.maxLoan ?? Infinity) + 0.01) return fail("limit");
+  if (loan > Math.min(program.maxLoan ?? Infinity, tariff.maxLoan ?? Infinity)) return fail("limit");
   if (loan < (program.minLoan ?? 0)) return fail("minimum");
   let rule = tariff[input.phase];
   if (input.income === "self-employed" && program.selfEmployedRate !== undefined) rule = { base: program.selfEmployedRate };
