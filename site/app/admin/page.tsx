@@ -223,7 +223,10 @@ export default function AdminPage() {
   const [currencyChecked, setCurrencyChecked] = useState(true);
   const [roomReview, setRoomReview] = useState("");
   const [originals, setOriginals] = useState<File[]>([]);
-  const [pendingJoymeeDraft, setPendingJoymeeDraft] = useState<{key:string; draft:JoymeeImportDraft} | null>(null);
+  // The extension may retry a delivery. A new delivery of the same property is allowed.
+  const acceptedJoymeeKeys = useRef(new Set<string>());
+  const [joymeeQueue, setJoymeeQueue] = useState<{key: string; draft: JoymeeImportDraft}[]>([]);
+  const pendingJoymeeDraft = joymeeQueue[0];
   const [joymeeSourceKey, setJoymeeSourceKey] = useState("");
   const [autoSubmitJoymee, setAutoSubmitJoymee] = useState(false);
 
@@ -349,14 +352,18 @@ export default function AdminPage() {
       const draft = event.data.draft as JoymeeImportDraft | undefined;
       if (typeof key !== "string" || !draft || !draft.data || !Array.isArray(draft.images) ||
           draft.images.length < 1 || draft.images.length > 10 || typeof draft.sourceKey !== "string") return;
-      setPendingJoymeeDraft({key, draft});
+      if (key && acceptedJoymeeKeys.current.has(key)) {
+        window.postMessage({type:"AGA_JOYMEE_DRAFT_ACCEPTED", key}, window.location.origin);
+        return;
+      }
+      setJoymeeQueue(queue => queue.some(item => item.key === key) ? queue : [...queue, {key, draft}]);
     };
     window.addEventListener("message", receiveJoymeeDraft);
     return () => window.removeEventListener("message", receiveJoymeeDraft);
   }, []);
 
   useEffect(() => {
-    if (!pendingJoymeeDraft || !loggedIn || !itemsLoaded || busy || importing) return;
+    if (!pendingJoymeeDraft || !loggedIn || !itemsLoaded || busy || importing || joymeeSourceKey) return;
     const {key, draft} = pendingJoymeeDraft;
     const value = (name:string) => String(draft.data[name] ?? "").trim();
     const importedTitle = value("title");
@@ -364,17 +371,6 @@ export default function AdminPage() {
     const importedFloor = value("floor");
     const importedFloors = value("floors");
     const importedPrice = value("price");
-    const duplicate = items.some(item =>
-      item.features?.joymee_source_key === draft.sourceKey ||
-      (item.title.trim().toLocaleLowerCase("ru") === importedTitle.toLocaleLowerCase("ru") &&
-       Number(item.price) === Number(importedPrice) && Number(item.area) === Number(importedArea))
-    );
-    if (duplicate) {
-      setNotice("Joymee: такое объявление уже есть в каталоге. Повторная публикация отменена.");
-      setPendingJoymeeDraft(null);
-      window.postMessage({type:"AGA_JOYMEE_DRAFT_ACCEPTED", key}, window.location.origin);
-      return;
-    }
     (async () => {
       setImporting(true);
       setImportNotice("Joymee: проверяю и обрабатываю фотографии…");
@@ -426,15 +422,16 @@ export default function AdminPage() {
         setJoymeeSourceKey(draft.sourceKey);
         setNotice("Joymee: объявление и фото перенесены в кабинет. Проверяю обязательные поля перед публикацией…");
         setAutoSubmitJoymee(true);
-        setPendingJoymeeDraft(null);
+        if (key) acceptedJoymeeKeys.current.add(key);
         window.postMessage({type:"AGA_JOYMEE_DRAFT_ACCEPTED", key}, window.location.origin);
       } catch (error) {
         setNotice("Joymee: не удалось обработать импорт. " + (error instanceof Error ? error.message : "Повторите передачу из Joymee."));
       } finally {
+        setJoymeeQueue(queue => queue.filter(item => item.key !== key));
         setImporting(false); setImportNotice("");
       }
     })();
-  }, [pendingJoymeeDraft, loggedIn, itemsLoaded, busy, importing, items]);
+  }, [pendingJoymeeDraft, loggedIn, itemsLoaded, busy, importing, joymeeSourceKey]);
 
   useEffect(() => {
     if (!autoSubmitJoymee) return;
@@ -1072,6 +1069,8 @@ export default function AdminPage() {
 
   async function logout() {
     await supabase.auth.signOut();
+    acceptedJoymeeKeys.current.clear();
+    setJoymeeQueue([]);
     setLoggedIn(false);
     setItems([]);
   }
