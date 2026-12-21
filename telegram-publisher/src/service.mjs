@@ -1,3 +1,4 @@
+import { channelEdit, matchesChannel } from './listing-tags.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -27,6 +28,9 @@ db.exec([
   'CREATE TABLE IF NOT EXISTS profiles (chat TEXT PRIMARY KEY, phone TEXT NOT NULL, shared_at INTEGER NOT NULL)',
   "INSERT OR IGNORE INTO meta VALUES('moderation','off')"
 ].join(';'));
+db.exec('CREATE TABLE IF NOT EXISTS album_captions (album TEXT PRIMARY KEY, message INTEGER NOT NULL)');
+const albumOwner = db.prepare('SELECT message FROM album_captions WHERE album=?');
+const saveAlbum = db.prepare('INSERT OR IGNORE INTO album_captions VALUES (?,?)');
 const getChat=db.prepare('SELECT state FROM chats WHERE id=?');
 const saveChat=db.prepare('INSERT OR REPLACE INTO chats(id,state) VALUES(?,?)');
 const getSubmission=db.prepare('SELECT * FROM submissions WHERE id=?');
@@ -38,6 +42,10 @@ const setMeta=db.prepare('INSERT OR REPLACE INTO meta VALUES(?,?)');
 const seen=db.prepare('SELECT id FROM seen WHERE id=?');
 const markSeen=db.prepare('INSERT OR IGNORE INTO seen(id) VALUES(?)');
 const putInbox=db.prepare('INSERT OR IGNORE INTO inbox(id,chat,payload) VALUES(?,?,?)');
+// During downtime Telegram may queue several versions of a single post.
+const discardOlderPost = db.prepare(`DELETE FROM inbox WHERE chat=? AND id<? AND
+  coalesce(json_extract(payload,'$.channel_post.message_id'),
+           json_extract(payload,'$.edited_channel_post.message_id'))=?`);
 const removeInbox=db.prepare('DELETE FROM inbox WHERE id=?');
 const moderation=()=>getMeta.get('moderation')?.value!=='off';
 const catalog=createCatalog(db,JSON.parse(readFileSync(new URL('./catalog-seed.json',import.meta.url),'utf8')));
@@ -184,8 +192,41 @@ async function openSubmissionMenu(chat,updateId) {
   commitChat(chat,state,updateId);
   await show(chat,state);
 }
+async function processChannelPost(post) {
+  if (!matchesChannel(post, channel)) return;
+  const text = post.text || post.caption;
+  if (!text) return;
+  const album = post.media_group_id && post.chat.id + ':' + post.media_group_id;
+  const owner = album && albumOwner.get(album);
+  if (owner && owner.message !== post.message_id) return;
+
+  const listing = classify(text, post.message_id);
+  const edit = channelEdit(post);
+  if (!listing && !edit) return;
+  if (album) saveAlbum.run(album, post.message_id);
+  if (listing) catalog.add(listing);
+  if (!edit) return;
+  try {
+    await api(edit.method, edit.params);
+  } catch (error) {
+    // An uneditable forward must not block the next listing or trigger a repost.
+    if (error.code === 400 || error.code === 403) {
+      console.error('Channel edit rejected:', post.message_id, error.code);
+      return;
+    }
+    if (error.retryAfter) await wait(error.retryAfter * 1000);
+    throw error;
+  }
+}
+
 async function processUpdate(u) {
   if(seen.get(u.update_id)) return;
+  const post = u.channel_post || u.edited_channel_post;
+  if (post) {
+    await processChannelPost(post);
+    markSeen.run(u.update_id);
+    return;
+  }
   const q=u.callback_query;
   if(q?.data?.startsWith('mod:')) {
     await moderate(q);
@@ -345,7 +386,7 @@ async function main() {
   while(!stopping) {
     try {
       drain();
-      const updates=await api('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query']},35000);
+      const updates=await api('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query','channel_post','edited_channel_post']},35000);
       if(!updates.length) continue;
       for(const u of updates.filter(u=>u.callback_query))
         api('answerCallbackQuery',{callback_query_id:u.callback_query.id},5000).catch(()=>{});
@@ -353,7 +394,9 @@ async function main() {
       db.exec('BEGIN IMMEDIATE');
       try {
         for(const u of updates) {
-          const chat=String(u.message?.chat?.id||u.callback_query?.message?.chat?.id||u.update_id);
+          const post = u.channel_post || u.edited_channel_post;
+          const chat=String(post?.chat?.id||u.message?.chat?.id||u.callback_query?.message?.chat?.id||u.update_id);
+          if (post) discardOlderPost.run(chat, u.update_id, post.message_id);
           putInbox.run(u.update_id,chat,JSON.stringify(u));
         }
         setMeta.run('offset',String(nextOffset));

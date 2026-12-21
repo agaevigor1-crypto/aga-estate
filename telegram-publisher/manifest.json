@@ -1,6 +1,6 @@
 {
   "name": "AGA Estate Publisher",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "entry": "src/service.mjs",
   "files": [
     {
@@ -25,11 +25,11 @@
     },
     {
       "path": "package.json",
-      "sha256": "40699AEA90ED6C83013C50F416C06DE92CC4789235B2486BA9B44EC2F16AB903"
+      "sha256": "CE9D038673590EC277F20A7F0C86109DCCA9ABCB053A600F5F778571936E4A85"
     },
     {
       "path": "README.md",
-      "sha256": "855531D5B1A9B1BECC5BCC8AC40150E0A80FAB0D9BB97D7F2E4D8B70B2C17FFA"
+      "sha256": "E327564CD8569ECC96B162CA109CB6ED9167CA608849B46606FB3BB840B507FF"
     },
     {
       "path": "run.ps1",
@@ -45,15 +45,19 @@
     },
     {
       "path": "src/catalog.mjs",
-      "sha256": "9A37EF93BD4B3710568F447EF68200E153E257B54E52A22B3A01263BD9238D7B"
+      "sha256": "B311622CED504043989E23FC5F25421D5F8035C341EB2FCAFE6DC27FE5D08768"
     },
     {
       "path": "src/dialog.mjs",
-      "sha256": "DED02B7B05BC269F62F8F9A33084EB41BE5854EB5F0676F9C7FB21BCE948BD6B"
+      "sha256": "7DB08D31CAF172D7E3BB31C8750F87926006F108CD3CEA5E63E1587263591930"
+    },
+    {
+      "path": "src/listing-tags.mjs",
+      "sha256": "C9F178403A15A4FC94C20A241D00E998AC9E0EA462835E7E1F7D5F5ECC68853B"
     },
     {
       "path": "src/service.mjs",
-      "sha256": "FDF832AC6750D9D5B088B707613ADF5743F260CC7AACC14BBDB61D8A6A02CFD3"
+      "sha256": "6FEF977F09EEDF4C5C3D092C4D009BC4A07A2DCD0F28F23BDB6FA14CF1135FBE"
     },
     {
       "path": "test/catalog-flow.test.mjs",
@@ -70,6 +74,10 @@
     {
       "path": "test/flow.test.mjs",
       "sha256": "68459617E9AE1CD959026AE2DB41FF928A77640E814638EC5910B90D8BD55860"
+    },
+    {
+      "path": "test/listing-tags.test.mjs",
+      "sha256": "4528091C0C22EC4AD089D9B067C640234D9E424F69DD3323B6CADC4DCCF5B63A"
     },
     {
       "path": "test/mock-catalog.mjs",

@@ -1,3 +1,4 @@
+import { detectRooms, housingType } from './listing-tags.mjs';
 import { randomBytes } from 'node:crypto';
 import { districts } from './dialog.mjs';
 
@@ -36,10 +37,7 @@ export function classify(text,id,roomHint=null) {
   const findDistrict=t=>aliases.findIndex(a=>a.some(x=>clean(t).includes(clean(x))));
   let di=findDistrict(preferred.join(' '));
   if(di<0) di=findDistrict(text);
-  const rm=text.match(/#(\d{1,2})комнат/iu)||text.match(/(\d{1,2})[\s-]*комнат(?:н|а|ы|ая|ые)/iu)||
-    text.match(/комнат(?:ы|ность)?\s*[:·–-]?\s*(\d{1,2})\b/iu)||
-    text.match(/(\d{1,2})\s*(?:хоналик|хонали|хона|xonal[i]?|rooms?\b)/iu);
-  const rooms=roomHint||(+rm?.[1]>0&&+rm?.[1]<=20?+rm[1]:null);
+  const rooms=roomHint || detectRooms(text);
   const am=text.match(/(\d+(?:[.,]\d+)?)\s*(?:м[²2]|кв\.?\s*м|кв\.?\s*метр|m[²2])/iu)||
     text.match(/площад[ььи]\s*[:·–-]?\s*(\d+(?:[.,]\d+)?)/iu);
   const area=number(am?.[1]);
@@ -47,7 +45,7 @@ export function classify(text,id,roomHint=null) {
     text.match(/(\d[\d \u00a0.,]{0,18})\s*(?:\$|usd|у\.?\s?е\.?)(?:\s|$)/iu);
   const price=number(pm?.[1]);
   const rent=/аренд|сда[еёю]|сдам|ижара|ijara|\brent\b|на[её]м/iu.test(text);
-  const newbuild=/новостро|#новостройки|жилой комплекс|(?:^|\s)жк\s|новый дом|novostroy|yangi (?:uy|qurilish)/iu.test(text);
+  const newbuild=housingType(text)==='новостройки';
   if(!rooms&&!area&&!/квартир|недвижимост|продажа|аренда|уй сотил|хонадон|дом прода/iu.test(text)) return null;
   return {id,district:di>=0?districts[di]:null,rooms,area,price,rent:+rent,newbuild:+newbuild};
 }
@@ -66,7 +64,7 @@ export function createCatalog(db,seed) {
     'CREATE TABLE IF NOT EXISTS catalog_sessions (chat TEXT PRIMARY KEY,state TEXT NOT NULL)');
   const put=db.prepare('INSERT INTO catalog_listings VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET '+
     'district=coalesce(excluded.district,district),rooms=coalesce(excluded.rooms,rooms),area=coalesce(excluded.area,area),'+
-    'price=coalesce(excluded.price,price),rent=max(excluded.rent,rent),newbuild=max(excluded.newbuild,newbuild)');
+    'price=coalesce(excluded.price,price),rent=max(excluded.rent,rent),newbuild=excluded.newbuild');
   const add=r=>put.run(r.id,r.district??null,r.rooms??null,r.area??null,r.price??null,r.rent||0,r.newbuild||0);
   const insert=db.prepare('INSERT OR IGNORE INTO catalog_listings VALUES (?,?,?,?,?,?,?)');
   for(const r of seed) insert.run(r.id,r.district??null,r.rooms??null,r.area??null,r.price??null,r.rent||0,r.newbuild||0);
