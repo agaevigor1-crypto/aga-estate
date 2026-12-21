@@ -119,3 +119,31 @@ test("schedule totals match the quoted loan and interest", () => {
   assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.principal, 0) - quote.loan) < 0.01);
   assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.interest, 0) - quote.interest) < 0.01);
 });
+
+const { minimumDeposit, loanCosts, stale } = require("./mortgage-rules.ts");
+const {validMortgageProgram} = require("./program-settings.ts");
+
+test("minimum down accounts for caps, tiers, strict inequalities and income",()=>{
+  assert.equal(minimumDeposit(program("hamkor-new-build"),input({price:800e6})),320e6);
+  assert.equal(minimumDeposit(program("ofb-nadezhnaya"),input()),120e6);
+  assert.equal(minimumDeposit({...program("hamkor-new-build"),tariffs:[program("hamkor-new-build").tariffs[1]]},input({price:500e6})),100000001);
+  assert.equal(minimumDeposit(program("ipoteka-maqul"),input({income:"self-employed"})),undefined);
+});
+test("zero rate and split loans cover exactly principal, interest and disclosed costs",()=>{
+  assert.equal(monthlyPayment(120e6,0,120),1e6);
+  assert.ok(Math.abs(monthlyPayment(100000,6,360)-599.550525)<1e-6);
+  const p=program("ofb-nadezhnaya");
+  const q=quoteMortgage(p,input({price:800e6,downPercent:25}));
+  assert.equal(loanCosts(p,q).complete,false);
+  const costs=loanCosts({...p,fees:0,insurance:2000000},q);
+  assert.equal(costs.complete,true);
+  const total=paymentSchedule(q.parts,240).reduce((s,r)=>s+r.payment,0);
+  assert.ok(Math.abs(total+2000000-costs.total)<0.01);
+  assert.equal(costs.overpayment,q.interest+2000000);
+});
+test("missing, future and older reviews do not signal current conditions",()=>{
+  for(const d of [undefined,"2026-12-01","2027-01-10"]) assert.ok(stale(d,"2027-01-01"));
+  assert.equal(stale("2026-12-02","2027-01-01"),false);
+  for(const bad of [{fees:-1},{market:"wrong"},{subsidy:1},{insurance:0.1},{checkedAt:"2026-02-31"}])
+    assert.equal(validMortgageProgram({...program("ofb-nadezhnaya"),...bad}),false);
+});

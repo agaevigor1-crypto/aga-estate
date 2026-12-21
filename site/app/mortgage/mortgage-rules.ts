@@ -128,3 +128,37 @@ export function paymentSchedule(parts: LoanPart[], months: number) {
     return { month: index + 1, payment, principal, interest, balance: balances.reduce((sum, value) => sum + value, 0) };
   });
 }
+
+// Evaluate discontinuities, including exclusive tariffs and changes in the loan cap.
+// The smallest usable whole-sum deposit may exceed the advertised percentage.
+export function minimumDeposit(program: MortgageProgram, input: MortgageInputs) {
+  const candidates = new Set<number>();
+  const add = (value?: number) => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    candidates.add(Math.ceil(value));
+    candidates.add(Math.floor(value) + 1);
+  };
+  for (const percent of [0, program.selfEmployedMinDown, program.minDownAboveThreshold,
+    program.incomeRules?.unverifiedMinDown, program.incomeRules?.selfEmployedMinDownAbove,
+    ...program.tariffs.map(t => t.minDown)]) {
+    if (percent !== undefined) add(input.price * percent / 100);
+  }
+  for (const limit of [program.maxLoan, program.threshold, program.incomeRules?.unverifiedMaxLoan,
+    ...program.tariffs.flatMap(t => [t.maxLoan, t[input.phase].threshold])]) {
+    if (limit) add(input.price - limit);
+  }
+  return Array.from(candidates).filter(n => n >= 0 && n < input.price).sort((a,b) => a-b)
+    .find(n => quoteMortgage(program, {...input, downPercent: n * 100 / input.price}).status === "ok");
+}
+
+export function loanCosts(program: MortgageProgram, quote: MortgageQuote) {
+  const complete = program.fees !== undefined && program.insurance !== undefined;
+  const overpayment = quote.interest + (program.fees ?? 0) + (program.insurance ?? 0);
+  return { complete, overpayment, total: quote.loan + overpayment };
+}
+
+export function stale(checked: string | undefined, today: string) {
+  if (!checked || checked > today) return true;
+  const age = Date.parse(today) - Date.parse(checked);
+  return !Number.isFinite(age) || age > 30 * 86400000;
+}

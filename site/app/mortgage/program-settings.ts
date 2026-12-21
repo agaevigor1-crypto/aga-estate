@@ -32,6 +32,12 @@ export function validMortgageProgram(value: unknown): value is MortgageProgram {
       !optionalNumber(value.minDownAboveThreshold) || !optionalNumber(value.maxDownExclusive) ||
       !optionalNumber(value.selfEmployedMinDown) || !optionalNumber(value.selfEmployedRate) ||
       !Array.isArray(value.tariffs) || !value.tariffs.length || value.tariffs.length > 200) return false;
+  if (!optionalNumber(value.apr) || (value.market !== undefined && !["primary","secondary","both"].some(m => m === value.market)) ||
+      ![value.fees, value.insurance].every(n => n === undefined || (numeric(n) && Number.isSafeInteger(n))) ||
+      ![value.subsidy, value.hidden, value.sponsored].every(v => v === undefined || typeof v === "boolean") ||
+      (value.partnerId !== undefined && (typeof value.partnerId !== "string" || !/^[a-z0-9-]{1,80}$/.test(value.partnerId))) ||
+      (value.checkedAt !== undefined && (!value.source || typeof value.checkedAt !== "string" ||
+        !Number.isFinite(Date.parse(value.checkedAt)) || new Date(value.checkedAt).toISOString().slice(0,10) !== value.checkedAt))) return false;
   if (value.source !== undefined && (typeof value.source !== "string" || !/^https?:\/\/[^\s]+$/i.test(value.source))) return false;
   if (value.phases !== undefined && (!Array.isArray(value.phases) || !value.phases.length ||
       !value.phases.every((phase) => phase === "construction" || phase === "registered"))) return false;
@@ -60,6 +66,13 @@ export const defaultMortgageSettings: MortgageSettings = {
 // Add the verified public products once to older saved catalogs. Later admin
 // removals and edits remain intact once the upgraded catalog is saved.
 export function upgradeMortgageSettings(settings: MortgageSettings): MortgageSettings {
+  // Older uploads do not distinguish title registration from the property market.
+  const defaults = new Map(mortgagePrograms.map(p=>[p.id,p]));
+  settings = {...settings, programs:settings.programs.map(p=>{
+    const original=defaults.get(p.id);
+    return !p.market && original?.market && p.source && original.source===p.source && original.bank===p.bank
+      ? {...p,market:original.market} : p;
+  })};
   if ((settings.catalogVersion ?? 0) >= catalogVersion) return settings;
   const addedIds = new Set([
     "ofb-nadezhnaya", "asaka-siz", "asaka-orzu", "ipoteka-imkoniyat", "infin-nrg",

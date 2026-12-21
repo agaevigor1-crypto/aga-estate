@@ -1,3 +1,4 @@
+import { monthlyPayment } from "../../mortgage/mortgage-rules";
 import PropertyMap from "../../components/PropertyMap";
 import { locationText } from "../../lib/location";
 import ListingVotes from "../../components/ListingVotes";
@@ -217,10 +218,18 @@ export default async function PropertyPage({ params }: PageProps) {
               </p>
             )}
             {property.dealType === "sale" && property.price > 0 && ["USD", "UZS"].includes(property.currency.toUpperCase()) && (
-              <Link href={`/mortgage?price=${property.price}&currency=${property.currency.toUpperCase()}`}
+              <div className="mt-4 rounded-xl bg-[#faf3f6] p-4 text-sm">
+                <p className="font-semibold text-[#781e38]">{siteText(language,"Пример платежа","To‘lov misoli","Example payment")} ≈ {Math.round(monthlyPayment(property.price * 0.7,20,240)!).toLocaleString("ru-RU")} {currencyCode} / {siteText(language,"мес.","oy","month")}</p>
+                <p>{siteText(language,"Взнос 30%, ставка 20%, 20 лет. Без расходов. Одобрение не гарантировано.","30% badal, 20% stavka, 20 yil. Xarajatlarsiz. Tasdiqlash kafolatlanmaydi.","30% down, 20% rate, 20 years. Fees excluded. Approval is not guaranteed.")}</p>
+                <Link href={`/mortgage?price=${property.price}&currency=${property.currency.toUpperCase()}`}
                 className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
                 {siteText(language, "Рассчитать ипотеку", "Ipoteka hisob-kitobi", "Calculate mortgage")}
               </Link>
+                <Link className="my-2 block rounded-xl bg-[#781e38] p-3 text-center font-semibold text-white" href={`/mortgage?price=${property.price}&currency=${currencyCode}${currencyCode==="UZS"?"#compare":""}`}>
+                  {siteText(language,"Сравнить банки","Banklarni solishtirish","Compare banks")}
+                </Link>
+                <a className="block py-2 text-center underline" href="tel:+998887519999">{siteText(language,"Получить консультацию A.G.A ESTATE","A.G.A ESTATE maslahati","Consult A.G.A ESTATE")}</a>
+              </div>
             )}
           </div>
         </div>
