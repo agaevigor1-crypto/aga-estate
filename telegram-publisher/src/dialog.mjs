@@ -133,8 +133,8 @@ export function handle(s,input,options={}) {
     if(prefix!=='aga'||rev!==s.rev) return {state:s,stale:true};
     if(action==='menu') return {state:menu()};
     if(action==='resume'&&s.stage==='menu'&&s.resume) return {state:{...s.resume,rev:token()}};
-    if(action==='create') return {state:change(fresh(),'deal')};
-    if(action==='forward') return {state:change(fresh(),'forward',{mode:'forward'})};
+    if(action==='create') return {state:change(fresh(),'deal',{siteKey:token()})};
+    if(action==='forward') return {state:change(fresh(),'forward',{mode:'forward',siteKey:token()})};
     if(action==='preview'&&['photos','forward'].includes(s.stage)) {
       if(s.stage==='forward'&&!s.values.raw&&!s.photos.length) return {state:s,error:'Сначала отправьте объявление.\n'};
       if(s.stage==='forward'&&!s.values.district)
