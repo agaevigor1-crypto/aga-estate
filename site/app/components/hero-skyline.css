@@ -66,13 +66,6 @@
     linear-gradient(to bottom, transparent, #000 13%, #000 72%, transparent);
   mask-composite: intersect;
 }
-@media (max-width: 640px) {
-  :is(.estate-city-day, .estate-city-tower) .estate-city-parallax img {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
-  }
-}
 .estate-city-frame[data-active="true"] img { animation: estate-city-drift 11s ease-out both; }
 .estate-city-glow {
   background: radial-gradient(ellipse 48% 65% at 82% 62%, #ffa36c25, transparent 85%);
@@ -128,6 +121,30 @@
 .estate-city-prev { left: .65rem; }
 .estate-city-next { right: .65rem; }
 .estate-city-arrow:hover, .estate-city-buttons button:hover { background: #744351; }
+.estate-city-scenes[data-single="true"] :is(.estate-city-arrow, .estate-city-buttons) { display: none; }
+.estate-city-landscapes {
+  position: absolute;
+  top: 1rem;
+  right: max(1.5rem, calc((100% - 77rem) / 2));
+  display: flex;
+  gap: .5rem;
+  pointer-events: auto;
+}
+.estate-city-landscapes a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.65rem;
+  padding: .5rem .95rem;
+  font-size: .875rem;
+  font-weight: 500;
+  border-radius: 2rem;
+  background: #211721cc;
+  border: 1px solid #ffffff57;
+}
+.estate-city-landscapes a:hover { background: #781e38; }
+.estate-city-landscapes span { color: #ffcfad; }
+.estate-city-caption a { pointer-events: auto; }
 .estate-city-caption {
   position: absolute;
   inset: auto auto 1.25rem max(1.5rem, calc((100% - 77rem) / 2));
@@ -155,7 +172,7 @@
   cursor: pointer;
   background: #2117219c;
 }
-.estate-city-controls :is(button):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
+.estate-city-controls :is(button, a):focus-visible { outline: 2px solid #ffcbac; outline-offset: 2px; }
 .estate-city-buttons .estate-city-dot { width: 1.2rem; background: transparent; }
 .estate-city-dot::before {
   content: "";
@@ -186,24 +203,44 @@
   }
 }
 @media (max-width: 640px) {
+  .estate-city-hero {
+    --photo-height: clamp(11rem, 54vw, 16rem);
+    background: linear-gradient(160deg, #201725, #321d2b 65%, #1a1421);
+  }
+  /* Keep every slide, including Registan, inside the photo band above the title. */
+  .estate-city-images {
+    bottom: auto;
+    height: var(--photo-height);
+  }
   .estate-city-images::after {
-    background: linear-gradient(180deg, #1b1222c7, #261929a8 76%, #160e19f5);
+    background: linear-gradient(180deg, #1b122210, transparent 52%, #201725 100%);
   }
-  .estate-city-frame img { object-position: 62% center; }
-  :is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) .estate-city-parallax {
-    inset: 1.5rem .9rem auto;
-    height: clamp(11rem, 49vw, 16rem);
+  .estate-city-images .estate-city-frame:not(.estate-city-tower)::before { content: none; }
+  .estate-city-images .estate-city-frame .estate-city-parallax {
+    inset: 0;
     mask-image: none;
+    transform: none;
   }
-  :is(.estate-city-day, .estate-city-night, .estate-city-tower, .estate-city-new-tashkent, .estate-city-park) img {
-    object-position: center top;
+  .estate-city-images .estate-city-frame .estate-city-parallax img {
+    width: 100%;
+    height: 100%;
+    mask-image: none;
+    object-fit: cover;
+    object-position: center;
     transform-origin: center top;
   }
-  .estate-city-hero > div:last-child { padding-top: clamp(13rem, 57vw, 18rem); }
-  .estate-city-registan img { object-position: 45% center; }
-  .estate-city-arrow { top: 40%; width: 2rem; height: 2.4rem; }
-  .estate-city-prev { left: .22rem; }
-  .estate-city-next { right: .22rem; }
+  .estate-city-images .estate-city-day .estate-city-parallax img { object-position: center top; }
+  .estate-city-images .estate-city-tower .estate-city-parallax img { object-fit: contain; }
+  .estate-city-hero > div:last-child { padding-top: var(--photo-height); }
+  .estate-city-arrow { top: calc(var(--photo-height) / 2 - 1.375rem); width: 2.75rem; height: 2.75rem; }
+  .estate-city-scenes[data-empty="true"] ~ div:last-child { padding-block: 2rem; }
+  .estate-city-scenes[data-empty="true"] { display: none; }
+  .estate-city-landscapes {
+    inset: calc(var(--photo-height) - 3.7rem) 0 auto;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .estate-city-landscapes a { pointer-events: auto; }
   .estate-city-caption { inset: auto 1.25rem 2.9rem; max-width: none; }
   .estate-city-caption strong { font-size: .92rem; }
   .estate-city-caption p { font-size: .77rem; }

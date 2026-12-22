@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { landscapes } from "../lib/landscapes";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
 
-const scenes = [
+const allScenes = [
   { id: "day", photographer: "Jaloliddin Ismailov", ru: "Nest One", uz: "Nest One", en: "Nest One",
     factRu: "266,5 м. Самое высокое здание Узбекистана по данным CTBUH.",
     factUz: "266,5 m. CTBUH ma’lumotiga ko‘ra O‘zbekistonning eng baland binosi.", factEn: "At 266.5 m, it is Uzbekistan’s tallest building according to CTBUH." },
+  ...landscapes,
   { id: "night", photographer: "Drksll", ru: "Tashkent City ночью", uz: "Tungi Tashkent City", en: "Tashkent City at night",
     factRu: "80 га занимает деловой квартал Tashkent City в центре столицы.",
     factUz: "Poytaxt markazidagi Tashkent City ishbilarmonlik kvartali 80 ga maydonni egallaydi.", factEn: "Tashkent City business district covers 80 hectares in the capital’s centre." },
@@ -24,13 +27,14 @@ const scenes = [
     factUz: "104 gektarlik bog‘ 2021-yil 31-avgustda ochilgan. Xumo qushi 60 metrlik Mustaqillik monumentini bezab turibdi. Illyustratsiya.", factEn: "The 104-hectare park opened on 31 August 2021. The Humo bird tops the 60 m Independence Monument. Illustration." },
 ] as const;
 
-function step(index: number, amount: number) {
-  return (index + amount + scenes.length) % scenes.length;
-}
-
 export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
+  const [scenes, setScenes] = useState<ReadonlyArray<(typeof allScenes)[number]>>(allScenes);
+  const [selected, setSelected] = useState<string>(allScenes[0].id);
+  const index = Math.max(0, scenes.findIndex(item => item.id === selected));
+  const advance = useCallback((amount: number) => {
+    if (scenes.length > 1) setSelected(scenes[(index + amount + scenes.length) % scenes.length].id);
+  }, [index, scenes]);
   const [playing, setPlaying] = useState(true);
   const [reduced, setReduced] = useState(true);
   const [hovered, setHovered] = useState(false);
@@ -78,7 +82,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       start = null;
       if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
       setPlaying(false);
-      setIndex(current => step(current, dx < 0 ? 1 : -1));
+      advance(dx < 0 ? 1 : -1);
     };
 
     hero.addEventListener("pointermove", move, { passive: true });
@@ -93,22 +97,24 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       hero.removeEventListener("pointerup", up);
       hero.removeEventListener("pointercancel", cancel);
     };
-  }, [reduced]);
+  }, [reduced, advance]);
 
   useEffect(() => {
-    if (!playing || reduced || hovered || focused) return;
+    if (scenes.length < 2 || !playing || reduced || hovered || focused) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") setIndex(current => step(current, 1));
+      if (document.visibilityState === "visible") advance(1);
     }, 12000);
     return () => window.clearInterval(timer);
-  }, [playing, reduced, hovered, focused, index]);
+  }, [playing, reduced, hovered, focused, advance, scenes.length]);
 
-  function show(next: number) {
+  function step(amount: number) {
     setPlaying(false);
-    setIndex(next);
+    advance(amount);
   }
 
-  return <div ref={rootRef} className="estate-city-scenes">
+  if (!scene) return <div className="estate-city-scenes" data-empty="true" />;
+
+  return <div ref={rootRef} className="estate-city-scenes" data-single={scenes.length === 1}>
     <div className="estate-city-images" aria-hidden="true">
       {scenes.map((item, position) => (
         <div key={item.id} className={`estate-city-frame estate-city-${item.id}`} data-active={position === index}>
@@ -116,6 +122,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
             {/* Decorative local photographs, with attribution shown beside the scene controls. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/hero-tashkent/${item.id}.webp`} alt="" loading={position === 0 ? "eager" : "lazy"}
+              onError={() => setScenes(items => items.filter(entry => entry.id !== item.id))}
               fetchPriority={position === 0 ? "high" : "low"} draggable={false} />
           </div>
           <div className="estate-city-glow" />
@@ -129,12 +136,19 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       onKeyDown={event => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
-        show(step(index, event.key === "ArrowLeft" ? -1 : 1));
+        step(event.key === "ArrowLeft" ? -1 : 1);
       }}>
-      <button type="button" className="estate-city-arrow estate-city-prev" onClick={() => show(step(index, -1))}
+      <button type="button" className="estate-city-arrow estate-city-prev" onClick={() => step(-1)}
         aria-label={russian ? "Предыдущая сцена" : english ? "Previous scene" : "Oldingi manzara"}>‹</button>
-      <button type="button" className="estate-city-arrow estate-city-next" onClick={() => show(step(index, 1))}
+      <button type="button" className="estate-city-arrow estate-city-next" onClick={() => step(1)}
         aria-label={russian ? "Следующая сцена" : english ? "Next scene" : "Keyingi manzara"}>›</button>
+      <div className="estate-city-landscapes">
+        {landscapes.map(place => (
+          <Link key={place.id} prefetch={false} href={"/" + place.id}>
+            {russian ? place.ru : english ? place.en : place.uz} <span aria-hidden="true">↗</span>
+          </Link>
+        ))}
+      </div>
       <div className="estate-city-caption">
         <div aria-live={playing && !reduced ? "off" : "polite"}>
           <strong>{russian ? scene.ru : english ? scene.en : scene.uz}</strong>
@@ -151,7 +165,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       </div>
       <div className="estate-city-buttons">
         {scenes.map((item, position) => <button key={item.id} type="button" className="estate-city-dot"
-          onClick={() => show(position)} aria-label={russian ? item.ru : english ? item.en : item.uz} aria-current={position === index ? "true" : undefined} />)}
+          onClick={() => { setPlaying(false); setSelected(item.id); }} aria-label={russian ? item.ru : english ? item.en : item.uz} aria-current={position === index ? "true" : undefined} />)}
         {!reduced && <button type="button" onClick={() => setPlaying(current => !current)}
           aria-label={playing ? russian ? "Пауза показа" : english ? "Pause slideshow" : "Namoyishni to‘xtatish" : russian ? "Продолжить показ" : english ? "Resume slideshow" : "Namoyishni davom ettirish"}>
           {playing ? "Ⅱ" : "▷"}
