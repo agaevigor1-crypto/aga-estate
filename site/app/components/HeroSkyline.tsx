@@ -112,6 +112,10 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
     advance(amount);
   }
 
+  function skipUnavailable(id: string) {
+    setScenes(items => items.filter(entry => entry.id !== id));
+  }
+
   if (!scene) return <div className="estate-city-scenes" data-empty="true" />;
 
   return <div ref={rootRef} className="estate-city-scenes" data-single={scenes.length === 1}>
@@ -122,7 +126,11 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
             {/* Decorative local photographs, with attribution shown beside the scene controls. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/hero-tashkent/${item.id}.webp`} alt="" loading={position === 0 ? "eager" : "lazy"}
-              onError={() => setScenes(items => items.filter(entry => entry.id !== item.id))}
+              ref={image => {
+                // A cached failure may predate hydration and never fire onError again.
+                if (image?.complete && image.naturalWidth === 0) skipUnavailable(item.id);
+              }}
+              onError={() => skipUnavailable(item.id)}
               fetchPriority={position === 0 ? "high" : "low"} draggable={false} />
           </div>
           <div className="estate-city-glow" />
@@ -145,7 +153,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       <div className="estate-city-landscapes">
         {landscapes.map(place => (
           <Link key={place.id} prefetch={false} href={"/" + place.id}>
-            {russian ? place.ru : english ? place.en : place.uz} <span aria-hidden="true">↗</span>
+            {russian ? place.ru : english ? place.en : place.uz} <span aria-hidden="true">→</span>
           </Link>
         ))}
       </div>
