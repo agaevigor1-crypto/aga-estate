@@ -11,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl + "/mortgage", changeFrequency: "monthly", priority: 0.8 },
     { url: siteUrl + "/offers", changeFrequency: "weekly", priority: 0.8 },
     { url: siteUrl + "/rayony", changeFrequency: "weekly", priority: 0.8 },
+    { url: siteUrl + "/charvak", changeFrequency: "monthly", priority: 0.6 },
+    { url: siteUrl + "/kyzylkum", changeFrequency: "monthly", priority: 0.6 },
     { url: siteUrl + "/news", changeFrequency: "weekly", priority: 0.7 },
     { url: siteUrl + "/guides/checklist-osmotra-kvartiry", changeFrequency: "monthly", priority: 0.6 },
   ];
