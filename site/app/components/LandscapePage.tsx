@@ -49,7 +49,7 @@ export default async function LandscapePage({ place }: { place: Landscape }) {
         <h1 className="my-4 text-4xl font-light sm:text-6xl">{title}</h1>
         <figure>
           <Image unoptimized loading="eager" src={`/hero-tashkent/${place.id}.webp`} width={place.width} height={place.height}
-            className="h-auto w-full rounded-2xl" alt={description} />
+            className="mx-auto block h-auto max-h-[55vh] w-auto max-w-full rounded-2xl brightness-110 saturate-110" alt={description} />
           <figcaption className="mt-3 text-xs leading-5 text-[#725460]">
             {lang === "EN" ? "Photo" : lang === "UZ" ? "Foto" : "Фото"}{" "}
             <a className="underline" href={place.source}>{place.photographer}</a> · <a className="underline" href={place.licenseUrl}>{place.license}</a> · WebP
