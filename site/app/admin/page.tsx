@@ -24,6 +24,7 @@ import { readPropertyLocation, type PropertyLocation } from "../lib/property-loc
 import { PropertyLocationField } from "../components/PropertyMap";
 import { cleanFeatures, reviewed, identity } from "../lib/cadastre";
 import CadastralReview from "./CadastralReview";
+import { requireSaved } from "./require-saved";
 
 type Listing = {
   id: string;
@@ -851,7 +852,7 @@ export default function AdminPage() {
         };
 
       const { error: insertError } = editingId
-        ? await supabase.from("properties").update(propertyPayload).eq("id", propertyId)
+        ? { error: requireSaved(await supabase.from("properties").update(propertyPayload).eq("id", propertyId).select("id")) }
         : await supabase.from("properties").insert({
           id: propertyId,
           slug: `${Date.now()}-${propertyId.slice(0, 8)}`,
@@ -1034,14 +1035,15 @@ export default function AdminPage() {
     setBusy(true);
     const next = !item.is_published;
 
-    const { error } = await supabase
+    const error = requireSaved(await supabase
       .from("properties")
       .update({
         is_published: next,
         status: next ? "published" : "draft",
         published_at: next ? new Date().toISOString() : null,
       })
-      .eq("id", item.id);
+      .eq("id", item.id)
+      .select("id"));
 
     if (error) {
       setNotice("Ошибка публикации: " + error.message);
@@ -1057,11 +1059,11 @@ export default function AdminPage() {
 
   async function renewListing(item: Listing) {
     setBusy(true);
-    const { error } = await supabase.from("properties").update({
+    const error = requireSaved(await supabase.from("properties").update({
       is_published: true,
       status: "published",
       published_at: new Date().toISOString(),
-    }).eq("id", item.id);
+    }).eq("id", item.id).select("id"));
     if (error) setNotice("Не удалось возобновить объявление: " + error.message);
     else { setNotice("Объявление снова опубликовано на следующие 2 месяца."); await loadItems(); }
     setBusy(false);
