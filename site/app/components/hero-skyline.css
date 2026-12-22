@@ -250,3 +250,76 @@
   .estate-city-frame, .estate-city-parallax, .estate-city-dot::before { transition: none; }
   .estate-city-frame[data-active="true"] :is(img, .estate-city-glow) { animation: none; }
 }
+
+/* Charvak and Kyzylkum keep the full photograph visible at every screen size. */
+.estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) {
+  background: radial-gradient(ellipse at 78% 32%, #4b4051, #211725 58%, #18121c);
+}
+.estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) .estate-city-glow { display: none; }
+.estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) .estate-city-parallax {
+  mask-image: none;
+  transform: none;
+}
+.estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) .estate-city-parallax img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: brightness(1.16) saturate(1.08);
+  animation: none;
+}
+@media (min-width: 1024px) {
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) > div:last-child {
+    width: min(68%, 68rem);
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  }
+  .estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) .estate-city-parallax {
+    inset: auto clamp(1.25rem, 2.5vw, 3rem) auto auto;
+    top: 19%;
+    width: min(29%, 32rem);
+    height: min(42vh, 25rem);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 12px 36px #100b1680;
+  }
+  .estate-city-images:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum))::after {
+    background: linear-gradient(90deg, #16111aee, #211523d9 38%, #22142432 64%, transparent 76%);
+  }
+}
+@media (max-width: 1023px) {
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) {
+    --landscape-photo-height: clamp(11rem, 43vw, 20rem);
+  }
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) > div:last-child {
+    padding-top: var(--landscape-photo-height);
+  }
+  .estate-city-images:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) {
+    bottom: auto;
+    height: var(--landscape-photo-height);
+  }
+  .estate-city-images :is(.estate-city-charvak, .estate-city-kyzylkum) .estate-city-parallax {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .estate-city-images:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum))::after {
+    background: linear-gradient(180deg, transparent 55%, #211725bb 100%);
+  }
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) .estate-city-caption {
+    top: calc(var(--landscape-photo-height) - 4rem);
+    bottom: auto;
+    left: 1.25rem;
+    max-width: 58%;
+  }
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) .estate-city-buttons {
+    top: calc(var(--landscape-photo-height) - 2.6rem);
+    bottom: auto;
+    right: 1.25rem;
+  }
+  .estate-city-hero:has(.estate-city-frame[data-active="true"]:is(.estate-city-charvak, .estate-city-kyzylkum)) .estate-city-arrow {
+    top: calc(var(--landscape-photo-height) / 2 - 1.3rem);
+  }
+}
