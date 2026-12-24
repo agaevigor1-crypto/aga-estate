@@ -10,7 +10,7 @@ test("selects fresh stories and skips repeats and the destination channel", () =
   assert.deepEqual(selectNews([story], now, new Set([story.id])), []);
 });
 test("links to the same story on the website", () => {
-  assert.match(messageFor(story), /https:\/\/www\.agaestate\.uz\/news#news-0123456789abcdef/);
+  assert.match(messageFor(story), /https:\/\/www\.agaestate\.uz\/news\/news-0123456789abcdef/);
 });
 
 test("recovers a missed story within 48 hours", () => {
