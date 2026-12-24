@@ -20,7 +20,7 @@ test("simulates the Upload-Post profile check and carousel without network", asy
   assert.deepEqual(body.platform, ["instagram"]);
   assert.equal(body.user, "default");
   assert.equal(body.photos.length, 2);
-  assert.equal(body.instagram_description, "Текст\n\nОригинал статьи: https://example.org/article\nПодробнее: https://agaestate.uz/news#news-0123456789abcdef\n🌐 Наш сайт: https://agaestate.uz\n📲 Наш Telegram: https://t.me/orient_luxury_uz");
+  assert.equal(body.instagram_description, "Оригинал статьи: https://example.org/article\n\nТекст\n\nПодробнее: https://agaestate.uz/news#news-0123456789abcdef\n🌐 Наш сайт: https://agaestate.uz\n📲 Наш Telegram: https://t.me/orient_luxury_uz");
   assert.equal(body.request_id, "test-request");
 });
 test("rejects the wrong or disconnected Instagram account", async () => {
@@ -39,4 +39,15 @@ test("connection check is read-only and rejects an invalid API key", async () =>
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://api.upload-post.com/api/uploadposts/users");
   assert.equal(calls[0].options.method ?? "GET", "GET");
+});
+
+test("checks both URLs on the matching Instagram post only", async () => {
+  const { checkRecordedLinks } = await import("../app/lib/instagram-news-upload.mjs");
+  const draft = { id: "news-0123456789abcdef", source_url: "https://example.org/story" };
+  const url = "https://www.instagram.com/p/test/";
+  const check = (post_caption, post_url = url) => checkRecordedLinks("test", url, draft,
+    async () => Response.json({ history: [{ platform: "instagram", success: true, post_url, post_caption }] }));
+  assert.equal(await check(draft.source_url + "\nhttps://agaestate.uz/news#" + draft.id), true);
+  assert.equal(await check(draft.source_url), false);
+  assert.equal(await check("", url + "other"), null);
 });
