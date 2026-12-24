@@ -1,5 +1,7 @@
 "use client";
 
+import PropertyAlertButton from "../components/PropertyAlertButton";
+import {savedSearch} from "./filters";
 import ListingSearchField from "../components/ListingSearchField";
 import { LocationFields } from "../components/LocationFields";
 import { locationText, resolveLocation } from "../lib/location";
@@ -47,6 +49,7 @@ export default function CatalogClientPage({
 }) {
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
+  const subscription=savedSearch(searchParams);
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const { category, rooms, renovation } = filters;
   const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
@@ -150,6 +153,7 @@ export default function CatalogClientPage({
             <div className="flex flex-wrap items-center gap-4 text-sm text-[#781e38]">
               <Link href="/mortgage" className="underline underline-offset-4">{siteText(language, "Калькулятор ипотеки", "Ipoteka kalkulyatori", "Mortgage calculator")}</Link>
               <SaveSearchButton />
+              {subscription.query && !invertedRange && !filters.region && !filters.city && !filters.q && !newYearOnly && !mapOpen && <PropertyAlertButton key={subscription.query} query={subscription.query} criteria={subscription.criteria}/>}
               <button type="button" aria-expanded={mapOpen} onClick={() => { setBounds(null); setMapOpen(!mapOpen); }} className={mapOpen ? "rounded-lg bg-[#781e38] px-3 py-2 font-semibold text-white" : "rounded-lg border border-[#eadde1] px-3 py-2 font-semibold"}>{siteText(language, "Карта", "Xarita", "Map")}</button>
               <button type="button" onClick={() => { setMapOpen(false); setBounds(null); updateSearch(); }} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>

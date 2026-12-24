@@ -7,6 +7,7 @@ import FavoriteButton from "../../account/FavoriteButton";
 import { notFound } from "next/navigation";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
+import PropertyAlertButton from "../../components/PropertyAlertButton";
 import ContactButton from "./ContactButton";
 import ShareListing from "../../components/ShareListing";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
@@ -209,7 +210,8 @@ export default async function PropertyPage({ params }: PageProps) {
                 </div>
               ))}
             </div>
-                        {property.sellerPhone ? (
+                        {property.price > 0 && <PropertyAlertButton listing={property.id} />}
+            {property.sellerPhone ? (
 <ContactButton phone={property.sellerPhone} />
             ) : (
               <p className="mt-7 rounded-xl bg-gray-100 px-6 py-4 text-center text-sm text-gray-500">
