@@ -1237,6 +1237,9 @@ export default function AdminPage() {
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>
+        <Link href="/messages" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Сообщения
+        </Link>
         <Link href="/admin/instagram-news" className="rounded-full border border-white/30 px-4 py-2 text-sm">Новости в Instagram</Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">

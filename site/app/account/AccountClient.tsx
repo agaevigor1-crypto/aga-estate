@@ -45,7 +45,10 @@ const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", co
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 
-export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
+export default function AccountClient({ properties, messageDestination }: {
+  properties: PublicProperty[];
+  messageDestination?: string;
+}) {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const localizedStatus = (status: UserSubmission["status"]) => status === "draft"
@@ -185,6 +188,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
     return () => { ++loadVersion.current; subscription.unsubscribe(); };
   }, [loadPrivateData]);
 
+  useEffect(() => {
+    if (messageDestination && userEmail && !recoveryMode) window.location.replace(messageDestination);
+  }, [messageDestination, userEmail, recoveryMode]);
   async function saveProfileName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = nameInput.trim();
@@ -210,7 +216,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/account" } });
+        const returnTo = messageDestination ? window.location.pathname + window.location.search : "/account";
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + returnTo } });
         if (authError) throw authError;
         setNotice(data.session ? "Аккаунт создан. Добро пожаловать в A.G.A. Estate." : "Проверь почту и подтверди регистрацию по ссылке.");
       } else if (mode === "forgot") {
@@ -418,7 +425,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
 
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
-      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-4 px-5 py-3 text-sm"><span role="status" className="rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">● {txt("Вы вошли", "Siz kirdingiz", "Signed in")}</span><span className="text-[#806b74]">{userEmail}</span><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
+      <div className="border-b border-[#eadde1] bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-4 px-5 py-3 text-sm"><span role="status" className="rounded-full bg-green-50 px-3 py-1 font-medium text-green-800">● {txt("Вы вошли", "Siz kirdingiz", "Signed in")}</span><span className="text-[#806b74]">{userEmail}</span><Link href="/messages" className="font-medium text-[#781e38]">{txt("Сообщения","Xabarlar","Messages")}</Link><button onClick={logout} className="font-medium text-[#781e38]">{txt("Выйти", "Chiqish", "Sign out")}</button></div></div>
       <section className="mx-auto max-w-6xl px-5 py-9">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-xs uppercase tracking-[0.25em] text-[#a34d68]">{txt("Личный кабинет", "Shaxsiy kabinet", "My account")}</p><h1 className="mt-2 text-3xl font-semibold">{profileName || txt("Мой профиль", "Profilim", "My profile")}</h1><button type="button" onClick={() => { setNameInput(profileName); setEditingName(!editingName); }} className="mt-2 text-sm text-[#781e38] underline">{txt("Изменить имя", "Ismni o‘zgartirish", "Edit name")}</button></div>

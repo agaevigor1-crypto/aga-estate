@@ -216,6 +216,9 @@ export default async function PropertyPage({ params }: PageProps) {
                 {siteText(language, "Телефон продавца не указан", "Sotuvchi telefon raqamini ko‘rsatmagan", "Seller phone number is unavailable")}
               </p>
             )}
+            <Link href={`/messages?object=${property.id}`} className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
+              Написать по объекту
+            </Link>
             {property.dealType === "sale" && property.price > 0 && ["USD", "UZS"].includes(property.currency.toUpperCase()) && (
               <Link href={`/mortgage?price=${property.price}&currency=${property.currency.toUpperCase()}`}
                 className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
