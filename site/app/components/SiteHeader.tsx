@@ -66,7 +66,7 @@ export default function SiteHeader() {
                   {label}
                 </a>
               ))}
-              <Link href="/app" className="underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Приложение", "Ilova", "App")}</Link>
+              <Link href="/app" className="lg:hidden underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Приложение", "Ilova", "App")}</Link>
               <NewYearSnowSwitch />
             </nav>
             <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
