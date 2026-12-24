@@ -100,3 +100,6 @@ a[href]:not([aria-disabled="true"]):active {
   .listing-heart { animation: listing-heart-fade 700ms both; }
 }
 @keyframes listing-heart-fade { to { opacity: 0; } }
+
+/* The installed app has its own menu below, so the header keeps only search and sections. */
+@media (max-width: 767px) { html[data-app] [data-site-only] { display: none; } html[data-app] body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); } }

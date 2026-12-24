@@ -1,6 +1,7 @@
 import SiteHeader from "./components/SiteHeader";
 import { getSiteLanguage } from "./lib/site-language-server";
-import type { Metadata } from "next";
+import AppShell from "./components/AppShell";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -33,8 +34,9 @@ export const metadata: Metadata = {
       { url: "/favicon.ico", type: "image/x-icon", sizes: "any" },
     ],
     shortcut: "/favicon.ico",
-    apple: "/icon.svg",
+    apple: "/icons/apple-touch-icon.png",
   },
+  appleWebApp: { capable: true, title: "A.G.A.", statusBarStyle: "default" },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -62,6 +64,8 @@ export const metadata: Metadata = {
   },
   category: "real estate",
 };
+
+export const viewport: Viewport = { themeColor: "#651b2d" };
 
 const organizationStructuredData = {
   "@context": "https://schema.org",
@@ -110,6 +114,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <SiteHeader />
             {children}
           </NewYearDecor>
+          <AppShell />
         </SiteLanguageProvider>
       </body>
     </html>

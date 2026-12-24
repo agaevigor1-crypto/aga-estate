@@ -1,5 +1,7 @@
 "use client";
 
+import QuickFill from "../components/QuickFill";
+import type { QuickFill as QuickFillResult } from "../lib/quick-fill";
 import Link from "next/link";
 import TelegramAuth from "./TelegramAuth";
 import FavoriteShare from "./FavoriteShare";
@@ -256,6 +258,14 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setTab("submit"); setNotice(""); setError("");
   }
 
+  function applyQuickFill({ mortgage, amenities: found, ...fields }: QuickFillResult) {
+    // Fields that were not recognised keep what the person has already typed.
+    const known = Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
+    setDraft((current) => ({ ...current, ...known, location: fields.district && fields.district !== current.district ? null : current.location }));
+    if (mortgage) setMortgageAvailable(true);
+    setAmenities((current) => [...new Set([...current, ...found])]);
+  }
+
   function selectPhotos(files: FileList | null) {
     if (!files?.length) return;
     const selected = Array.from(files);
@@ -436,6 +446,20 @@ export default function AccountClient({ properties }: { properties: PublicProper
             if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !field.name || (field instanceof HTMLInputElement && field.type === "file")) return;
             setTouchedFields((current) => current.includes(field.name) ? current : [...current, field.name]);
           }} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="block text-sm">{txt("Описание (от 30 символов)", "Tavsif (kamida 30 belgi)", "Description (at least 30 characters)")} *<textarea name="description" aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "listing-error-description" : undefined} className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />{fieldMessage("description")}</label>
+              <QuickFill text={draft.description} onFill={applyQuickFill} />
+            </div>
+            <fieldset disabled={busy} className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
+              <legend className="px-1 text-sm font-semibold">{txt("Фотографии", "Suratlar", "Photos")} *</legend>
+              <label className="block text-sm">{txt("Добавить фото (до 20)", "Surat qo‘shish (20 tagacha)", "Add photos (up to 20)")}<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
+              {fieldMessage("photos")}
+              {photos.map((photo, index) => <div key={photo.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                <span className="break-all">{photo.name}{index === 0 && ` · ${txt("Главное фото", "Asosiy surat", "Main photo")}`}</span>
+                {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>{txt("Сделать главным", "Asosiy qilish", "Set as main")}</button>}
+                <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>{txt("Убрать", "Olib tashlash", "Remove")}</button>
+              </div>)}
+            </fieldset>
             <label className="text-sm sm:col-span-2">{txt("Заголовок", "Sarlavha", "Title")} *<input name="title" aria-invalid={Boolean(fieldErrors.title)} aria-describedby={fieldErrors.title ? "listing-error-title" : undefined} className={inputClass} required maxLength={120} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />{fieldMessage("title")}</label>
             <label className="text-sm">{txt("Тип объявления", "E’lon turi", "Listing type")}<select className={inputClass} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as ListingDraft["category"] })}>{categories.map((c) => <option key={c} value={c}>{categoryLabels[c]}</option>)}</select></label>
             <label className="text-sm">{txt("Цена, у.е.", "Narxi, sh.b.", "Price, USD")} *<input name="price" aria-invalid={Boolean(fieldErrors.price)} aria-describedby={fieldErrors.price ? "listing-error-price" : undefined} className={inputClass} type="number" min="1" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />{fieldMessage("price")}</label>
@@ -465,20 +489,9 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <fieldset className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2"><legend className="px-1 text-sm font-semibold">{txt("Удобства объекта", "Obyekt qulayliklari", "Property features")}</legend>
               <div className="grid gap-3 sm:grid-cols-2">{propertyAmenities.map((item) => <label key={item.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={amenities.includes(item.id)} onChange={() => setAmenities((current) => current.includes(item.id) ? current.filter((value) => value !== item.id) : [...current, item.id])} />{item.label}</label>)}</div>
             </fieldset>
-            <label className="text-sm sm:col-span-2">{txt("Описание (от 30 символов)", "Tavsif (kamida 30 belgi)", "Description (at least 30 characters)")} *<textarea name="description" aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "listing-error-description" : undefined} className={inputClass + " min-h-36"} required maxLength={3000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />{fieldMessage("description")}</label>
             <label className="text-sm">{txt("Состояние", "Holati", "Condition")}<input className={inputClass} maxLength={120} value={condition} onChange={e => setCondition(e.target.value)} /></label>
             <label className="text-sm">{txt("Планировка", "Reja", "Layout")}<input className={inputClass} maxLength={120} value={layout} onChange={e => setLayout(e.target.value)} /></label>
             {listingHint && <p className="text-sm text-[#806b74] sm:col-span-2">{listingHint}</p>}
-            <fieldset disabled={busy} className="rounded-xl border border-[#eadde1] p-4 sm:col-span-2">
-              <legend className="px-1 text-sm font-semibold">{txt("Фотографии", "Suratlar", "Photos")} *</legend>
-              <label className="block text-sm">{txt("Добавить фото (до 20)", "Surat qo‘shish (20 tagacha)", "Add photos (up to 20)")}<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
-              {fieldMessage("photos")}
-              {photos.map((photo, index) => <div key={photo.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <span className="break-all">{photo.name}{index === 0 && ` · ${txt("Главное фото", "Asosiy surat", "Main photo")}`}</span>
-                {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>{txt("Сделать главным", "Asosiy qilish", "Set as main")}</button>}
-                <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>{txt("Убрать", "Olib tashlash", "Remove")}</button>
-              </div>)}
-            </fieldset>
             {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">{txt("Проверьте выделенные поля, затем отправьте объявление снова.", "Ajratilgan maydonlarni tekshirib, e’lonni qayta yuboring.", "Check the highlighted fields, then submit the listing again.")}</p>}
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <button type="button" disabled={busy} onClick={() => void saveListing("save")} className="rounded-xl border px-5 py-3 font-semibold disabled:opacity-60">{txt("Сохранить черновик", "Qoralamani saqlash", "Save draft")}</button>
