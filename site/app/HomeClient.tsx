@@ -330,6 +330,23 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
         </div>
       </section>
 
+      <section aria-labelledby="buyer-tips-heading" className="mx-auto max-w-7xl px-6 pb-16">
+        <h2 id="buyer-tips-heading" className="text-2xl font-semibold md:text-3xl">{lang === "UZ" ? "Xaridorga foydali" : lang === "EN" ? "Useful for buyers" : "Полезное покупателю"}</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {([
+            ["/guides/checklist-osmotra-kvartiry", ["Проверить готовую квартиру", "Tayyor kvartirani tekshirish (RU)", "Check a finished flat (RU)"], ["Документы, ремонт, оплата и вопросы продавцу", "Hujjatlar, ta’mir, to‘lov va sotuvchiga savollar", "Documents, condition, payment and questions for the seller"]],
+            ["/guides/checklist-osmotra-kvartiry?mode=build", ["Проверить строящийся дом", "Qurilayotgan uyni tekshirish (RU)", "Check a building under construction (RU)"], ["Застройщик, договор и риск долгостроя", "Quruvchi, shartnoma va qurilish kechikishi xavfi", "Developer, contract and the risk of delays"]],
+            ["/mortgage", ["Рассчитать ипотеку", "Ipotekani hisoblash", "Calculate a mortgage"], ["Платёж, первый взнос и срок", "To‘lov, boshlang‘ich badal va muddat", "Payment, deposit and term"]],
+          ] as const).map(([href, title, text]) => {
+            const index = lang === "UZ" ? 1 : lang === "EN" ? 2 : 0;
+            return <Link key={href} href={href} className="rounded-2xl border border-[#eadde1] bg-white p-5 transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
+              <span className="block text-lg font-semibold text-[#781e38]">{title[index]}</span>
+              <span className="mt-1 block text-[#66525a]">{text[index]}</span>
+            </Link>;
+          })}
+        </div>
+      </section>
+
       <SpecialOffersTicker lang={lang} />
 
       <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">

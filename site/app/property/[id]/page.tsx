@@ -222,6 +222,12 @@ export default async function PropertyPage({ params }: PageProps) {
                 {siteText(language, "Рассчитать ипотеку", "Ipoteka hisob-kitobi", "Calculate mortgage")}
               </Link>
             )}
+            {property.dealType === "sale" && (property.propertyType === "apartment" || property.propertyType === "newbuild") && (
+              <Link href={`/guides/checklist-osmotra-kvartiry?listing=${encodeURIComponent(property.id)}`}
+                className="mt-3 block rounded-xl bg-[#faf2f5] px-4 py-3 text-center font-semibold text-[#781e38] hover:underline">
+                {siteText(language, "Что проверить перед покупкой", "Xariddan oldin nimani tekshirish kerak (RU)", "Pre-purchase checklist (RU)")}
+              </Link>
+            )}
           </div>
         </div>
 
