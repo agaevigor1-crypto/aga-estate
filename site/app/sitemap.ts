@@ -15,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl + "/kyzylkum", changeFrequency: "monthly", priority: 0.6 },
     { url: siteUrl + "/app", changeFrequency: "monthly", priority: 0.6 },
     { url: siteUrl + "/news", changeFrequency: "weekly", priority: 0.7 },
+    { url: siteUrl + "/guides", changeFrequency: "monthly", priority: 0.7 },
+    { url: siteUrl + "/guides/ekzamen-rieltora", changeFrequency: "monthly", priority: 0.5 },
     { url: siteUrl + "/guides/checklist-osmotra-kvartiry", changeFrequency: "monthly", priority: 0.6 },
   ];
 

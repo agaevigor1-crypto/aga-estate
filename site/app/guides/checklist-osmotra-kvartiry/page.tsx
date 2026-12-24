@@ -35,7 +35,7 @@ const breadcrumbData = {
   "@type": "BreadcrumbList",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Главная", item: siteUrl },
-    { "@type": "ListItem", position: 2, name: "Каталог недвижимости", item: siteUrl + "/catalog" },
+    { "@type": "ListItem", position: 2, name: "Полезное и нужное", item: siteUrl + "/guides" },
     { "@type": "ListItem", position: 3, name: "Чек-лист осмотра квартиры", item: pageUrl },
   ],
 };
@@ -60,7 +60,7 @@ export default async function ApartmentViewingGuidePage({ searchParams }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") }} />
       <article className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
         <nav aria-label="Хлебные крошки" className="mb-6 flex flex-wrap gap-2 text-sm text-[#705963]">
-          <Link href="/">Главная</Link> › <Link href="/catalog">Каталог</Link> ›
+          <Link href="/">Главная</Link> › <Link href="/guides">Полезное</Link> ›
           <span aria-current="page">Осмотр квартиры</span>
         </nav>
         <h1 className="max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">Чек-лист осмотра квартиры перед покупкой</h1>
@@ -76,7 +76,7 @@ export default async function ApartmentViewingGuidePage({ searchParams }: {
         <div className="my-6 max-w-3xl space-y-3 text-sm leading-6 text-[#65515a]">
           <p>Чек-лист помогает подготовиться, но не заменяет юриста, нотариуса и инженера. Прочность дома и сейсмостойкость оценивает инженер.</p>
           <p>Правила сверены <time dateTime="2026-12-24">24 декабря 2026 года</time>. Перед подписанием проверьте действующую редакцию на LexUZ. Для услуг my.gov.uz может потребоваться вход.</p>
-          <p>9 декабря 2026 года Сенат одобрил новый закон о долевом строительстве. На дату сверки мы не нашли сообщений о его подписании, поэтому чек-лист опирается на действующий указ УП-11.</p>
+          <p>Новый закон об эскроу для новостроек Сенат одобрил 9 декабря 2026 года, на дату сверки сообщений о его подписании нет. <Link href="/guides#new-2027" className="font-semibold text-[#781e38] underline underline-offset-4">Что изменится в 2027 году</Link></p>
         </div>
         <section className="mt-8 rounded-2xl bg-[#28171e] p-6 text-white sm:p-8">
           <h2 className="text-2xl font-semibold">После просмотра сравните варианты</h2>

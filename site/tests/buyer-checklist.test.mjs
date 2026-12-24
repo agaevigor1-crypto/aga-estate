@@ -17,7 +17,7 @@ for (const mode of ["ready", "build"]) {
     assert.equal(items.length, new Set(items.map(item => item.id)).size);
     for (const item of items) {
       assert.ok(item.hint && item.question.endsWith("?"));
-      for (const key of item.links ?? []) assert.match(sources[key][1], /^https:\/\/(my\.gov\.uz|(www\.)?lex\.uz)\//);
+      for (const key of item.links ?? []) assert.match(sources[key][1], /^https:\/\/(my\.gov\.uz|(www\.)?lex\.uz|www\.spot\.uz)\//);
     }
     const links = items.flatMap(item => item.links ?? []);
     for (const key of mode === "ready" ? ["civil", "extract", "ban", "town", "escrow"] : ["equity", "project", "town"]) {
