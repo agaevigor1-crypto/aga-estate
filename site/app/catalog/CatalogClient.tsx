@@ -88,7 +88,7 @@ export default function CatalogClientPage({
   return (
     <main className="min-h-screen bg-[#faf7f7] text-[#25171d]">
 
-      <section className="aga-winter-hero bg-[#28171e] px-6 py-14 text-white">
+      <section data-site-only className="aga-winter-hero bg-[#28171e] px-6 py-14 text-white">
         <NewYearHeroDecor />
         <div className="relative z-[2] mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(18rem,23rem)]">
           <div>

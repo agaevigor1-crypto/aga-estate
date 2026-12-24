@@ -59,13 +59,14 @@ export default function SiteHeader() {
           </div>
         </div>
         <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:order-last lg:shrink-0">
+          <div data-site-only className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:order-last lg:shrink-0">
             <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-[#781e38]">
               {socialLinks.map(({ label, href }) => (
                 <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
                   {label}
                 </a>
               ))}
+              <Link href="/app" className="underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Приложение", "Ilova", "App")}</Link>
               <NewYearSnowSwitch />
             </nav>
             <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
