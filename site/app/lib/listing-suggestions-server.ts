@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveDealType } from "./deal-type";
 import { supabase } from "./supabase";
 import { findListingSuggestions, type ListingSuggestion } from "./listing-suggestions";
 import { listingCandidateTerms } from "./listing-search";
@@ -20,7 +21,7 @@ const candidateLimit = 300;
 function toSuggestion(row: SearchRow): ListingSuggestion {
   const propertyType = row.category === "commercial" || row.category === "newbuild" ? row.category
     : row.category === "house" || row.category === "houses" ? "houses" : "apartment";
-  const dealType = row.deal_type === "rent" ? "rent" : "sale";
+  const dealType = resolveDealType(row.deal_type, Number(row.price ?? 0), row.currency, propertyType);
   return {
     id: row.id, title: row.title, district: row.district, address: row.address,
     landmark: row.landmark, complex: row.residential_complex, rooms: row.rooms, area: row.area,

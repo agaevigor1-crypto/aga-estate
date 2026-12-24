@@ -1,6 +1,7 @@
 
 "use client";
 
+import { offersRent, resolveDealType } from "../lib/deal-type";
 import { ListingLocation } from "../components/LocationFields";
 import { locationData, regions, locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
@@ -385,7 +386,7 @@ export default function AdminPage() {
           photos.push(await preparePhoto(original, index));
         }
         const categoryText = value("category");
-        const rentDetected = /аренд|сда[её]тся|сдам|сдаю|посуточно/i.test(value("description") + " " + String(draft.data.deal_type ?? ""));
+        const rentDetected = /^(?:аренда|rent)$/i.test(String(draft.data.deal_type ?? "").trim()) || offersRent(value("description"));
         const nextCategory: Category = categoryText === "commercial" ? (rentDetected ? "commercial-rent" : "commercial-sale")
           : categoryText === "newbuild" ? (rentDetected ? "apartment-rent" : "apartment-sale")
             : categoryText === "houses" ? (rentDetected ? "houses-rent" : "houses-sale")
@@ -815,7 +816,7 @@ export default function AdminPage() {
       const propertyPayload = {
           title: title.trim(),
           category: dbCategory,
-          deal_type: category.endsWith("-rent") ? "rent" : "sale",
+          deal_type: resolveDealType(category.endsWith("-rent") ? "rent" : "sale", Number(price), "USD", dbCategory),
           status: publish ? "published" : "draft",
           district: resolveLocation(district)?.label || district || null,
           address: address || null,
