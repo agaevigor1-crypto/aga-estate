@@ -1,5 +1,7 @@
 "use client";
 
+import { useSiteLanguage } from "../../components/SiteLanguage";
+import { siteText } from "../../lib/site-language";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
@@ -33,6 +35,8 @@ function download(name: string, content: string, type: string) {
 }
 
 export default function MortgageSettingsEditor() {
+  const {language}=useSiteLanguage();
+  const t=(ru:string,uz:string,en:string)=>siteText(language,ru,uz,en);
   const [access, setAccess] = useState<"loading" | "denied" | "ready" | "unavailable">("loading");
   const [settings, setSettings] = useState<MortgageSettings>(defaultMortgageSettings);
   const [revision, setRevision] = useState<number | null>(null);
@@ -66,7 +70,7 @@ export default function MortgageSettingsEditor() {
     setSettings((current) => ({ ...current, programs: current.programs.map((item, index) => index === selected ? next : item) }));
   }
   function change(fields: Partial<MortgageProgram>) {
-    if (program) replaceProgram({ ...program, ...fields });
+    if (program) replaceProgram({ ...program, checkedAt: undefined, ...fields });
   }
   function changeTariff(index: number, fields: Partial<MortgageTariff>) {
     if (program) change({ tariffs: program.tariffs.map((item, i) => i === index ? { ...item, ...fields } : item) });
@@ -98,7 +102,10 @@ export default function MortgageSettingsEditor() {
     const merged = [...settings.programs];
     for (const item of preview) {
       const index = merged.findIndex((existing) => existing.id === item.id);
-      if (index < 0) merged.push(item); else merged[index] = item;
+      if (index < 0) merged.push(item); else {
+        const {hidden,market,partnerId,sponsored} = merged[index];
+        merged[index] = {hidden,market,partnerId,sponsored,...item,checkedAt:undefined};
+      }
     }
     if (merged.length > 500) { setNotice("В списке может быть до 500 программ."); return; }
     setSettings({ ...settings, programs: merged }); setSelected(merged.findIndex((p) => p.id === preview[0]?.id));
@@ -124,7 +131,7 @@ export default function MortgageSettingsEditor() {
     try {
       const next: unknown = JSON.parse(jsonText);
       if (!validMortgageProgram(next)) throw new Error();
-      replaceProgram(next); setJsonOpen(false); setNotice("Программа обновлена в черновике.");
+      replaceProgram({...next,checkedAt:undefined}); setJsonOpen(false); setNotice("Программа обновлена в черновике.");
     } catch { setNotice("JSON программы некорректен. Проверьте поля и ставки."); }
   }
 
@@ -193,6 +200,21 @@ export default function MortgageSettingsEditor() {
               </label>
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!program.termBands} onChange={(e) => change({ termBands: e.target.checked })} /> Тариф действует до указанного срока</label>
+            <div className="grid gap-3 rounded-xl bg-[#faf3f6] p-4 sm:grid-cols-2">
+              <label>{t("ПСК по данным банка, % годовых","Bank kreditining to‘liq qiymati, yillik %","Bank-disclosed APR, %")}<input className={input} type="number" step="any" min="0" value={program.apr ?? ""} onChange={e=>change({apr:e.target.value ? Number(e.target.value) : undefined})}/></label>
+              <label>{t("Рынок","Bozor","Market")}<select className={input} value={program.market ?? ""} onChange={e=>change({market: (e.target.value || undefined) as MortgageProgram["market"]})}>
+                <option value="">{t("Уточнить","Aniqlang","Check")}</option><option value="primary">{t("Первичный","Birlamchi","Primary")}</option><option value="secondary">{t("Вторичный","Ikkilamchi","Secondary")}</option><option value="both">{t("Оба рынка","Ikkala bozor","Both markets")}</option>
+              </select></label>
+              <label>{t("Государственная субсидия","Davlat subsidiyasi","State subsidy")}<select className={input} value={String(program.subsidy ?? "")} onChange={e=>change({subsidy:e.target.value === "" ? undefined : e.target.value === "true"})}>
+                <option value="">{t("Уточнить","Aniqlang","Check")}</option><option value="true">{t("Возможна","Mumkin","Possible")}</option><option value="false">{t("Нет","Yo‘q","No")}</option>
+              </select></label>
+              {(["fees","insurance"] as const).map(k=><label key={k}>{k==="fees"?t("Комиссии","Komissiya","Fees"):t("Страхование","Sug‘urta","Insurance")} {t("за весь срок, сум","butun muddat uchun, so‘m","over full term, UZS")}
+                <input className={input} type="number" min="0" placeholder={t("Уточнить","Aniqlang","Check")} value={program[k] ?? ""} onChange={e=>change({[k]: e.target.value ? Number(e.target.value) : undefined})}/>
+              </label>)}
+              <label><input type="checkbox" checked={!!program.hidden} onChange={e=>change({hidden:e.target.checked})}/> {t("Скрыть из сравнения","Taqqoslashdan yashirish","Hide from comparison")}</label>
+              <button type="button" className={button} disabled={!program.source} onClick={()=>change({checkedAt:new Date(Date.now()+18000000).toISOString().slice(0,10)})}>{t("Условия сверены с источником","Manba bilan tekshirildi","Mark terms as reviewed")} {program.checkedAt}</button>
+              <p className="text-sm sm:col-span-2">{t("Для переменных расходов оставьте поле пустым. Ноль означает подтверждённое отсутствие расходов. После изменения условий проверьте их снова перед сохранением.","O‘zgaruvchan xarajatni bo‘sh qoldiring. Nol xarajat yo‘qligini tasdiqlaydi. Tahrirdan so‘ng qayta tekshiring.","Leave variable costs blank. Zero means confirmed free. Review terms again after editing.")}</p>
+            </div>
             <IncomeFields value={program.incomeTypes} onChange={(incomeTypes) => change({ incomeTypes })} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!program.archived} onChange={(e) => change({ archived: e.target.checked })} /> Архивная программа</label>
             {program.tariffs.map((tariff, i) => <fieldset key={i} className="space-y-3 rounded-xl border border-[#eadde1] p-3">

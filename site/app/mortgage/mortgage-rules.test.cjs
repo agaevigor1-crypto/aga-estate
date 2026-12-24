@@ -119,3 +119,84 @@ test("schedule totals match the quoted loan and interest", () => {
   assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.principal, 0) - quote.loan) < 0.01);
   assert.ok(Math.abs(rows.reduce((sum, row) => sum + row.interest, 0) - quote.interest) < 0.01);
 });
+
+const { minimumDeposit, loanCosts, stale } = require("./mortgage-rules.ts");
+const {validMortgageProgram} = require("./program-settings.ts");
+
+test("minimum down accounts for caps, tiers, strict inequalities and income",()=>{
+  assert.equal(minimumDeposit(program("hamkor-new-build"),input({price:800e6})),320e6);
+  assert.equal(minimumDeposit(program("ofb-nadezhnaya"),input()),120e6);
+  assert.equal(minimumDeposit({...program("hamkor-new-build"),tariffs:[program("hamkor-new-build").tariffs[1]]},input({price:500e6})),100000001);
+  assert.equal(minimumDeposit(program("ipoteka-maqul"),input({income:"self-employed"})),undefined);
+});
+test("zero rate and split loans cover exactly principal, interest and disclosed costs",()=>{
+  assert.equal(monthlyPayment(120e6,0,120),1e6);
+  assert.ok(Math.abs(monthlyPayment(100000,6,360)-599.550525)<1e-6);
+  const p=program("ofb-nadezhnaya");
+  const q=quoteMortgage(p,input({price:800e6,downPercent:25}));
+  assert.equal(loanCosts(p,q).complete,false);
+  const costs=loanCosts({...p,fees:0,insurance:2000000},q);
+  assert.equal(costs.complete,true);
+  const total=paymentSchedule(q.parts,240).reduce((s,r)=>s+r.payment,0);
+  assert.ok(Math.abs(total+2000000-costs.total)<0.01);
+  assert.equal(costs.overpayment,q.interest+2000000);
+});
+test("missing, future and older reviews do not signal current conditions",()=>{
+  for(const d of [undefined,"2026-12-01","2027-01-10"]) assert.ok(stale(d,"2027-01-01"));
+  assert.equal(stale("2026-12-02","2027-01-01"),false);
+  for(const bad of [{fees:-1},{market:"wrong"},{subsidy:1},{insurance:0.1},{checkedAt:"2026-02-31"}])
+    assert.equal(validMortgageProgram({...program("ofb-nadezhnaya"),...bad}),false);
+});
+
+test("cash deposit at threshold does not trigger a phantom commercial tranche", () => {
+  const p = program("ofb-nadezhnaya");
+  for (const delta of [-1, 0, 1]) {
+    const q = quoteMortgage(p, input({price:604e6, downPercent:(124e6 - delta) / 604e6 * 100}));
+    assert.equal(q.loan,480e6 + delta);
+    if (delta > 0) assert.equal(q.reason,"down");
+    else assert.equal(q.parts.length,1);
+  }
+});
+
+test("700m price, 30% down: independently verify each tranche and combined schedule", () => {
+  for (const [id, phase, expected] of [
+    ["ofb-nadezhnaya","construction",[[480e6,20],[10e6,24]]],
+    ["ipoteka-imkoniyat","construction",[[480e6,20],[10e6,23]]],
+    ["ipoteka-imkoniyat","registered",[[480e6,18],[10e6,23]]],
+    ["infin-nrg","construction",[[490e6,20]]],
+    ["infin-nrg","registered",[[420e6,16.5],[70e6,20]]],
+    ["asaka-orzu","construction",[[490e6,17]]],
+    ["ipoteka-maqul","registered",[[490e6,21.5]]],
+  ]) {
+    const q = quoteMortgage(program(id),input({price:700e6,downPercent:30,phase}));
+    assert.deepEqual(q.parts.map(p=>[p.amount,p.rate]),expected,id);
+    let monthly=0, interest=0;
+    for (const [i,[amount,rate]] of expected.entries()) {
+      const factor = (1+rate/1200)**240;
+      const payment = amount * (rate/1200) * factor / (factor-1);
+      const cost = payment*240-amount;
+      assert.ok(Math.abs(q.parts[i].payment-payment)<0.005);
+      assert.ok(Math.abs(q.parts[i].interest-cost)<0.005);
+      monthly+=payment;
+      interest+=cost;
+    }
+    assert.ok(Math.abs(q.payment-monthly)<0.005);
+    assert.ok(Math.abs(q.interest-interest)<0.005);
+    const rows=paymentSchedule(q.parts,240);
+    assert.equal(rows.at(-1).balance,0);
+    assert.ok(Math.abs(rows.reduce((s,r)=>s+r.interest,0)-interest)<0.005);
+  }
+});
+
+test("490m: caps, commercial confirmation and flat pricing are distinct",()=>{
+  const args=input({price:700e6,downPercent:30,phase:"registered"});
+  assert.equal(quoteMortgage(program("hamkor-new-build"),args).reason,"limit");
+  assert.equal(quoteMortgage(program("hamkor-new-build"),{...args,income:"self-employed"}).parts[0].rate,16.99);
+  assert.equal(quoteMortgage(program("ipoteka-imkoniyat"),{...args,income:"self-employed",coBorrower:true}).parts[0].amount,490e6);
+  const siz=program("asaka-siz");
+  assert.equal(quoteMortgage(siz,args).reason,"commercial-rate");
+  for(const mode of ["flat","split"]) {
+    const q=quoteMortgage(siz,{...args,sizRate:21.5,sizPricing:mode});
+    assert.deepEqual(q.parts.map(p=>[p.amount,p.rate]),mode==="flat"?[[490e6,21.5]]:[[420e6,16.5],[70e6,21.5]]);
+  }
+});
