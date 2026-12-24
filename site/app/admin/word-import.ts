@@ -1,4 +1,5 @@
 import { offersRent } from "../lib/deal-type";
+import { cleanComplex } from "../lib/listing-rules";
 import { unzipSync, strFromU8 } from "fflate";
 import { propertyAmenities } from "../lib/property-amenities";
 import { resolveLocation } from "../lib/location";
@@ -90,9 +91,8 @@ export async function readListing(file: File, { bulkImport = false } = {}) {
   const mortgageAmount = Number.isFinite(mortgageAmountValue) && mortgageAmountValue > 0 ? String(Math.round(mortgageAmountValue)) : "";
   const mortgageExplicitNo = /ипотек\w*\s*[:\-]\s*(?:нет|не доступна|не предусмотрена)/i.test(sourceText);
   const mortgageAvailable = !mortgageExplicitNo && Boolean(mortgageAmount || /ипотека\s*[:\-]\s*(?:да|доступна|есть)/i.test(sourceText));
-  const complexCandidate = field("ЖК", "Жилой комплекс", "Комплекс")
-    || sourceText.match(/(?:^|[\s:])ЖК\s+([^,;\n.]+?)(?=\s+(?:узбум|ор-р|ориентир|м[\s-]*р|район|улица|улича|ул\.?|кирпич|\d{1,2}\s*\/)|[,;\.\n]|$)/i)?.[1].trim()
-    || "";
+  const complexCandidate = cleanComplex(field("ЖК", "Жилой комплекс", "Комплекс")
+    || sourceText.match(/(?:^|[\s:])ЖК\s+([^,;\n.]+?)(?=\s+(?:узбум|ор-р|ориентир|м[\s-]*р|район|улица|улича|ул\.?|кирпич|\d{1,2}\s*\/)|[,;\.\n]|$)/i)?.[1].trim());
   const complex = complexCandidate.length <= 60 && !marketingNoise.test(complexCandidate) ? complexCandidate : "";
   const phoneText = sourceText.replace(/(?:цена|стоимость)\s*[:\-]?\s*\d+(?:[\s\u00a0.,]\d{3})+/gi, " ");
   const phonePattern = /(?<!\d)\+?\d[\d \t\u00a0()-]{6,}\d(?!\d)/g;

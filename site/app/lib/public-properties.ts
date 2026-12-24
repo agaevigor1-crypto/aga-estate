@@ -1,6 +1,8 @@
 import { reviewed } from "./cadastre";
 import { storedLabel } from "./location";
 import { resolveDealType } from "./deal-type";
+import { cleanTitle, isNewBuilding, listingComplex, resultingRooms } from "./listing-rules";
+import { findDistrict } from "./quick-fill";
 
 import { supabase } from "./supabase";
 import { catalogPhotoUrl } from "./catalog-photo";
@@ -76,11 +78,21 @@ export const categoryLabels: Record<PublicCategory, string> = {
   commercial: "Коммерческие помещения",
 };
 
+function mapComplex(row: DbProperty) {
+  return listingComplex(row.residential_complex, row.title + "\n" + (row.description ?? ""));
+}
+
 function mapPropertyType(row: DbProperty): PublicPropertyType {
   if (row.category === "commercial") return "commercial";
   if (row.category === "newbuild") return "newbuild";
   if (row.category === "house" || row.category === "houses") return "houses";
-  return "apartment";
+  const dealType = resolveDealType(row.deal_type, Number(row.price ?? 0), row.currency, "apartment");
+  return isNewBuilding(mapComplex(row), dealType) ? "newbuild" : "apartment";
+}
+
+/** Listings saved without a district are found by the district filter when their own text names exactly one. */
+function mapDistrict(row: DbProperty) {
+  return row.district || findDistrict([row.title, row.address, row.landmark, row.description].filter(Boolean).join("\n")) || "";
 }
 
 function mapDealType(row: DbProperty) {
@@ -111,17 +123,17 @@ function mapProperty(row: DbProperty): PublicProperty {
 
   return {
     id: row.id,
-    title: row.title,
+    title: cleanTitle(row.title, row.residential_complex),
     category: mapCategory(row),
     propertyType: mapPropertyType(row),
     dealType: mapDealType(row),
-    district: storedLabel(row.district ?? "",features.smart_location),
+    district: storedLabel(mapDistrict(row),features.smart_location),
     location: readPropertyLocation(features.location),
     cadastralVerified: reviewed(row),
     address: row.address ?? "",
     landmark: row.landmark ?? "",
-    complex: row.residential_complex ?? "",
-    rooms: Number(row.rooms ?? 0),
+    complex: mapComplex(row),
+    rooms: resultingRooms(Number(row.rooms ?? 0), row.title + "\n" + (row.description ?? "")),
     layout: typeof features.layout === "string" ? features.layout : "",
     area: Number(row.area ?? 0),
     floor: Number(row.floor ?? 0),

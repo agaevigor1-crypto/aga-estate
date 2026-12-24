@@ -26,7 +26,7 @@ const districtWords: Record<string, RegExp> = {
 
 const number = (value?: string) => value?.replace(/\s/g, "").replace(",", ".");
 
-function findDistrict(text: string) {
+export function findDistrict(text: string) {
   // «… район» written in full is stronger than a landmark on the border of two districts.
   const named = tashkentDistricts.filter(({ name }) => new RegExp(`${name.slice(0, -2)}[а-яё]*\\s*(?:район|р-н)`, "i").test(text));
   const found = named.length ? named : tashkentDistricts.filter(({ slug }) => districtWords[slug]?.test(text));
