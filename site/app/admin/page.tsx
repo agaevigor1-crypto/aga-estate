@@ -1234,8 +1234,17 @@ export default function AdminPage() {
         <Link href="/" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           На сайт
         </Link>
+        <Link href="/account#admin-dashboard" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Отчёт в кабинете
+        </Link>
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
+        </Link>
+        <Link href="/admin/balances" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Балансы сервисов
+        </Link>
+        <Link href="/account/mortgage" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Банки / Калькулятор
         </Link>
         <Link href="/admin/instagram-news" className="rounded-full border border-white/30 px-4 py-2 text-sm">Новости в Instagram</Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>

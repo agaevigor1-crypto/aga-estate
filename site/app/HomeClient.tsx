@@ -12,11 +12,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
+import { listingCardFacts } from "./lib/listing-display";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
 import { NewYearHeroDecor } from "./components/NewYearDecor";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
-type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms"> & {
+type ListingPreview = Pick<PublicProperty, "id" | "title" | "price" | "currency" | "district" | "area" | "rooms" | "floor" | "totalFloors"> & {
   photo?: string;
   cadastralVerified: boolean;
 };
@@ -241,11 +242,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {latestProperties.map((property) => {
-              const details = [
-                districtText(lang, property.district),
-                property.area > 0 ? `${property.area} м²` : "",
-                property.rooms > 0 ? `${property.rooms} ${lang === "UZ" ? "xona" : lang === "EN" ? "rooms" : "комн."}` : "",
-              ].filter(Boolean).join(" · ");
+              const details = listingCardFacts(property, lang);
               return (
                 <Link key={property.id} href={`/property/${property.id}`} className="group overflow-hidden rounded-2xl border border-[#eadde1] bg-white transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
                   <div className="aspect-[16/10] overflow-hidden bg-[#f5e9ed]">

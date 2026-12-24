@@ -13,12 +13,16 @@ import type { User } from "@supabase/supabase-js";
 import { propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
+import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
+import { PropertyLocationField } from "../components/PropertyMap";
+import ListingSearchField from "../components/ListingSearchField";
+import ListingCategorySelect from "../components/ListingCategorySelect";
+import { matchesListingSearch } from "../lib/listing-search";
+import { listingCardFacts } from "../lib/listing-display";
 import { matchesFilters, readFilters } from "../catalog/filters";
 import { readSavedSearches } from "../catalog/saved-searches";
 import { ListingLocation } from "../components/LocationFields";
 import { locationData, regions, resolveLocation } from "../lib/location";
-import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
-import { PropertyLocationField } from "../components/PropertyMap";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -91,11 +95,15 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState("");
   const [touchedFields, setTouchedFields] = useState<string[]>([]);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
   const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
+  const [listingQuery, setListingQuery] = useState("");
+  const [listingCategory, setListingCategory] = useState("all");
   const [listingImages, setListingImages] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
@@ -112,6 +120,12 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [posterType, setPosterType] = useState<"owner" | "realtor">("owner");
   const [amenities, setAmenities] = useState<PropertyAmenityId[]>([]);
   const publishedById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties]);
+  const visibleSubmissions = useMemo(() => submissions.filter(item =>
+    (statusFilter === "all" || item.status === statusFilter) &&
+    (listingCategory === "all" || String(item.payload.category) === listingCategory) &&
+    matchesListingSearch(listingQuery, item.payload)
+  ), [submissions, statusFilter, listingCategory, listingQuery]);
+  const ownSearchSuggestions = useMemo(() => submissions.map(item => ({ id: item.id, ...item.payload })), [submissions]);
   const favoriteProperties = useMemo(() => {
     const params = new URLSearchParams();
     if (favoriteCategory !== "all") params.set("category", favoriteCategory);
@@ -224,6 +238,27 @@ export default function AccountClient({ properties }: { properties: PublicProper
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось выполнить запрос."); }
     finally { setBusy(false); }
+  }
+
+  async function signInWithGoogle() {
+    setGoogleBusy(true); setGoogleError("");
+    try {
+      const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!base || !key) throw new Error("unavailable");
+      const settings = await fetch(`${base}/auth/v1/settings`, { headers: { apikey: key }, cache: "no-store" });
+      const config = settings.ok ? await settings.json() as { external?: { google?: boolean } } : null;
+      if (!config?.external?.google) {
+        setGoogleError(txt("Вход через Google пока не подключён. Используйте Telegram или email.", "Google orqali kirish hali ulanmagan. Telegram yoki emaildan foydalaning.", "Google sign-in is not connected yet. Use Telegram or email."));
+        return;
+      }
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: `${window.location.origin}/account`, queryParams: { prompt: "select_account" } },
+      });
+      if (authError) throw authError;
+    } catch {
+      setGoogleError(txt("Не удалось открыть вход через Google. Попробуйте позже.", "Google orqali kirishni ochib bo‘lmadi. Keyinroq urinib ko‘ring.", "Could not open Google sign-in. Please try again later."));
+    } finally { setGoogleBusy(false); }
   }
 
   useEffect(() => {
@@ -393,6 +428,19 @@ export default function AccountClient({ properties }: { properties: PublicProper
         <Link href="/" className="text-xs font-semibold tracking-[0.3em] text-[#781e38]">A.G.A. ESTATE</Link>
         <h1 className="mt-5 text-3xl font-semibold">{mode === "signup" ? txt("Создать кабинет", "Kabinet yaratish", "Create an account") : mode === "forgot" ? txt("Восстановить пароль", "Parolni tiklash", "Reset password") : txt("Вход в кабинет", "Kabinetga kirish", "Sign in")}</h1>
         <p className="mt-2 text-sm text-[#806b74]">{txt("Избранные объекты и объявления на модерации — в одном месте.", "Saralangan obyektlar va tekshiruvdagi e’lonlar bir joyda.", "Saved properties and listings under review, all in one place.")}</p>
+        {mode !== "forgot" && <div className="mt-5">
+          <button type="button" disabled={googleBusy} onClick={() => void signInWithGoogle()}
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 py-3 font-semibold text-[#3c4043] hover:bg-[#f8f9fa] disabled:opacity-60">
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+              <path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.5H24v8.5h11c-.5 2.8-2.1 5.1-4.5 6.7v5.6h7.3c4.3-4 5.8-9.5 5.8-16.3z" />
+              <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.8-5.2l-7.3-5.6c-1.8 1.2-4 1.9-6.5 1.9-5.3 0-9.8-3.6-11.4-8.4H5.1v5.8C8.7 39.3 15.8 44 24 44z" />
+              <path fill="#FBBC05" d="M12.6 26.7c-.4-1.2-.6-2.5-.6-3.8s.2-2.6.6-3.8v-5.8H5.1A20 20 0 0 0 3 22.9c0 3.2.8 6.4 2.1 9.6l7.5-5.8z" />
+              <path fill="#EA4335" d="M24 10.7c3 0 5.7 1 7.8 3.1l6.3-6.3C34.1 3.8 29.5 2 24 2 15.8 2 8.7 6.7 5.1 13.3l7.5 5.8c1.6-4.8 6.1-8.4 11.4-8.4z" />
+            </svg>
+            {txt("Войти через Google", "Google orqali kirish", "Continue with Google")}
+          </button>
+          {googleError && <p role="alert" className="mt-2 text-sm text-red-800">{googleError}</p>}
+        </div>}
         {telegramAuthEnabled && <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-[#faf7f7] p-1">
           <button type="button" aria-pressed={authChannel === "telegram"} onClick={() => { setAuthChannel("telegram"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "telegram" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Telegram</button>
           <button type="button" aria-pressed={authChannel === "email"} onClick={() => { setAuthChannel("email"); setMode("login"); setError(""); setNotice(""); }} className={`rounded-lg px-3 py-2 text-sm font-semibold ${authChannel === "email" ? "bg-[#781e38] text-white" : "text-[#806b74]"}`}>Email</button>
@@ -518,21 +566,23 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <FavoriteShare items={favoriteProperties.map(p => ({ id: p.id, title: p.title }))} />
             {favoriteProperties.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{favorites.length ? txt("По этим фильтрам ничего не найдено.", "Bu filtrlar bo‘yicha hech narsa topilmadi.", "No matches for these filters.") : txt("Пока пусто. Сохраняй объекты сердечком в каталоге.", "Hozircha bo‘sh. Obyektlarni yurakcha bilan saqlang.", "Tap the heart on a listing to save it here.")}</p> :
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favoriteProperties.map(p => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white">
-                <Link href={"/property/" + p.id}>{p.photos[0] && <img src={p.photos[0]} alt={p.title} className="h-48 w-full object-cover"/>}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{p.area} м² · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
+                <Link href={"/property/" + p.id}>{p.photos[0] && <img src={p.photos[0]} alt={p.title} className="h-48 w-full object-cover"/>}<div className="p-4"><h3 className="font-semibold">{p.title}</h3><p className="mt-1 text-sm text-[#806b74]">{listingCardFacts(p, language)} · {p.price.toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p></div></Link>
                 <button onClick={() => void removeFavorite(p.id)} className="m-4 mt-0 text-sm text-[#a22]">{txt("Убрать из избранного", "Saralanganlardan olib tashlash", "Remove from saved")}</button>
               </article>)}</div>}
           </>}
         </section>}
+
         {tab === "listings" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
             {(["draft", "pending", "published", "rejected", "archived"] as const).map(status => <option key={status} value={status}>{localizedStatus(status)}</option>)}
-          </select></div>{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений с этим статусом.", "Bu holatda e’lonlar yo‘q.", "No listings with this status.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{submissions.filter(item => statusFilter === "all" || item.status === statusFilter).map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}</p>
+          </select></div><div className="mt-4 grid gap-4 md:grid-cols-[2fr_1fr]"><ListingSearchField personal value={listingQuery} onChange={setListingQuery} suggestions={ownSearchSuggestions} /><ListingCategorySelect value={listingCategory} onChange={setListingCategory} /></div>{visibleSubmissions.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{submissions.length ? txt("Нет объявлений по выбранным условиям.", "Bu holatda e’lonlar yo‘q.", "No listings match these filters.") : txt("Здесь появятся твои объявления и черновики.", "Bu yerda e’lonlar va qoralamalar ko‘rinadi.", "Your listings and drafts will appear here.")}</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visibleSubmissions.map((item) => <article key={item.id} className="rounded-2xl border border-[#eadde1] bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h3 className="font-semibold">{item.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")}</h3><span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold">{localizedStatus(item.status)}</span></div><p className="mt-2 text-sm text-[#806b74]">{new Date(item.created_at).toLocaleDateString(language === "EN" ? "en-US" : language === "UZ" ? "uz-UZ" : "ru-RU")}</p>
           {(item.status === "pending" || item.status === "rejected") && <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
             <p className="font-semibold">{item.status === "rejected" ? txt("Причина отказа", "Rad etish sababi", "Reason for rejection") : txt("Причина проверки", "Tekshiruv sababi", "Reason for review")}</p>
             <p className="mt-1">{item.moderation_note || item.review_flag ? formatReviewReason(item.moderation_note || item.review_flag || "") : txt("Причина прежней проверки не сохранена. Откройте объявление и отправьте его повторно.", "Avvalgi tekshiruv sababi saqlanmagan. E’lonni ochib qayta yuboring.", "The previous review reason was not saved. Open the listing and submit it again.")}</p>
           </div>}
           {listingImages[item.photo_paths[0]] && <img src={listingImages[item.photo_paths[0]]} alt="" className="mt-3 h-36 w-full rounded-xl object-cover" />}
+          <p className="mt-2 text-sm text-[#806b74]">{listingCardFacts({ district: item.payload.district, rooms: Number(item.payload.rooms), area: Number(item.payload.area), floor: Number(item.payload.floor), totalFloors: Number(item.payload.totalFloors) }, language)}</p>
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
           {(item.status === "draft" || item.status === "rejected" || item.status === "pending") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>

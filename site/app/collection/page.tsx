@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getPublishedProperties } from "../lib/public-properties";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
+import { listingCardFacts } from "../lib/listing-display";
 
 export const metadata: Metadata = { title: "Подборка недвижимости", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function CollectionPage({ searchParams }: {
                   <div className="p-4">
                     <h2 className="font-semibold">{property.title}</h2>
                     <p className="mt-1 font-semibold text-[#781e38]">{property.price.toLocaleString("ru-RU")} {property.currency}</p>
-                    <p className="text-sm text-[#6c525d]">{[property.district, property.area > 0 && `${property.area} м²`].filter(Boolean).join(" · ")}</p>
+                    <p className="text-sm text-[#6c525d]">{listingCardFacts(property, language)}</p>
                   </div>
                 </Link>
               </li>;

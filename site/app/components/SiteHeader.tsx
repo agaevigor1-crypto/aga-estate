@@ -3,6 +3,7 @@
 import ListingSearchField from "./ListingSearchField";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { socialLinks } from "../lib/social-links";
 import { LanguageSelector, useSiteLanguage } from "./SiteLanguage";
@@ -31,11 +32,11 @@ const labels = {
 
 export default function SiteHeader() {
   const { language } = useSiteLanguage();
-  const [signedIn, setSignedIn] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => { if (active) setSignedIn(Boolean(data.session)); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    void supabase.auth.getSession().then(({ data }) => { if (active) setUser(data.session?.user ?? null); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { if (active) setUser(session?.user ?? null); });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
   const t = labels[language];
@@ -54,7 +55,10 @@ export default function SiteHeader() {
             <Link href="/" className="hidden text-[#4b3540] hover:text-[#781e38] sm:inline">{t.home}</Link>
             <Link href="/#contacts" className="hidden text-[#4b3540] hover:text-[#781e38] focus-visible:underline sm:inline">{t.contacts}</Link>
             <LanguageSelector />
-            <Link href="/account" className="rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">{signedIn && <span className="mr-1 text-green-700" aria-hidden="true">●</span>}{t.account}{signedIn && <span className="sr-only"> · {siteText(language, "Вы вошли", "Siz kirdingiz", "Signed in")}</span>}</Link>
+            <Link href="/account" className="flex items-center gap-1.5 rounded-full border border-[#eadde1] px-3 py-2 text-[#781e38]">
+              {user && <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-800"><span aria-hidden="true">●</span>{siteText(language, "Вы вошли", "Siz kirdingiz", "Signed in")} ·</span>}
+              {t.account}
+            </Link>
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
           </div>
         </div>

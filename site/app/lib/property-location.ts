@@ -11,6 +11,10 @@ export function readPropertyLocation(value: unknown): PropertyLocation | null {
 }
 
 export function isWithinBounds(location: PropertyLocation, bounds: MapBounds) {
+  if (![location.lat, location.lng, bounds.south, bounds.north, bounds.west, bounds.east].every(Number.isFinite)) return false;
+  if (location.lat < bounds.south || location.lat > bounds.north) return false;
+  const width = bounds.east >= bounds.west ? bounds.east - bounds.west : bounds.east - bounds.west + 360;
+  if (width >= 360) return true;
   const longitude = bounds.west + ((location.lng - bounds.west) % 360 + 360) % 360;
-  return location.lat >= bounds.south && location.lat <= bounds.north && longitude <= bounds.east;
+  return longitude <= bounds.west + width;
 }

@@ -9,6 +9,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(output, filename);
 };
 const {matchesListingSearch, listingCandidateTerms} = require('../app/lib/listing-search.ts');
+const {readPropertyLocation, isWithinBounds} = require('../app/lib/property-location.ts');
 const {findListingSuggestions} = require('../app/lib/listing-suggestions.ts');
 const {readFilters, matchesFilters} = require('../app/catalog/filters.ts');
 const listing = {title:'Квартира рядом с метро', district:'Юнусабадский', complex:'OZ Mahall',
@@ -48,4 +49,14 @@ test('database candidates include district aliases and exclude filter syntax', (
   assert.ok(terms.every(term => /^[\p{L}\p{N}]+$/u.test(term)));
   assert.ok(listingCandidateTerms('x%,is_published.eq.false').every(term => /^[\p{L}\p{N}]+$/u.test(term)));
   assert.deepEqual(listingCandidateTerms(' ,% '), []);
+});
+test('map bounds handle wrapped longitudes and invalid coordinates', () => {
+  const bounds = {south: -10, north: 10, west: 170, east: -170};
+  assert.equal(isWithinBounds({lat: 0, lng: 179}, bounds), true);
+  assert.equal(isWithinBounds({lat: 0, lng: -179}, bounds), true);
+  assert.equal(isWithinBounds({lat: 0, lng: 0}, bounds), false);
+  assert.equal(isWithinBounds({lat: 11, lng: 179}, bounds), false);
+  assert.equal(isWithinBounds({lat: NaN, lng: 179}, bounds), false);
+  assert.equal(isWithinBounds({lat: 0, lng: -179}, {...bounds, east: 190}), true);
+  assert.equal(readPropertyLocation({lat: 91, lng: 0}), null);
 });

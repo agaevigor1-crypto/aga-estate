@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
+import ListingCategorySelect from "../components/ListingCategorySelect";
 import SaveSearchButton from "./SaveSearchButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
@@ -17,7 +18,7 @@ import type { PublicCategory, PublicProperty } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
-import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
+import { cleanListingLandmark, listingCardFacts, listingDisplayTitle } from "../lib/listing-display";
 import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
@@ -154,8 +155,9 @@ export default function CatalogClientPage({
               <button type="button" onClick={() => { setMapOpen(false); setBounds(null); updateSearch(); }} className="rounded-lg border border-[#eadde1] px-3 py-2">{siteText(language, "Сбросить фильтры", "Filtrlarni tozalash", "Reset filters")}</button>
             </div>
           </div>
-          <div className="mb-5">
+          <div className="mb-5 grid gap-4 md:grid-cols-[2fr_1fr]">
             <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} suggestions={properties} />
+            <ListingCategorySelect value={category} onChange={value => updateSearch("category", value === "all" ? "" : value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <LocationFields legacyDistricts={legacyDistricts} className={fieldClass} value={filters} change={next => {
@@ -245,11 +247,7 @@ export default function CatalogClientPage({
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
                       <p className="text-sm">{locationText(property.district,language)}</p>
                       <p className="mt-1 text-xs text-[#806b74]">
-                        {[
-                          property.rooms > 0 ? property.rooms + " " + siteText(language, "комн.", "xona", "rooms") : "",
-                          property.area > 0 ? property.area + " м²" : "",
-                          property.floor > 0 ? property.floor + "/" + (property.totalFloors || "—") + " " + siteText(language, "этаж", "qavat", "floor") : "",
-                        ].filter(Boolean).join(" · ")}
+                        {listingCardFacts(property, language)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
