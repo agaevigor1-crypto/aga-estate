@@ -850,17 +850,24 @@ export default function AdminPage() {
             : null,
         };
 
-      const { error: insertError } = editingId
-        ? await supabase.from("properties").update(propertyPayload).eq("id", propertyId)
-        : await supabase.from("properties").insert({
+      if (editingId) {
+        const { data: saved, error } = await supabase.from("properties")
+          .update(propertyPayload).eq("id", propertyId)
+          .select("id,price,currency,is_published").maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!saved) throw new Error("Карточка не обновлена. Проверьте доступ и обновите список.");
+        if (Number(saved.price) !== propertyPayload.price || saved.currency !== propertyPayload.currency || saved.is_published !== publish) {
+          throw new Error("Сохранённые данные отличаются от введённых. Обновите карточку перед повторной попыткой.");
+        }
+      } else {
+        const { error } = await supabase.from("properties").insert({
           id: propertyId,
           slug: `${Date.now()}-${propertyId.slice(0, 8)}`,
           ...propertyPayload,
         });
-      ;
-
-      if (insertError) throw insertError;
-      propertyInserted = !editingId;
+        if (error) throw new Error(error.message);
+        propertyInserted = true;
+      }
 
       saveStage = "загрузки фотографий";
       const paths = new Array<string>(files.length);

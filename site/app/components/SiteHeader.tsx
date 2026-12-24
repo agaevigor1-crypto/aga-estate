@@ -1,4 +1,5 @@
 "use client";
+import AdminHeaderLink from "./AdminHeaderLink";
 
 import ListingSearchField from "./ListingSearchField";
 import Link from "next/link";
@@ -69,9 +70,7 @@ export default function SiteHeader() {
               <NewYearSnowSwitch />
             </nav>
             <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
-            <Link href="/admin" className="text-[#75666b] underline-offset-4 hover:text-[#781e38] hover:underline focus-visible:underline 2xl:absolute 2xl:bottom-3 2xl:right-4">
-              {t.admin}
-            </Link>
+            <AdminHeaderLink />
           </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
             <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>

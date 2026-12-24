@@ -1,7 +1,7 @@
 import { reviewed } from "./cadastre";
 import { storedLabel } from "./location";
 
-import { supabase } from "./supabase";
+import { publicPropertySupabase as supabase } from "./supabase";
 import { catalogPhotoUrl } from "./catalog-photo";
 import { isUrgencyLevel, type UrgencyLevel } from "./urgency";
 import { formatListingDate, getListingAgeBand, type ListingAgeBand } from "./listing-age";

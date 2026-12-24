@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import TelegramAuth from "./TelegramAuth";
+import FavoriteCompare from "./FavoriteCompare";
+import { editListingPhoto, type PhotoEditAction } from "./photo-tools";
 import FavoriteShare from "./FavoriteShare";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
@@ -38,7 +40,7 @@ type UserSubmission = {
   published_property_id: string | null; photo_paths: string[]; revision: number;
 };
 const bucket = "property-submission-photos";
-type ListingPhoto = { id: string; file?: File; path?: string; name: string };
+type ListingPhoto = { id: string; file?: File; path?: string; name: string; previewUrl?: string };
 const allowedImages = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
 const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", complex: "", rooms: "", area: "", floor: "", totalFloors: "", price: "", phone: "", address: "", landmark: "", description: "" };
@@ -103,6 +105,16 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const draftId = useRef<string | null>(null);
   const [editing, setEditing] = useState<UserSubmission | null>(null);
   const [photos, setPhotos] = useState<ListingPhoto[]>([]);
+  const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
+  const [maskPhotoId, setMaskPhotoId] = useState<string | null>(null);
+  const [photoToolMessage, setPhotoToolMessage] = useState("");
+  const photoUrls = useRef(new Set<string>());
+  const photoLoadVersion = useRef(0);
+  useEffect(() => () => {
+    photoLoadVersion.current++;
+    for (const url of photoUrls.current) URL.revokeObjectURL(url);
+    photoUrls.current.clear();
+  }, []);
   const [condition, setCondition] = useState("");
   const [layout, setLayout] = useState("");
   const loadVersion = useRef(0);
@@ -252,7 +264,18 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setMortgageAmount(item?.payload.mortgage_amount ?? "");
     setPosterType(item?.payload.poster_type ?? "owner");
     setAmenities(item?.payload.amenities ?? []);
-    setPhotos((item?.photo_paths ?? []).map((path, index) => ({ id: path, path, name: "Фото " + (index + 1) })));
+    const version=++photoLoadVersion.current;
+    const storedPhotos = (item?.photo_paths ?? []).map((path, index) => ({ id: path, path, name: "Фото " + (index + 1) }));
+    setPhotos(storedPhotos);
+    if (storedPhotos.length) {
+      void supabase.storage.from(bucket).createSignedUrls(storedPhotos.map(photo => photo.path!), 3600).then(({ data }) => {
+        if (version !== photoLoadVersion.current) return;
+        const urls = data ?? [];
+        setPhotos(current => current.map((photo, index) => ({ ...photo, previewUrl: urls.find(url=>url.path===photo.path)?.signedUrl ?? photo.previewUrl })));
+      });
+    }
+    setMaskPhotoId(null); setPhotoToolMessage("");
+
     setTab("submit"); setNotice(""); setError("");
   }
 
@@ -263,8 +286,28 @@ export default function AccountClient({ properties }: { properties: PublicProper
       setError("Выберите JPEG, PNG или WebP размером до 25 МБ."); return;
     }
     if (selected.length + photos.length > 20) { setError("Можно загрузить не более 20 фотографий."); return; }
-    setPhotos(current => [...current, ...selected.map(file => ({ id: crypto.randomUUID(), file, name: file.name }))]);
-    setError("");
+    const additions = selected.map(file => {
+      const previewUrl = URL.createObjectURL(file);
+      photoUrls.current.add(previewUrl);
+      return { id: crypto.randomUUID(), file, name: file.name, previewUrl };
+    });
+    setPhotos(current => [...current, ...additions]);
+    setPhotoToolMessage(""); setError("");
+  }
+
+  async function applyPhotoEdit(photoId: string, action: PhotoEditAction, point?: { x: number; y: number }) {
+    const photo = photos.find(entry => entry.id === photoId);
+    if (!photo || (!photo.file && !photo.previewUrl) || photoBusyId) return;
+    setPhotoBusyId(photoId); setPhotoToolMessage(""); setMaskPhotoId(null);
+    try {
+      const edited = await editListingPhoto(photo.file ?? photo.previewUrl!, action, point);
+      const previewUrl = URL.createObjectURL(edited);
+      photoUrls.current.add(previewUrl);
+      setPhotos(current => current.map(entry => entry.id === photoId ? { ...entry, file: edited, previewUrl, name: edited.name } : entry));
+      setPhotoToolMessage("Изменение применено к фото. Проверь результат перед отправкой.");
+    } catch {
+      setPhotoToolMessage("Не удалось обработать фото. Попробуй выбрать исходный файл ещё раз.");
+    } finally { setPhotoBusyId(null); }
   }
 
   async function saveListing(action: "save" | "submit" | "archive", target = editing) {
@@ -473,11 +516,28 @@ export default function AccountClient({ properties }: { properties: PublicProper
               <legend className="px-1 text-sm font-semibold">{txt("Фотографии", "Suratlar", "Photos")} *</legend>
               <label className="block text-sm">{txt("Добавить фото (до 20)", "Surat qo‘shish (20 tagacha)", "Add photos (up to 20)")}<input name="photos" aria-invalid={Boolean(fieldErrors.photos)} aria-describedby={fieldErrors.photos ? "listing-error-photos" : undefined} type="file" multiple accept="image/jpeg,image/png,image/webp" className={inputClass} onChange={e => { selectPhotos(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
               {fieldMessage("photos")}
-              {photos.map((photo, index) => <div key={photo.id} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <span className="break-all">{photo.name}{index === 0 && ` · ${txt("Главное фото", "Asosiy surat", "Main photo")}`}</span>
-                {index > 0 && <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>{txt("Сделать главным", "Asosiy qilish", "Set as main")}</button>}
-                <button type="button" className="text-[#781e38] underline" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>{txt("Убрать", "Olib tashlash", "Remove")}</button>
-              </div>)}
+              {photos.length > 0 && <p className="mt-3 text-xs text-[#806b74]">{photos.length} из 20 фото. Первая миниатюра — главное фото. Кнопка «Скрыть номер / лого» попросит коснуться нужного места, чтобы закрыть его размытием.</p>}
+              {photoToolMessage && <p className="mt-2 text-sm text-[#806b74]" role="status">{photoToolMessage}</p>}
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {photos.map((photo, index) => <article key={photo.id} className="overflow-hidden rounded-xl border border-[#eadde1] bg-white">
+                  <div className="relative aspect-[4/3] bg-[#f5f0f2]">
+                    {photo.previewUrl ? <img src={photo.previewUrl} alt={`${index === 0 ? "Главное фото" : `Фото ${index + 1}`} объявления: ${photo.name}`} className="h-full w-full select-none object-contain" draggable={false} onClick={maskPhotoId === photo.id ? event => { const rect = event.currentTarget.getBoundingClientRect(); void applyPhotoEdit(photo.id, "mask", { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }); } : undefined} /> : <div className="flex h-full items-center justify-center text-xs text-[#806b74]">Загружаю превью…</div>}
+                    <span className="absolute left-2 top-2 rounded-full bg-[#781e38] px-2 py-1 text-[10px] font-semibold text-white">{index === 0 ? "Главное" : `Фото ${index + 1}`}</span>
+                    {photoBusyId === photo.id && <span className="absolute inset-x-0 bottom-0 bg-black/70 p-1 text-center text-xs text-white">Обрабатываю…</span>}
+                  </div>
+                  <div className="space-y-2 p-2">
+                    <p className="truncate text-xs" title={photo.name}>{photo.name}</p>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {index > 0 && <button type="button" className="rounded-lg border px-2 py-1" onClick={() => setPhotos(current => [photo, ...current.filter(entry => entry.id !== photo.id)])}>Сделать главным</button>}
+                      <button type="button" disabled={!photo.previewUrl || Boolean(photoBusyId)} className="rounded-lg border px-2 py-1 disabled:opacity-50" onClick={() => void applyPhotoEdit(photo.id, "brighten")}>Осветлить</button>
+                      <button type="button" disabled={!photo.previewUrl || Boolean(photoBusyId)} className="rounded-lg border px-2 py-1 disabled:opacity-50" onClick={() => void applyPhotoEdit(photo.id, "crop")}>Обрезать края</button>
+                      <button type="button" disabled={!photo.previewUrl || Boolean(photoBusyId)} className="rounded-lg border px-2 py-1 disabled:opacity-50" onClick={() => void applyPhotoEdit(photo.id, "watermark")}>Лого A.G.A.</button>
+                      <button type="button" disabled={!photo.previewUrl || Boolean(photoBusyId)} className={`rounded-lg border px-2 py-1 disabled:opacity-50 ${maskPhotoId === photo.id ? "border-[#781e38] bg-[#781e38] text-white" : ""}`} onClick={() => { setMaskPhotoId(maskPhotoId === photo.id ? null : photo.id); setPhotoToolMessage(maskPhotoId === photo.id ? "" : "Нажми на номер или логотип прямо на фото — эта область будет размыта."); }}>Скрыть номер / лого</button>
+                      <button type="button" disabled={Boolean(photoBusyId)} className="rounded-lg border border-red-200 px-2 py-1 text-red-700 disabled:opacity-50" onClick={() => setPhotos(current => current.filter(entry => entry.id !== photo.id))}>Убрать</button>
+                    </div>
+                  </div>
+                </article>)}
+              </div>
             </fieldset>
             {showFieldErrors && Object.keys(fieldErrors).length > 0 && <p role="alert" className="text-sm font-medium text-red-800 sm:col-span-2">{txt("Проверьте выделенные поля, затем отправьте объявление снова.", "Ajratilgan maydonlarni tekshirib, e’lonni qayta yuboring.", "Check the highlighted fields, then submit the listing again.")}</p>}
             <div className="flex flex-wrap gap-3 sm:col-span-2">
@@ -515,6 +575,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
                 <option value="high">{txt("Цена по убыванию", "Qimmatidan", "Price: high to low")}</option>
               </select></label>
             </div>
+            <FavoriteCompare items={favoriteProperties}/>
             <FavoriteShare items={favoriteProperties.map(p => ({ id: p.id, title: p.title }))} />
             {favoriteProperties.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-6 text-[#806b74]">{favorites.length ? txt("По этим фильтрам ничего не найдено.", "Bu filtrlar bo‘yicha hech narsa topilmadi.", "No matches for these filters.") : txt("Пока пусто. Сохраняй объекты сердечком в каталоге.", "Hozircha bo‘sh. Obyektlarni yurakcha bilan saqlang.", "Tap the heart on a listing to save it here.")}</p> :
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{favoriteProperties.map(p => <article key={p.id} className="overflow-hidden rounded-2xl border border-[#eadde1] bg-white">

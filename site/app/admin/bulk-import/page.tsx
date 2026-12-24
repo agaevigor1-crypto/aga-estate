@@ -1,4 +1,5 @@
 "use client";
+import TelegramListingPreview from "./TelegramListingPreview";
 
 import Link from "next/link";
 import { useEffect, useState, type ChangeEvent } from "react";
@@ -132,6 +133,7 @@ export default function BulkImportPage() {
                       <option value="sale">Продажа</option><option value="rent">Аренда</option>
                     </select></label>
                   </div>
+                  <TelegramListingPreview listing={row.listing} />
                   <label className="block">Описание<textarea className={fieldClass} value={row.listing.description} onChange={(event) => update(row.folder, { listing: { ...row.listing!, description: event.target.value } })} /></label>
                   {row.listing.seller_phone !== undefined && <label className="block">Телефон продавца<input type="tel" className={fieldClass} value={row.listing.seller_phone} onChange={(event) => update(row.folder, { listing: { ...row.listing!, seller_phone: event.target.value.replace(/\s/g, "") } })} /></label>}
                   {!!problems(row).length && <p className="text-red-800">Проверьте: {problems(row).join(", ")}.</p>}
