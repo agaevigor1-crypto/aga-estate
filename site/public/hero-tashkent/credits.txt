@@ -1,6 +1,6 @@
 Photo credits for the home page and landscape pages. Images resized and converted to WebP.
 day.webp: Nest One — Jaloliddin Ismailov. https://unsplash.com/photos/enYMbY3lNsg — https://unsplash.com/license
-charvak.webp: Lac Tcharvak.jpg — Atilin, French Wikipedia via Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Lac_Tcharvak.jpg — CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/ (WebP conversion, same license).
+charvak.webp: 20230322160141 IMG 1319Чарвак.jpg — Ksana82, Wikimedia Commons. https://commons.wikimedia.org/wiki/File:20230322160141_IMG_1319%D0%A7%D0%B0%D1%80%D0%B2%D0%B0%D0%BA.jpg — CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ (resized to 1920 px, WebP conversion, same license).
 kyzylkum.webp: Kyzylkum Desert in Uzbekistan.jpg — Bgag, Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Kyzylkum_Desert_in_Uzbekistan.jpg — CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 night.webp: Tashkent City at Night.jpg — Drksll. https://commons.wikimedia.org/wiki/File:Tashkent_City_at_Night.jpg — https://creativecommons.org/licenses/by-sa/4.0/
 tower.webp: Tungi teleminora.jpg — Ruhshona ozodova. https://commons.wikimedia.org/wiki/File:Tungi_teleminora.jpg — https://creativecommons.org/licenses/by/4.0/
