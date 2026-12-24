@@ -7,9 +7,9 @@ type Landscape = (typeof landscapes)[number];
 
 const descriptions = {
   charvak: {
-    RU: "С ближнего берега виден скалистый мыс. За ним вода светлеет, а дальний берег почти сливается с горами. В водохранилище впадают реки Пскем и Чаткал.",
-    UZ: "Yaqin qirg‘oqda qoyali burun ko‘rinadi. Uning ortida suv rangi ochilib, olis qirg‘oq tog‘larga tutashib ketadi. Suv omboriga Piskom va Chatqol daryolari quyiladi.",
-    EN: "A rocky headland separates the dark water near the shore from the pale blue of the distant mountains. The Pskem and Chatkal rivers feed the reservoir.",
+    RU: "Ранняя весна: на вершинах ещё лежит снег, а склоны у воды уже зеленеют. В гладкой воде отражаются облака. В водохранилище впадают реки Пскем и Чаткал.",
+    UZ: "Erta bahor: cho‘qqilarda hali qor bor, suv bo‘yidagi yonbag‘irlar esa allaqachon yashil. Sokin suvda bulutlar aks etadi. Suv omboriga Piskom va Chatqol daryolari quyiladi.",
+    EN: "Early spring: snow still lies on the peaks while the slopes by the water are already green. Clouds are reflected in the calm surface. The Pskem and Chatkal rivers feed the reservoir.",
   },
   kyzylkum: {
     RU: "Этот вид открывается у крепости Аяз-Кала в Каракалпакстане. Среди песков видны редкие кустарники, а на горизонте тянется цепь невысоких холмов.",
@@ -49,7 +49,7 @@ export default async function LandscapePage({ place }: { place: Landscape }) {
         <h1 className="my-4 text-4xl font-light sm:text-6xl">{title}</h1>
         <figure>
           <Image unoptimized loading="eager" src={`/hero-tashkent/${place.id}.webp`} width={place.width} height={place.height}
-            className="h-auto w-full rounded-2xl" alt={description} />
+            className="h-auto w-full rounded-2xl md:h-[58vh] md:min-h-80 md:object-cover md:object-[50%_70%]" alt={description} />
           <figcaption className="mt-3 text-xs leading-5 text-[#725460]">
             {lang === "EN" ? "Photo" : lang === "UZ" ? "Foto" : "Фото"}{" "}
             <a className="underline" href={place.source}>{place.photographer}</a> · <a className="underline" href={place.licenseUrl}>{place.license}</a> · WebP
