@@ -23,7 +23,7 @@ export function messageFor(item) {
     item.title,
     item.summary?.slice(0, 700),
     "Источник: " + item.source.name + "\n" + item.source.url,
-    "Читать на сайте: " + site + "/news/" + item.id,
+    site + "/news#" + item.id,
   ].filter(Boolean).join("\n\n");
 }
 
