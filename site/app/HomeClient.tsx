@@ -330,6 +330,29 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
         </div>
       </section>
 
+      <section aria-labelledby="useful-heading" className="mx-auto max-w-7xl px-6 pb-16">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="useful-heading" className="text-2xl font-semibold md:text-3xl">{lang === "UZ" ? "Foydali va kerakli" : lang === "EN" ? "Useful to know" : "Полезное и нужное"}</h2>
+          <Link href="/guides" className="font-semibold text-[#8b304c] hover:underline">{lang === "UZ" ? "Barchasi (RU)" : lang === "EN" ? "All guides (RU)" : "Все материалы"} <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {([
+            ["/guides/checklist-osmotra-kvartiry", ["Проверить квартиру", "Kvartirani tekshirish (RU)", "Check a flat (RU)"], ["Документы, ремонт, оплата и вопросы продавцу", "Hujjatlar, ta’mir, to‘lov va savollar", "Documents, condition, payment and questions"]],
+            ["/guides/checklist-osmotra-kvartiry?mode=build", ["Проверить новостройку", "Yangi qurilishni tekshirish (RU)", "Check a new build (RU)"], ["Застройщик, договор и риск долгостроя", "Quruvchi, shartnoma va kechikish xavfi", "Developer, contract and the risk of delays"]],
+            ["/guides#new-2027", ["Законы с 2027 года", "2027-yildan qonunlar (RU)", "Laws from 2027 (RU)"], ["Эскроу для новостроек, рассрочка и налоги", "Eskrou, bo‘lib to‘lash va soliqlar", "Escrow, instalments and taxes"]],
+            ["/guides#family", ["Наследство и дарственная", "Meros va hadya (RU)", "Inheritance and gifts (RU)"], ["Когда налога нет и сколько стоит оформление", "Qachon soliq yo‘q va rasmiylashtirish narxi", "When there is no tax and what it costs"]],
+            ["/guides#ddu", ["ДДУ в новостройке", "Ulushli qurilish shartnomasi (RU)", "New-build contracts (RU)"], ["Что это, что проверить и какие риски", "Nima, nimani tekshirish va xavflar", "What it is, what to check and the risks"]],
+            ["/guides#who", ["Юрист, адвокат или нотариус", "Yurist, advokat yoki notarius (RU)", "Lawyer, advocate or notary (RU)"], ["К кому идти при покупке и при споре", "Xaridda va nizoda kimga borish kerak", "Who to see for a purchase or a dispute"]],
+          ] as const).map(([href, title, text]) => {
+            const index = lang === "UZ" ? 1 : lang === "EN" ? 2 : 0;
+            return <Link key={href} href={href} className="rounded-2xl border border-[#eadde1] bg-white p-5 transition-shadow hover:shadow-md focus-visible:outline-[#8b304c]">
+              <span className="block text-lg font-semibold text-[#781e38]">{title[index]}</span>
+              <span className="mt-1 block text-[#66525a]">{text[index]}</span>
+            </Link>;
+          })}
+        </div>
+      </section>
+
       <SpecialOffersTicker lang={lang} />
 
       <footer id="contacts" className="scroll-mt-36 bg-[#28171e] px-6 py-10 text-white">
