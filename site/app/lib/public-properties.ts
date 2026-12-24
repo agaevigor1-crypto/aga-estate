@@ -1,5 +1,6 @@
 import { reviewed } from "./cadastre";
 import { storedLabel } from "./location";
+import { resolveDealType } from "./deal-type";
 
 import { supabase } from "./supabase";
 import { catalogPhotoUrl } from "./catalog-photo";
@@ -82,10 +83,13 @@ function mapPropertyType(row: DbProperty): PublicPropertyType {
   return "apartment";
 }
 
+function mapDealType(row: DbProperty) {
+  return resolveDealType(row.deal_type, Number(row.price ?? 0), row.currency, mapPropertyType(row));
+}
+
 function mapCategory(row: DbProperty): PublicCategory {
   const type = mapPropertyType(row);
-  if (type !== "apartment") return type;
-  return row.deal_type === "rent" ? "rent" : "sale";
+  return type === "apartment" ? mapDealType(row) : type;
 }
 
 function mapProperty(row: DbProperty): PublicProperty {
@@ -110,7 +114,7 @@ function mapProperty(row: DbProperty): PublicProperty {
     title: row.title,
     category: mapCategory(row),
     propertyType: mapPropertyType(row),
-    dealType: row.deal_type === "rent" ? "rent" : "sale",
+    dealType: mapDealType(row),
     district: storedLabel(row.district ?? "",features.smart_location),
     location: readPropertyLocation(features.location),
     cadastralVerified: reviewed(row),

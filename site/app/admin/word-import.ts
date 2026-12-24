@@ -1,3 +1,4 @@
+import { offersRent } from "../lib/deal-type";
 import { unzipSync, strFromU8 } from "fflate";
 import { propertyAmenities } from "../lib/property-amenities";
 import { resolveLocation } from "../lib/location";
@@ -136,7 +137,7 @@ export async function readListing(file: File, { bulkImport = false } = {}) {
   const namedPlace = address ? "" : description.match(/(?:^|[\s,])([А-ЯЁ][\p{L}-]{2,})\s+\d{1,3}\s+(?:дом|д\.?|квартира|кв\.?|этаж)/u)?.[1] ?? "";
   const declaredDeal = bulkImport ? field("Тип сделки", "Сделка").toLowerCase() : "";
   const isRent = /^(продажа|sale)$/.test(declaredDeal) ? false
-    : /^(аренда|rent)$/.test(declaredDeal) || /сда[её]тся|сдаю|сдам|аренд[а-яё]*|в аренду|посуточно|длительный срок/i.test(sourceText);
+    : /^(аренда|rent)$/.test(declaredDeal) || offersRent(sourceText);
   const declaredType = bulkImport ? field("Тип недвижимости", "Категория").toLowerCase() : "";
   const inferredType = /коммерческ|нежил\w*\s+помещ|офис|торгов\w*\s+помещ|магазин|склад|бизнес[- ]центр/i.test(sourceText)
     ? "commercial"
