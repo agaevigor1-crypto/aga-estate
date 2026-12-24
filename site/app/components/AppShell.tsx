@@ -21,6 +21,23 @@ export function useInstalledApp() {
     () => false);
 }
 
+export type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+
+// Android offers installation once, often before the guest reaches /app, so the offer is kept here.
+let installPrompt: InstallPrompt | null = null;
+const promptListeners = new Set<() => void>();
+
+function setInstallPrompt(value: InstallPrompt | null) {
+  installPrompt = value;
+  promptListeners.forEach((update) => update());
+}
+
+export const clearInstallPrompt = () => setInstallPrompt(null);
+
+export function useInstallPrompt() {
+  return useSyncExternalStore((update) => { promptListeners.add(update); return () => { promptListeners.delete(update); }; }, () => installPrompt, () => null);
+}
+
 const icons = {
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4",
   heart: "M12 20S4 15 4 9a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11Z",
@@ -33,6 +50,14 @@ export default function AppShell() {
   const installed = useInstalledApp();
   const path = usePathname();
   const visible = installed && !path.startsWith("/admin");
+
+  useEffect(() => {
+    // The browser's own banner still shows; only the button on /app needs the saved event.
+    const ready = (event: Event) => setInstallPrompt(event as InstallPrompt);
+    window.addEventListener("beforeinstallprompt", ready);
+    window.addEventListener("appinstalled", clearInstallPrompt);
+    return () => { window.removeEventListener("beforeinstallprompt", ready); window.removeEventListener("appinstalled", clearInstallPrompt); };
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {

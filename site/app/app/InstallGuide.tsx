@@ -1,56 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useInstalledApp } from "../components/AppShell";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { clearInstallPrompt, useInstalledApp, useInstallPrompt } from "../components/AppShell";
 import { useSiteLanguage } from "../components/SiteLanguage";
+import { installDevice, type InstallDevice } from "../lib/install-device";
 import { siteText } from "../lib/site-language";
 
-type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+const pageUrl = "https://www.agaestate.uz/app";
+const chromeLink = `intent://www.agaestate.uz/app#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(pageUrl)};end`;
+const noChange = () => () => {};
+const shapes = {
+  share: "M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3",
+  plus: "M12 8v8M8 12h8M4 4h16v16H4Z",
+  done: "m5 13 4 4L19 7",
+  dots: "M12 5h.01M12 12h.01M12 19h.01",
+};
+const button = "flex min-h-14 w-full items-center justify-center rounded-xl px-6 py-3 text-lg font-semibold";
 
 export default function InstallGuide() {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const installed = useInstalledApp();
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
+  const prompt = useInstallPrompt();
+  const device = useSyncExternalStore<InstallDevice | null>(noChange, () => installDevice(navigator.userAgent, navigator.maxTouchPoints), () => null);
+  const [chosen, setChosen] = useState<"iphone" | "android" | null>(null);
   const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const ready = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt); };
-    const finished = () => { setDone(true); setPrompt(null); };
-    window.addEventListener("beforeinstallprompt", ready);
-    window.addEventListener("appinstalled", finished);
-    return () => { window.removeEventListener("beforeinstallprompt", ready); window.removeEventListener("appinstalled", finished); };
-  }, []);
+  const own = device?.startsWith("android") ? "android" : "iphone";
+  const phone = chosen ?? own;
+  const onOwnPhone = phone === own && device !== "computer";
 
-  const guides = [
-    { title: "iPhone", steps: [
-      txt("Откройте эту страницу в Safari.", "Bu sahifani Safari’da oching.", "Open this page in Safari."),
-      txt("Нажмите «Поделиться»: квадрат со стрелкой вверх.", "«Ulashish» tugmasini bosing: yuqoriga strelkali kvadrat.", "Tap Share, the square with an arrow pointing up."),
-      txt("Выберите «На экран „Домой“» и нажмите «Добавить».", "«Bosh ekranga» ni tanlang va «Qo‘shish» ni bosing.", "Choose Add to Home Screen, then tap Add."),
-    ] },
-    { title: "Android", steps: [
-      txt("Откройте эту страницу в Chrome.", "Bu sahifani Chrome’da oching.", "Open this page in Chrome."),
-      txt("Нажмите три точки справа вверху.", "Yuqori o‘ngdagi uch nuqtani bosing.", "Tap the three dots at the top right."),
-      txt("Выберите «Установить приложение» или «Добавить на главный экран».", "«Ilovani o‘rnatish» yoki «Bosh ekranga qo‘shish» ni tanlang.", "Choose Install app or Add to Home screen."),
-    ] },
-  ];
+  const step = (number: number, shape: keyof typeof shapes, title: string, hint?: string): ReactNode =>
+    <li key={number} className="flex items-center gap-4 border-b border-[#eadde1] py-5 last:border-0">
+      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#f8eef1] text-[#781e38]">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={"h-7 w-7 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] " + (shape === "dots" ? "stroke-[4]" : "stroke-2")}><path d={shapes[shape]} /></svg>
+      </span>
+      <span><span className="block text-xl font-semibold leading-snug">{number}. {title}</span>{hint && <span className="mt-1 block text-[#6c525d]">{hint}</span>}</span>
+    </li>;
+
+  const install = async () => {
+    if (!prompt) return;
+    await prompt.prompt();
+    if ((await prompt.userChoice).outcome === "accepted") setDone(true);
+    clearInstallPrompt();
+  };
+  const copy = () => navigator.clipboard.writeText(pageUrl).then(() => setCopied(true), () => {});
+
+  let content: ReactNode;
+  if (installed || done) {
+    content = <div role="status"><p className="text-xl font-semibold">{txt("Готово! Значок A.G.A. Estate уже на экране телефона.", "Tayyor! A.G.A. Estate belgisi telefon ekranida.", "Done! The A.G.A. Estate icon is on your home screen.")}</p>
+      <Link href="/catalog" className={button + " mt-6 bg-[#781e38] text-white"}>{txt("Открыть каталог", "Katalogni ochish", "Open the catalogue")}</Link></div>;
+  } else if (phone === "iphone") {
+    content = onOwnPhone && device === "iphone-inside-app"
+      ? <><p className="text-xl font-semibold">{txt("Сначала откройте эту страницу в Safari", "Avval bu sahifani Safari’da oching", "First open this page in Safari")}</p>
+        <p className="mt-2 text-[#6c525d]">{txt("Скопируйте ссылку, откройте Safari и вставьте её в адресную строку.", "Havolani nusxalang, Safari’ni oching va manzil qatoriga qo‘ying.", "Copy the link, open Safari and paste it into the address bar.")}</p>
+        <button type="button" onClick={copy} className={button + " mt-6 bg-[#781e38] text-white"}>{copied ? txt("Ссылка скопирована", "Havola nusxalandi", "Link copied") : txt("Скопировать ссылку", "Havolani nusxalash", "Copy the link")}</button></>
+      : <ol>
+        {step(1, "share", txt("Нажмите «Поделиться»", "«Ulashish» ni bosing", "Tap Share"), txt("Нет такого значка? Сначала нажмите три точки ••• внизу.", "Bunday belgi yo‘qmi? Avval pastdagi uch nuqtani ••• bosing.", "No such icon? Tap the three dots ••• at the bottom first."))}
+        {step(2, "plus", txt("Выберите «На экран „Домой“»", "«Bosh ekranga» ni tanlang", "Choose Add to Home Screen"), txt("Пролистайте список вниз.", "Ro‘yxatni pastga suring.", "Scroll down the list."))}
+        {step(3, "done", txt("Нажмите «Добавить»", "«Qo‘shish» ni bosing", "Tap Add"))}
+      </ol>;
+  } else if (onOwnPhone && prompt) {
+    content = <button type="button" onClick={install} className={button + " bg-[#781e38] text-white"}>{txt("Установить", "O‘rnatish", "Install")}</button>;
+  } else if (onOwnPhone && device === "android-inside-app") {
+    content = <><p className="text-xl font-semibold">{txt("Сначала откройте эту страницу в Chrome", "Avval bu sahifani Chrome’da oching", "First open this page in Chrome")}</p>
+      <a href={chromeLink} className={button + " mt-6 bg-[#781e38] text-white"}>{txt("Открыть в Chrome", "Chrome’da ochish", "Open in Chrome")}</a></>;
+  } else {
+    content = <ol>
+      {step(1, "dots", txt("Нажмите три точки", "Uch nuqtani bosing", "Tap the three dots"), txt("В Chrome они справа вверху.", "Chrome’da ular yuqori o‘ngda.", "In Chrome they are at the top right."))}
+      {step(2, "plus", txt("Выберите «Добавить на главный экран»", "«Bosh ekranga qo‘shish» ni tanlang", "Choose Add to Home screen"), txt("Или «Установить приложение».", "Yoki «Ilovani o‘rnatish».", "Or Install app."))}
+      {step(3, "done", txt("Нажмите «Установить»", "«O‘rnatish» ni bosing", "Tap Install"))}
+    </ol>;
+  }
+
   return <main className="bg-white text-[#28171e]">
-    <section className="bg-[#651b2d] px-4 py-12 text-white sm:px-6">
-      <div className="mx-auto flex max-w-4xl flex-col items-start gap-6 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
+      <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" width={112} height={112} className="rounded-3xl border border-white/40" />
-        <div><h1 className="text-3xl font-semibold sm:text-4xl">{txt("A.G.A. Estate на вашем телефоне", "A.G.A. Estate telefoningizda", "A.G.A. Estate on your phone")}</h1>
-          <p className="mt-2 max-w-xl text-white/90">{txt("Поиск, избранное и подача объявления в одно касание. Бесплатно, места почти не занимает.", "Qidiruv, saralanganlar va e’lon berish bir bosishda. Bepul va deyarli joy egallamaydi.", "Search, saved homes and posting in one tap. Free, and it takes almost no space.")}</p>
-          {installed || done ? <p className="mt-5 font-semibold" role="status">{txt("Приложение уже установлено.", "Ilova allaqachon o‘rnatilgan.", "The app is already installed.")} <Link href="/catalog" className="underline">{txt("Открыть каталог", "Katalogni ochish", "Open the catalogue")}</Link></p>
-            : prompt && <button type="button" onClick={async () => { await prompt.prompt(); if ((await prompt.userChoice).outcome === "accepted") setDone(true); setPrompt(null); }} className="mt-5 min-h-12 rounded-xl bg-white px-6 py-3 font-semibold text-[#651b2d]">{txt("Установить", "O‘rnatish", "Install")}</button>}
-        </div>
+        <img src="/icons/icon-192.png" alt="" width={72} height={72} className="rounded-2xl" />
+        <div><h1 className="text-2xl font-semibold leading-tight">{txt("Приложение A.G.A. Estate", "A.G.A. Estate ilovasi", "A.G.A. Estate app")}</h1>
+          <p className="mt-1 text-[#6c525d]">{txt("Бесплатно. Установка за полминуты.", "Bepul. O‘rnatish yarim daqiqa.", "Free. Takes half a minute.")}</p></div>
       </div>
-    </section>
-    <div className="mx-auto grid max-w-4xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6">
-      {guides.map((guide) => <section key={guide.title}><h2 className="text-2xl font-semibold">{guide.title}</h2>
-        <ol className="mt-4 list-decimal space-y-3 pl-6 marker:font-semibold marker:text-[#781e38]">{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol></section>)}
-      <p className="text-sm text-[#6c525d] sm:col-span-2">{txt("Открыли ссылку внутри Telegram? Сначала нажмите меню и «Открыть в браузере»: из Telegram установить нельзя.", "Havolani Telegram ichida ochdingizmi? Avval menyudan «Brauzerda ochish» ni bosing: Telegram’dan o‘rnatib bo‘lmaydi.", "Opened the link inside Telegram? Use its menu to open the page in your browser first: it cannot be installed from Telegram.")}</p>
+      {device === "computer" && <p className="mt-6 rounded-xl bg-[#f8eef1] p-4">{txt("Откройте на телефоне:", "Telefonda oching:", "Open on your phone:")} <strong>agaestate.uz/app</strong></p>}
+      <div className="mt-6 min-h-72">{device && content}</div>
+      {device && !installed && !done && <div className="mt-4 text-center">
+        <button type="button" onClick={() => setChosen(phone === "iphone" ? "android" : "iphone")} className="min-h-12 px-4 text-[#781e38] underline underline-offset-4">{phone === "iphone" ? txt("У меня Android", "Menda Android", "I have Android") : txt("У меня iPhone", "Menda iPhone", "I have an iPhone")}</button>
+      </div>}
+      <noscript><p>iPhone: Safari → «Поделиться» → «На экран „Домой“». Android: Chrome → ⋮ → «Добавить на главный экран».</p></noscript>
     </div>
   </main>;
 }
