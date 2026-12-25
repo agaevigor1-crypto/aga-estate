@@ -1,4 +1,5 @@
-import { siteText, type SiteLanguage } from "../lib/site-language";
+import type { SiteLanguage } from "../components/SiteLanguage";
+import { siteText } from "../lib/site-language";
 
 // Стартовые цены из открытых источников. При обновлении менять и дату.
 const CHECKED = "25.12.2026";
