@@ -25,6 +25,7 @@ const duties = [
 ] as const;
 
 const benefits = [
+  ["Обучение на всех ступенях развития: от консультирования и холодных звонков до экспертности в законодательстве", "Rivojlanishning barcha bosqichlarida o‘qitish: maslahat berish va sovuq qo‘ng‘iroqlardan qonunchilik bo‘yicha ekspertlikkacha", "Training at every stage: from client consulting and cold calling to expertise in legislation"],
   ["Карьерный рост", "Martaba o‘sishi", "Career growth"],
   ["Работа под брендом международной компании «Этажи»", "«Etaji» xalqaro kompaniyasi brendi ostida ishlash", "Work under the international Etagi brand"],
   ["Офис в престижной локации", "Nufuzli joydagi ofis", "An office in a prestigious location"],
