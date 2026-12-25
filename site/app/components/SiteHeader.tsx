@@ -68,6 +68,7 @@ export default function SiteHeader() {
                 </a>
               ))}
               <Link href="/app" className="lg:hidden underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Приложение", "Ilova", "App")}</Link>
+              <Link href="/predlozhenie" className="underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Предложение", "Taklif", "Suggestion")}</Link>
               <NewYearSnowSwitch />
             </nav>
             <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
@@ -77,6 +78,7 @@ export default function SiteHeader() {
           </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
             <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>
+            <Link href="/rabota" className="shrink-0 rounded-full border-2 border-[#d3222a] bg-white px-3 py-2 font-black uppercase text-[#d3222a] transition hover:bg-red-50">{siteText(language, "Работа в Этажах", "«Etaji»da ish", "Work at Etagi")}</Link>
             {categories.map(([, href], index) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.categories[index]}</Link>
             ))}
