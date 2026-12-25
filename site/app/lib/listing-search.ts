@@ -41,7 +41,8 @@ const normalizedConcepts = concepts.map(group => [...new Set(group.flatMap(token
 // Build safe literal terms for a database prefilter. Full matching is still
 // performed by matchesListingSearch after the database has limited the rows.
 export function listingCandidateTerms(query: string): string[] {
-  const raw = query.slice(0, 160).match(/[\p{L}\p{N}]+/gu) ?? [];
+  // Метки объявлений вида ▫️A13: на русской раскладке набирают «А13», в тексте стоит латинская A.
+  const raw = (query.slice(0, 160).match(/[\p{L}\p{N}]+/gu) ?? []).map(word => word.replace(/^[аАa](?=\d+$)/, "A"));
   const ignored = new Set(["na", "v", "vo", "po", "s", "i", "u", "rayon", "rayone", "district", "tumani", "in", "on", "the", "of", "for"]);
   const groups = [...concepts, ...Object.entries(districtSearchAliases).map(([name, aliases]) => [name, ...aliases])];
   const candidates = raw.flatMap(word => {
