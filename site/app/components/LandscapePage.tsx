@@ -41,7 +41,7 @@ export default async function LandscapePage({ place }: { place: Landscape }) {
       <article className="mx-auto max-w-5xl px-5 py-6 sm:px-10 sm:py-12">
         <nav className="flex items-center justify-between gap-4 text-sm font-medium text-[#781e38]">
           <Link href="/" className="py-3 hover:underline">← {lang === "EN" ? "Home" : lang === "UZ" ? "Bosh sahifa" : "Главная"}</Link>
-          <Link href={"/" + next.id} className="py-3 hover:underline">{next[label]} →</Link>
+          <Link href={"/" + next.id} className="py-3 hover:underline">{next[label]}</Link>
         </nav>
         <p className="mt-5 text-xs font-semibold uppercase tracking-[.18em] text-[#855364]">
           {lang === "EN" ? "Landscapes of Uzbekistan" : lang === "UZ" ? "O‘zbekiston manzaralari" : "Виды Узбекистана"}

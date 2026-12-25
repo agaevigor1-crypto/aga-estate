@@ -24,7 +24,7 @@ export default async function NewsPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#a34d68]">{siteText(language, "Покупателям", "Xaridorlarga", "For buyers")}</p>
           <h2 className="mt-2 text-lg font-semibold text-[#28171e]">{siteText(language, "Готовитесь к просмотру квартиры?", "Kvartirani ko‘rishga tayyorlanyapsizmi?", "Preparing for an apartment viewing?")}</h2>
           <p className="mt-2 text-sm leading-6 text-[#66525a]">{siteText(language, "Сохраните практический чеклист и сравнивайте объекты по одним и тем же пунктам.", "Amaliy ro‘yxatni saqlang va obyektlarni bir xil mezonlar bo‘yicha solishtiring.", "Save the practical checklist and compare properties using the same criteria.")}</p>
-          <a href="/guides/checklist-osmotra-kvartiry" className="mt-3 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Открыть чеклист осмотра →", "Ko‘rik ro‘yxatini ochish →", "Open viewing checklist →")}</a>
+          <a href="/guides/checklist-osmotra-kvartiry" className="mt-3 inline-block text-sm font-semibold text-[#781e38] underline underline-offset-4">{siteText(language, "Открыть чеклист осмотра", "Ko‘rik ro‘yxatini ochish", "Open viewing checklist")}</a>
         </aside>
         <section id="promotions" aria-labelledby="promotions-heading" className="mt-8 scroll-mt-40 rounded-2xl border border-[#eadde1] bg-[#fff8fa] p-5 sm:p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">

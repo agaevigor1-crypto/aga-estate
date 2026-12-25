@@ -24,7 +24,7 @@ export function NewYearBanner({ language, hasOffers }: { language: SiteLanguage;
           {hasOffers
             ? siteText(language, "Новогодние предложения", "Yangi yil takliflari", "New Year offers")
             : siteText(language, "Смотреть объекты", "Obyektlarni ko‘rish", "Browse listings")}
-          <span aria-hidden="true"> →</span>
+
         </Link>
       </div>
     </section>

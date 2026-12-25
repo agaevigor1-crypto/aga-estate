@@ -82,8 +82,8 @@ export default async function ApartmentViewingGuidePage({ searchParams }: {
           <h2 className="text-2xl font-semibold">После просмотра сравните варианты</h2>
           <p className="mt-3 leading-7 text-[#dfcbd1]">Для каждого объекта сохраните цену, число комнат, площадь, этаж, состояние, что остаётся в квартире, расходы по дому и ответы продавца. Так проще сопоставить объявления по одинаковым пунктам.</p>
           <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
-            <Link href="/catalog" className="rounded-full bg-white px-5 py-3 text-[#781e38] hover:bg-[#f8e8ed]">Перейти в каталог →</Link>
-            <Link href="/rayony" className="rounded-full border border-white/40 px-5 py-3 text-white hover:bg-white/10">Смотреть объекты по районам →</Link>
+            <Link href="/catalog" className="rounded-full bg-white px-5 py-3 text-[#781e38] hover:bg-[#f8e8ed]">Перейти в каталог</Link>
+            <Link href="/rayony" className="rounded-full border border-white/40 px-5 py-3 text-white hover:bg-white/10">Смотреть объекты по районам</Link>
           </div>
         </section>
       </article>
