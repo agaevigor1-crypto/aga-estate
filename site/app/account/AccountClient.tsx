@@ -21,6 +21,7 @@ import { ListingLocation } from "../components/LocationFields";
 import { locationData, regions, resolveLocation } from "../lib/location";
 import { readPropertyLocation, type PropertyLocation } from "../lib/property-location";
 import { PropertyLocationField } from "../components/PropertyMap";
+import RemovalSurvey, { type RemovalAnswer } from "../components/RemovalSurvey";
 
 type AuthMode = "login" | "signup" | "forgot";
 type ListingDraft = {
@@ -98,6 +99,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
   const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
+  const [archiving, setArchiving] = useState<UserSubmission | null>(null);
   const [listingImages, setListingImages] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<UserSubmission[]>([]);
@@ -277,7 +279,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
     setError("");
   }
 
-  async function saveListing(action: "save" | "submit" | "archive", target = editing) {
+  async function saveListing(action: "save" | "submit" | "archive", target = editing, answer?: RemovalAnswer) {
     if (busy) return;
     setBusy(true); setError(""); setNotice("");
     let userId: string | undefined;
@@ -325,6 +327,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
           listing_id: id, expected_revision: target?.revision ?? 0, fields: {}, photos: [], action,
         });
         if (archiveError) { setError("Не удалось архивировать объявление. Обновите кабинет."); return; }
+        if (answer) await supabase.rpc("submit_removal_survey", { target: id, answer_reason: answer.reason, answer_issues: answer.issues, answer_comment: answer.comment });
         if (ownerRef.current !== user.id) return;
         if (editing?.id === id) { setEditing(null); setDraft(emptyDraft); setPhotos([]); }
         setNotice("Объявление перенесено в архив.");
@@ -536,6 +539,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
               </article>)}</div>}
           </>}
         </section>}
+        {archiving && <RemovalSurvey title={archiving.payload.title || txt("Без названия", "Sarlavhasiz", "Untitled")} action="В архив" onCancel={() => setArchiving(null)}
+          onConfirm={(answer) => { const item = archiving; setArchiving(null); void saveListing("archive", item, answer); }} />}
         {tab === "listings" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{txt("Мои объявления", "E’lonlarim", "My listings")}</h2>
           <select aria-label={txt("Статус объявления", "E’lon holati", "Listing status")} value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} className="rounded-xl border border-[#eadde1] bg-white px-3 py-2 text-sm">
             <option value="all">{txt("Все статусы", "Barcha holatlar", "All statuses")}</option>
@@ -549,7 +554,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
           {item.payload.price && <p className="mt-2 font-semibold">{Number(item.payload.price).toLocaleString(language === "EN" ? "en-US" : "ru-RU")} у.е.</p>}
           {(item.status === "draft" || item.status === "rejected" || item.status === "pending") && <div className="mt-3 flex flex-wrap gap-3 text-sm text-[#781e38]">
             <button disabled={busy} onClick={() => editListing(item)}>{item.status === "rejected" ? txt("Исправить и отправить повторно", "Tuzatib qayta yuborish", "Edit and resubmit") : txt("Редактировать", "Tahrirlash", "Edit")}</button>
-            <button disabled={busy} onClick={() => void saveListing("archive", item)}>{txt("В архив", "Arxivga", "Archive")}</button>
+            <button disabled={busy} onClick={() => setArchiving(item)}>{txt("В архив", "Arxivga", "Archive")}</button>
           </div>}
           {item.published_property_id && <Link className="mt-3 inline-block text-sm text-[#781e38]" href={`/property/${item.published_property_id}`}>{txt("Открыть в каталоге", "Katalogda ko‘rish", "View in listings")}</Link>}
         </article>)}</div>}</section>}
