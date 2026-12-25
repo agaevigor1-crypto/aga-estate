@@ -66,7 +66,7 @@ export default function ListingVotes({ listing, photos, title }: { listing: stri
           return (
             <button key={value} type="button" aria-pressed={selected} disabled={!totals || status === "busy"}
               onClick={() => void update(selected ? 0 : value)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dcbfc9] bg-white px-3 text-sm font-semibold text-[#781e38] hover:border-[#781e38] transition active:scale-95 aria-pressed:bg-[#781e38] aria-pressed:text-white">
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#781e38] bg-[#fbeef2] px-4 text-lg font-extrabold text-[#781e38] transition active:scale-95 aria-pressed:bg-[#781e38] aria-pressed:text-white">
               <span aria-hidden="true">{up ? "❤️" : "👎"}</span>
               <span className="sr-only xl:not-sr-only">{up ? t("Нравится", "Yoqdi", "Like") : t("Не нравится", "Yoqmadi", "Dislike")}</span>
               <strong className="tabular-nums">{totals ? (up ? totals.likes : totals.dislikes) : "—"}</strong>

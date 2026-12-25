@@ -83,9 +83,9 @@ export default function PropertyComments({ propertyId }: { propertyId: string })
       <button type="button" aria-haspopup="dialog" onClick={() => {
         dialog.current?.showModal();
         setRevision(value => value + 1);
-      }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#dcbfc9] bg-white px-3 text-sm font-semibold text-[#781e38] hover:border-[#781e38]">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/></svg>
-        <span className="sr-only sm:not-sr-only">{txt("Комментарии", "Izohlar", "Comments")}</span> <strong>{count ?? "—"}</strong>
+      }} className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-[#781e38] bg-[#fbeef2] px-4 text-lg font-extrabold text-[#781e38]">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5Z"/></svg>
+        <span>{txt("Комментарии", "Izohlar", "Comments")}</span> <strong>{count ?? "—"}</strong>
       </button>
       <dialog ref={dialog} aria-labelledby="comments-heading" onClick={e => {
         if (e.target === e.currentTarget) dialog.current?.close();
