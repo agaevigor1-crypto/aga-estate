@@ -13,6 +13,8 @@ export const metadata = {
   },
 };
 
+type Phrase = readonly [string, string, string];
+
 const duties = [
   ["Поиск и подбор объектов недвижимости под запрос клиента", "Mijoz so‘rovi bo‘yicha ko‘chmas mulk obyektlarini topish va tanlash", "Find and select properties to match client requests"],
   ["Привлечение клиентов и ведение клиентской базы", "Mijozlarni jalb qilish va mijozlar bazasini yuritish", "Attract clients and maintain a client database"],
@@ -42,6 +44,11 @@ const jobPosting = {
   directApply: true,
 };
 
+const sections: { title: Phrase; items: readonly Phrase[] }[] = [
+  { title: ["Обязанности", "Vazifalar", "Responsibilities"], items: duties },
+  { title: ["Преимущества", "Afzalliklar", "What we offer"], items: benefits },
+];
+
 export default async function JobPage() {
   const language = await getSiteLanguage();
   return (
@@ -53,10 +60,7 @@ export default async function JobPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPosting).replace(/</g, "\\u003c") }} />
       <section className="rounded-2xl border border-[#eadde1] bg-white p-5">
         <h2 className="text-xl font-bold">{siteText(language, ...invitation)}</h2>
-        {[
-          { title: ["Обязанности", "Vazifalar", "Responsibilities"] as const, items: duties },
-          { title: ["Преимущества", "Afzalliklar", "What we offer"] as const, items: benefits },
-        ].map(({ title, items }) => (
+        {sections.map(({ title, items }) => (
           <div key={title[0]}>
             <h3 className="mt-4 font-bold">{siteText(language, ...title)}</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5">
