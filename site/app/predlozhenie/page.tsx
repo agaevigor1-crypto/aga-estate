@@ -3,7 +3,7 @@ import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
 
 export const metadata = {
-  title: "Предложение по сайту",
+  title: "Обратная связь",
   description: "Напишите нам, что улучшить на сайте A.G.A. Estate.",
   alternates: { canonical: "/predlozhenie" },
 };
