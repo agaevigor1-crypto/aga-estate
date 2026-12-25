@@ -114,7 +114,7 @@ export default function CatalogClientPage({
               <ul className="mt-2 divide-y divide-white/15">
                 {latestNews.map(({ id, title }) => (
                   <li key={id}>
-                    <Link href={`/news#${id}`} className="block py-2 text-sm leading-snug text-[#dfcbd1] hover:text-white hover:underline">{title}</Link>
+                    <Link href={`/news/${id}`} className="block py-2 text-sm leading-snug text-[#dfcbd1] hover:text-white hover:underline">{title}</Link>
                   </li>
                 ))}
               </ul>

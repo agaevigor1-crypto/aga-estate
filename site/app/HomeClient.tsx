@@ -122,7 +122,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               {[0, 1].map(copy => (
                 <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
                   {tickerNews.map(article => (
-                    <Link key={`${copy}-${article.id}`} href={`/news#${article.id}`}
+                    <Link key={`${copy}-${article.id}`} href={`/news/${article.id}`}
                       tabIndex={copy === 0 ? undefined : -1}
                       className="px-5 text-white hover:underline focus-visible:underline">
                       {lang === "UZ" ? article.titleUz ?? article.title : article.title} ({article.source.name})
@@ -280,7 +280,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               <ul className="mt-2 divide-y divide-white/15">
                 {latestNews.map((article) => (
                   <li key={article.id}>
-                    <Link href={`/news#${article.id}`} className="block py-3 text-sm leading-snug hover:text-[#ffd5e4] hover:underline focus-visible:underline">
+                    <Link href={`/news/${article.id}`} className="block py-3 text-sm leading-snug hover:text-[#ffd5e4] hover:underline focus-visible:underline">
                       <span className="mb-1 block text-xs font-medium text-[#e5b8c9]">{article.source.name}</span>
                       {lang === "UZ" ? article.titleUz ?? article.title : article.title}
                     </Link>

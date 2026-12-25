@@ -4,3 +4,4 @@ export function sendInstagramUpload(input: {
 }, fetcher?: typeof fetch): Promise<{ ok: boolean; status: number; result: {
   success?: boolean; request_id?: string; results?: unknown; status?: string;
 } }>;
+export function startCommentLinks(input: { key: string; id: string; title: string; postUrl: string }, fetcher?: typeof fetch): Promise<boolean>;
