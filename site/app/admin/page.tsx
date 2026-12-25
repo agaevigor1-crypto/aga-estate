@@ -25,6 +25,7 @@ import { readPropertyLocation, type PropertyLocation } from "../lib/property-loc
 import { PropertyLocationField } from "../components/PropertyMap";
 import { cleanFeatures, reviewed, identity } from "../lib/cadastre";
 import CadastralReview from "./CadastralReview";
+import RemovalSurvey, { type RemovalAnswer } from "../components/RemovalSurvey";
 
 type Listing = {
   id: string;
@@ -280,6 +281,7 @@ export default function AdminPage() {
   }
 
   const [publish, setPublish] = useState(true);
+  const [removing, setRemoving] = useState<Listing | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingPublishedAt, setEditingPublishedAt] = useState<string | null>(null);
   const [existingPhotos, setExistingPhotos] = useState<ExistingPhoto[]>([]);
@@ -677,9 +679,8 @@ export default function AdminPage() {
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
-  async function deleteProperty(item: Listing) {
-    const confirmed = window.confirm(`Удалить объявление «${item.title}»? Это действие нельзя отменить.`);
-    if (!confirmed) return;
+  async function deleteProperty(item: Listing, answer: RemovalAnswer) {
+    setRemoving(null);
     setBusy(true);
     setNotice("");
     try {
@@ -703,6 +704,9 @@ export default function AdminPage() {
         if (photos?.length) await supabase.from("property_images").insert(photos.map((photo) => ({ ...photo, property_id: item.id })));
         throw propertyDeleteError;
       }
+
+      // Ответ опроса не должен мешать удалению: запись в журнале уже сделала база.
+      await supabase.rpc("submit_removal_survey", { target: String(item.id), answer_reason: answer.reason, answer_issues: answer.issues, answer_comment: answer.comment });
 
       const paths = (photos ?? []).map((photo) => photo.storage_path).filter(Boolean);
       if (paths.length) {
@@ -1235,6 +1239,9 @@ export default function AdminPage() {
         <Link href="/" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           На сайт
         </Link>
+        <Link href="/admin/stats" className="rounded-full border border-white/30 px-4 py-2 text-sm">
+          Статистика объявлений
+        </Link>
         <Link href="/admin/visits" className="rounded-full border border-white/30 px-4 py-2 text-sm">
           Посещения сайта
         </Link>
@@ -1252,6 +1259,7 @@ export default function AdminPage() {
         </div>
       </header>
 
+      {removing && <RemovalSurvey title={removing.title} action="Удалить" onCancel={() => setRemoving(null)} onConfirm={(answer) => void deleteProperty(removing, answer)} />}
       <div inert={importing} aria-busy={importing} className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr]">
         <form
           ref={propertyFormRef}
@@ -1730,7 +1738,7 @@ export default function AdminPage() {
 
                 <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => startEditing(item)} className="rounded-lg border px-3 py-2 text-xs">Редактировать</button>
-                <button type="button" disabled={busy} onClick={() => deleteProperty(item)} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Удалить</button>
+                <button type="button" disabled={busy} onClick={() => setRemoving(item)} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Удалить</button>
                 {expired ? (
                   <label className="flex items-center gap-2 rounded-lg border border-green-300 px-3 py-2 text-xs font-semibold text-green-800">
                     <input type="checkbox" disabled={busy} onChange={(event) => { if (event.target.checked) void renewListing(item); }} />
