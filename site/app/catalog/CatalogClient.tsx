@@ -5,6 +5,7 @@ import { LocationFields } from "../components/LocationFields";
 import { locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import NewBuildDevelopers from "./NewBuildDevelopers";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import SaveSearchButton from "./SaveSearchButton";
@@ -143,6 +144,8 @@ export default function CatalogClientPage({
             </button>
           ))}
         </div>
+
+        {category === "newbuild" && <NewBuildDevelopers language={language} />}
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
