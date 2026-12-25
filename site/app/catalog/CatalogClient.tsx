@@ -6,6 +6,7 @@ import { locationText, resolveLocation } from "../lib/location";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import NewBuildDevelopers from "./NewBuildDevelopers";
+import PricePerMeter from "./PricePerMeter";
 import CatalogBanners from "./CatalogBanners";
 import FavoriteButton from "../account/FavoriteButton";
 import SaveSearchButton from "./SaveSearchButton";
@@ -146,6 +147,7 @@ export default function CatalogClientPage({
         </div>
 
         {category === "newbuild" && <NewBuildDevelopers language={language} />}
+        {["all", "sale", "newbuild"].includes(category) && <PricePerMeter language={language} properties={properties} />}
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
