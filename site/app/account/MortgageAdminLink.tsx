@@ -18,7 +18,10 @@ export default function MortgageAdminLink() {
   }, []);
   if (!allowed) return null;
   return <div className="border-b border-[#eadde1] bg-[#faf3f6] px-5 py-3">
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto flex max-w-6xl flex-wrap gap-2">
+      <Link href="/admin/stats" className="inline-flex rounded-xl bg-[#781e38] px-4 py-2 font-semibold text-white">
+        Статистика объявлений
+      </Link>
       <Link href="/account/mortgage" className="inline-flex rounded-xl border border-[#caa6b4] bg-white px-4 py-2 font-semibold text-[#781e38]">
         Управление условиями банков
       </Link>
