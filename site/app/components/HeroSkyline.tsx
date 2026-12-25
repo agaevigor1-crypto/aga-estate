@@ -153,7 +153,7 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
       <div className="estate-city-landscapes">
         {landscapes.map(place => (
           <Link key={place.id} prefetch={false} href={"/" + place.id}>
-            {russian ? place.ru : english ? place.en : place.uz} <span aria-hidden="true">→</span>
+            {russian ? place.ru : english ? place.en : place.uz}
           </Link>
         ))}
       </div>

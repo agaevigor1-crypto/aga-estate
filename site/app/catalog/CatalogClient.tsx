@@ -272,7 +272,7 @@ export default function CatalogClientPage({
                       </p>
                     )}
                     {property.landmark && <p className="mt-2 break-words text-sm text-[#806b74]">{cleanListingLandmark(property.landmark)}</p>}
-                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Подробнее об объекте", "Obyekt haqida batafsil", "View property details")} →</span>
+                    <span className="mt-3 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Подробнее об объекте", "Obyekt haqida batafsil", "View property details")}</span>
                   </div>
                 </Link>
               </article>

@@ -132,8 +132,6 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               ))}
             </div>
           </div>
-          <Link href="/news" aria-label={lang === "UZ" ? "Barcha yangiliklar" : lang === "EN" ? "All news" : "Все новости"}
-            className="hidden shrink-0 font-semibold text-white underline underline-offset-2 sm:inline">→</Link>
         </section>
       )}
 
@@ -165,7 +163,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                       <span className="block text-xs font-semibold tracking-wide text-white">{developer.name}</span>
                       <span className="mt-1 block text-[10px] text-white/55">{developer.label}</span>
                     </span>
-                    <span aria-hidden="true" className="text-sm text-[#e1b2bf] transition-transform group-hover:translate-x-0.5">↗</span>
+
                   </a>
                 ))}
               </div>
@@ -207,7 +205,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               onClick={() => openCatalog()}
               className="mt-5 w-full rounded-xl bg-[#b66d80] px-5 py-4 font-semibold text-white transition hover:bg-[#c27e90]"
             >
-              {t.button} →
+              {t.button}
             </button>
             <Link href="/mortgage" className="mt-3 flex justify-center rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10">
               {lang === "RU" ? "Калькулятор ипотеки" : lang === "EN" ? "Mortgage calculator" : "Ipoteka kalkulyatori"}
@@ -234,7 +232,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               {lang === "UZ" ? "Yangi e’lonlar" : lang === "EN" ? "Latest listings" : "Свежие объявления"}
             </h2>
             <Link href="/catalog" className="font-semibold text-[#8b304c] hover:underline">
-              {lang === "UZ" ? "Barcha e’lonlar" : lang === "EN" ? "All listings" : "Все объявления"} <span aria-hidden="true">→</span>
+              {lang === "UZ" ? "Barcha e’lonlar" : lang === "EN" ? "All listings" : "Все объявления"}
             </Link>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -292,13 +290,13 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
             )}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/15 pt-2 text-sm font-semibold text-[#ffd5e4]">
               <Link href="/news" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Barcha yangiliklar" : lang === "EN" ? "All news" : "Все новости"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Barcha yangiliklar" : lang === "EN" ? "All news" : "Все новости"}
               </Link>
               <Link href="/news#promotions" className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Aksiyalar" : lang === "EN" ? "Special offers" : "Акции"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Aksiyalar" : lang === "EN" ? "Special offers" : "Акции"}
               </Link>
               <a href={telegramChannel} className="py-1 underline-offset-4 hover:underline focus-visible:underline">
-                {lang === "UZ" ? "Telegram kanali" : lang === "EN" ? "Telegram channel" : "Канал в Telegram"} <span aria-hidden="true">→</span>
+                {lang === "UZ" ? "Telegram kanali" : lang === "EN" ? "Telegram channel" : "Канал в Telegram"}
               </a>
             </div>
           </aside>
@@ -321,7 +319,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               </div>
               <div className="text-lg font-semibold">{item}</div>
               <div className="mt-3 text-sm text-[#8b5362]">
-                {lang === "RU" ? "Смотреть предложения" : lang === "EN" ? "View listings" : "Takliflarni ko'rish"} →
+                {lang === "RU" ? "Смотреть предложения" : lang === "EN" ? "View listings" : "Takliflarni ko'rish"}
               </div>
             </button>
           ))}
@@ -331,7 +329,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
       <section aria-labelledby="useful-heading" className="mx-auto max-w-7xl px-6 pb-16">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="useful-heading" className="text-2xl font-semibold md:text-3xl">{lang === "UZ" ? "Foydali va kerakli" : lang === "EN" ? "Useful to know" : "Полезное и нужное"}</h2>
-          <Link href="/guides" className="font-semibold text-[#8b304c] hover:underline">{lang === "UZ" ? "Barchasi (RU)" : lang === "EN" ? "All guides (RU)" : "Все материалы"} <span aria-hidden="true">→</span></Link>
+          <Link href="/guides" className="font-semibold text-[#8b304c] hover:underline">{lang === "UZ" ? "Barchasi (RU)" : lang === "EN" ? "All guides (RU)" : "Все материалы"}</Link>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {([

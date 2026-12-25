@@ -122,7 +122,7 @@ function AdCard({ banner, motion }: { banner: DisplayBanner; motion: boolean }) 
     <div className="flex h-32 flex-col gap-1.5 p-3">
       <p title={banner.title} className="line-clamp-2 break-words text-sm font-semibold leading-5">{banner.title}</p>
       {banner.endsOn && <p className="text-xs text-[#f1d6db]">До <time dateTime={banner.endsOn}>{banner.endsOn.split("-").reverse().join(".")}</time></p>}
-      {href && <a href={href} aria-label={`Условия акции: ${banner.title}`} className="mt-auto block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] hover:bg-white">Условия акции →</a>}
+      {href && <a href={href} aria-label={`Условия акции: ${banner.title}`} className="mt-auto block rounded-lg bg-[#f9dfc7] px-2 py-2 text-center text-xs font-bold text-[#561c30] hover:bg-white">Условия акции</a>}
     </div>
   </div>;
 }

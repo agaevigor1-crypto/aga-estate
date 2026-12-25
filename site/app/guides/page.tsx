@@ -23,7 +23,7 @@ export default function GuidesPage() {
       <h1 className="text-3xl font-bold leading-tight sm:text-5xl">Полезное и нужное</h1>
       <p className="mt-3 max-w-2xl leading-7 text-[#57434b]">Законы, налоги и документы на жильё в Узбекистане простыми словами. Правила сверены <time dateTime={checkedOn.iso}>{checkedOn.text}</time>.</p>
       <nav aria-label="Инструменты" className="mt-6 grid gap-2 sm:grid-cols-2">
-        {tools.map(([href, label]) => <Link key={href} href={href} className="flex min-h-14 items-center justify-between rounded-xl bg-[#781e38] px-4 py-3 font-semibold text-white hover:bg-[#651b2d]">{label}<span aria-hidden="true">→</span></Link>)}
+        {tools.map(([href, label]) => <Link key={href} href={href} className="flex min-h-14 items-center justify-between rounded-xl bg-[#781e38] px-4 py-3 font-semibold text-white hover:bg-[#651b2d]">{label}</Link>)}
       </nav>
       <nav aria-label="Темы" className="mt-4 flex flex-wrap gap-2">
         {[...topics.map(({ id, title }) => [id, title]), ["who", "Юрист, адвокат или нотариус"]].map(([id, title]) =>
