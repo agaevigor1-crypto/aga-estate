@@ -59,8 +59,8 @@ export default function SiteHeader() {
             <a href="tel:+998887519999" className="hidden rounded-full bg-[#781e38] px-4 py-2 font-semibold text-white sm:inline">+998 88 751 99 99</a>
           </div>
         </div>
-        <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div data-site-only className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:order-last lg:shrink-0">
+        <div className="mt-2 flex flex-col gap-2">
+          <div data-site-only className="flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-xs lg:justify-end">
             <nav aria-label={siteText(language, "Социальные сети", "Ijtimoiy tarmoqlar", "Social networks")} className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium text-[#781e38]">
               {socialLinks.map(({ label, href }) => (
                 <a key={label} href={href} className="underline-offset-4 hover:underline focus-visible:underline">
@@ -76,7 +76,7 @@ export default function SiteHeader() {
               {t.admin}
             </Link>
           </div>
-          <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin]">
+          <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin] md:flex-wrap md:overflow-visible">
             <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>
             <Link href="/rabota" className="shrink-0 rounded-full border-2 border-[#d3222a] bg-white px-3 py-2 font-black uppercase text-[#d3222a] transition hover:bg-red-50">{siteText(language, "Работа в Этажах", "«Etaji»da ish", "Work at Etagi")}</Link>
             {categories.map(([, href], index) => (
@@ -84,7 +84,7 @@ export default function SiteHeader() {
             ))}
             <details className="relative shrink-0">
               <summary className="cursor-pointer list-none rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.districts}⌄</summary>
-              <div className="absolute left-0 top-full z-50 mt-2 grid max-h-[70vh] w-72 grid-cols-2 gap-1 overflow-y-auto rounded-xl border border-[#eadde1] bg-white p-2 shadow-xl">
+              <div className="fixed inset-x-4 top-full z-50 mt-2 grid max-h-[60vh] md:absolute md:left-0 md:right-auto md:max-h-[70vh] md:w-72 grid-cols-2 gap-1 overflow-y-auto rounded-xl border border-[#eadde1] bg-white p-2 shadow-xl">
                 <Link href="/rayony" className="col-span-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#781e38] hover:bg-[#faf7f7]">{t.districtCatalog}</Link>
                 <Link href="/catalog" className="col-span-2 rounded-lg px-3 py-2 text-sm text-[#4b3540] hover:bg-[#faf7f7]">{t.catalog}</Link>
                 {districts.map(([district, slug]) => (
