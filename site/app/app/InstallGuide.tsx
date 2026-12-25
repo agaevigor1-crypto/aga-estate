@@ -29,7 +29,7 @@ export default function InstallGuide() {
   const [copied, setCopied] = useState(false);
 
   const own = device?.startsWith("android") ? "android" : "iphone";
-  const phone = chosen ?? own;
+  const phone = chosen;
   const onOwnPhone = phone === own && device !== "computer";
 
   const step = (number: number, shape: keyof typeof shapes, title: string, hint?: string): ReactNode =>
@@ -52,6 +52,8 @@ export default function InstallGuide() {
   if (installed || done) {
     content = <div role="status"><p className="text-xl font-semibold">{txt("Готово! Значок A.G.A. Estate уже на экране телефона.", "Tayyor! A.G.A. Estate belgisi telefon ekranida.", "Done! The A.G.A. Estate icon is on your home screen.")}</p>
       <Link href="/catalog" className={button + " mt-6 bg-[#781e38] text-white"}>{txt("Открыть каталог", "Katalogni ochish", "Open the catalogue")}</Link></div>;
+  } else if (!phone) {
+    content = null;
   } else if (phone === "iphone") {
     content = onOwnPhone && device === "iphone-inside-app"
       ? <><p className="text-xl font-semibold">{txt("Сначала откройте эту страницу в Safari", "Avval bu sahifani Safari’da oching", "First open this page in Safari")}</p>
@@ -83,11 +85,14 @@ export default function InstallGuide() {
         <div><h1 className="text-2xl font-semibold leading-tight">{txt("Приложение A.G.A. Estate", "A.G.A. Estate ilovasi", "A.G.A. Estate app")}</h1>
           <p className="mt-1 text-[#6c525d]">{txt("Бесплатно. Установка за полминуты.", "Bepul. O‘rnatish yarim daqiqa.", "Free. Takes half a minute.")}</p></div>
       </div>
-      {device === "computer" && <p className="mt-6 rounded-xl bg-[#f8eef1] p-4">{txt("Откройте на телефоне:", "Telefonda oching:", "Open on your phone:")} <strong>agaestate.uz/app</strong></p>}
-      <div className="mt-6 min-h-72">{device && content}</div>
-      {device && !installed && !done && <div className="mt-4 text-center">
-        <button type="button" onClick={() => setChosen(phone === "iphone" ? "android" : "iphone")} className="min-h-12 px-4 text-[#781e38] underline underline-offset-4">{phone === "iphone" ? txt("У меня Android", "Menda Android", "I have Android") : txt("У меня iPhone", "Menda iPhone", "I have an iPhone")}</button>
+      {device && !installed && !done && <div className="mt-8 grid grid-cols-2 gap-3">
+        {(["android", "iphone"] as const).map((kind) => <button key={kind} type="button" aria-pressed={chosen === kind}
+          onClick={() => { setChosen(kind); if (kind === "android" && own === "android" && prompt) void install(); }}
+          className={button + " border-2 border-[#781e38] " + (chosen === kind ? "bg-white text-[#781e38]" : "bg-[#781e38] text-white")}>
+          {kind === "android" ? "ANDROID" : "iOS"}</button>)}
       </div>}
+      {chosen && device === "computer" && <p className="mt-6 rounded-xl bg-[#f8eef1] p-4">{txt("Откройте на телефоне:", "Telefonda oching:", "Open on your phone:")} <strong>agaestate.uz/app</strong></p>}
+      <div className="mt-6 min-h-72">{device && content}</div>
       <noscript><p>iPhone: Safari → «Поделиться» → «На экран „Домой“». Android: Chrome → ⋮ → «Добавить на главный экран».</p></noscript>
     </div>
   </main>;
