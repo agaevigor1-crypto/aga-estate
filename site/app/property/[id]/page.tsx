@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
+import { telegramChannel } from "../../lib/social-links";
 import ShareListing from "../../components/ShareListing";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 import { getTashkentDistrict } from "../../lib/districts";
@@ -220,6 +221,10 @@ export default async function PropertyPage({ params }: PageProps) {
                 {siteText(language, "Телефон продавца не указан", "Sotuvchi telefon raqamini ko‘rsatmagan", "Seller phone number is unavailable")}
               </p>
             )}
+            <a href={telegramChannel} target="_blank" rel="noopener noreferrer"
+              className="mt-3 block rounded-xl border border-[#1f7fb8] px-6 py-3 text-center font-semibold text-[#17679a] hover:bg-[#eef7fc]">
+              📢 {siteText(language, "Новые объекты — в нашем Telegram-канале. Подписаться", "Yangi obyektlar Telegram kanalimizda. Obuna bo‘lish", "New listings are on our Telegram channel. Subscribe")}
+            </a>
             {property.dealType === "sale" && property.price > 0 && ["USD", "UZS"].includes(property.currency.toUpperCase()) && (
               <Link href={`/mortgage?price=${property.price}&currency=${property.currency.toUpperCase()}`}
                 className="mt-3 block rounded-xl border border-[#781e38] px-6 py-3 text-center font-semibold text-[#781e38] hover:bg-[#f8edf0]">
