@@ -25,6 +25,10 @@ export default function GuidesPage() {
       <nav aria-label="Инструменты" className="mt-6 grid gap-2 sm:grid-cols-2">
         {tools.map(([href, label]) => <Link key={href} href={href} className="flex min-h-14 items-center justify-between rounded-xl bg-[#781e38] px-4 py-3 font-semibold text-white hover:bg-[#651b2d]">{label}</Link>)}
       </nav>
+      <a href="https://age.tashkent.uz/" target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-14 flex-col justify-center rounded-xl border border-[#781e38] bg-white px-4 py-3 hover:bg-[#f7eef1]">
+        <span className="font-semibold text-[#781e38]">Возраст здания на карте: Age Tashkent ↗</span>
+        <span className="text-sm leading-6 text-[#59454d]">Открытая карта хокимията: цвет дома показывает, в какой период он построен. Нажмите на дом, чтобы узнать подробности. Загружаться может долго.</span>
+      </a>
       <nav aria-label="Темы" className="mt-4 flex flex-wrap gap-2">
         {[...topics.map(({ id, title }) => [id, title]), ["who", "Юрист, адвокат или нотариус"]].map(([id, title]) =>
           <a key={id} href={"#" + id} className="flex min-h-11 items-center rounded-full border border-[#dccbd2] bg-white px-4 text-sm font-semibold text-[#781e38]">{title}</a>)}
