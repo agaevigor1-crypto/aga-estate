@@ -25,6 +25,7 @@ import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
+import { pricePerSotka } from "../lib/sotka";
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -246,6 +247,7 @@ export default function CatalogClientPage({
                     <div className="mb-3 border-b border-[#eadde1] pb-3">
                       <p className="text-xl font-bold text-[#28171e]">
                         {property.price.toLocaleString("ru-RU")} {property.currency === "USD" ? "у.е." : property.currency}
+                        {pricePerSotka(property) && <span className="block text-sm font-normal">📐 за сотку: {pricePerSotka(property)}</span>}
                       </p>
                       <h3 className="mt-1 line-clamp-2 break-words text-base font-semibold">{listingDisplayTitle(property)}</h3>
                       <p className="text-sm">{locationText(property.district,language)}</p>

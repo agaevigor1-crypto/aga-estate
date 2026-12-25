@@ -16,6 +16,7 @@ import { siteText } from "../../lib/site-language";
 import { getNewYearCampaign } from "../../lib/new-year-2027";
 import { NewYearRibbon } from "../../components/NewYear2027";
 export const dynamic = 'force-dynamic';
+import { pricePerSotka } from "../../lib/sotka";
 
 const siteUrl = "https://www.agaestate.uz";
 
@@ -192,6 +193,9 @@ export default async function PropertyPage({ params }: PageProps) {
           <p className="mt-6 text-3xl font-bold">
             {property.price.toLocaleString("ru-RU")} {currencyLabel}
           </p>
+          {pricePerSotka(property) && (
+            <p className="mt-1 text-lg text-white/80">📐 {siteText(language, "Цена за сотку", "1 sotix narxi", "Price per 100 m² of land")}: {pricePerSotka(property)}</p>
+          )}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
