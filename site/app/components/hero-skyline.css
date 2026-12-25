@@ -230,7 +230,16 @@
     transform-origin: center top;
   }
   .estate-city-images .estate-city-day .estate-city-parallax img { object-position: center top; }
-  .estate-city-images .estate-city-tower .estate-city-parallax img { object-fit: contain; }
+  /* Узкий снимок башни: без ровных краёв по бокам. */
+  .estate-city-images .estate-city-frame.estate-city-tower .estate-city-parallax img {
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: auto;
+    height: 100%;
+    object-fit: contain;
+    mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
+  }
   .estate-city-hero > div:last-child { padding-top: var(--photo-height); }
   .estate-city-arrow { top: calc(var(--photo-height) / 2 - 1.375rem); width: 2.75rem; height: 2.75rem; }
   .estate-city-scenes[data-empty="true"] ~ div:last-child { padding-block: 2rem; }
