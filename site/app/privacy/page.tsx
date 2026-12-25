@@ -35,6 +35,11 @@ export default async function PrivacyPage() {
           <p>{siteText(language, "Посетитель может ограничить использование cookie в настройках браузера. При этом некоторые функции сайта или точность статистики могут измениться.", "Tashrifchi brauzer sozlamalarida cookie-fayllardan foydalanishni cheklashi mumkin. Bunda saytning ayrim funksiyalari yoki statistika aniqligi o‘zgarishi mumkin.", "You can restrict cookies in your browser settings. Some site features or analytics accuracy may change as a result.")}</p>
         </section>
 
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">{siteText(language, "Анкеты и предложения", "Anketalar va takliflar", "Forms and suggestions")}</h2>
+          <p>{siteText(language, "Если вы отправляете анкету на работу или предложение, мы сохраняем то, что вы сами написали: имя, номер телефона и текст. Это нужно, чтобы связаться с вами. По вашей просьбе по телефону +998 88 751 99 99 запись удаляется.", "Ish anketasi yoki taklif yuborsangiz, o‘zingiz yozgan ma’lumotlar saqlanadi: ism, telefon raqami va matn. Bu siz bilan bog‘lanish uchun kerak. +998 88 751 99 99 raqamiga murojaat qilsangiz, yozuv o‘chiriladi.", "When you send a job form or a suggestion, we store what you wrote: name, phone number and text, so that we can contact you. Call +998 88 751 99 99 to have it deleted.")}</p>
+        </section>
+
         <p className="border-t border-[#eadde1] pt-5 text-sm text-[#806b74]">{siteText(language, "Политика действует с 12 декабря 2026 года.", "Siyosat 2026-yil 12-dekabrdan kuchga kiradi.", "Effective from 12 December 2026.")}</p>
       </main>
     </>
