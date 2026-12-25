@@ -67,8 +67,8 @@ export default function SiteHeader() {
                   {label}
                 </a>
               ))}
-              <Link href="/app" className="font-bold underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Приложение", "Ilova", "App")}</Link>
-              <Link href="/predlozhenie" className="underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Предложение", "Taklif", "Suggestion")}</Link>
+              <Link href="/app" className="rounded-full bg-[#781e38] px-3 py-1.5 font-bold text-white shadow-sm hover:bg-[#5c1329]">📲 {siteText(language, "Приложение", "Ilova", "App")}</Link>
+              <Link href="/predlozhenie" className="underline-offset-4 hover:underline focus-visible:underline">{siteText(language, "Обратная связь", "Qayta aloqa", "Feedback")}</Link>
               <NewYearSnowSwitch />
             </nav>
             <Link href="/#contacts" className="text-[#781e38] underline-offset-4 hover:underline focus-visible:underline sm:hidden">{t.contacts}</Link>
