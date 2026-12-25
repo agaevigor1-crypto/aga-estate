@@ -1,5 +1,6 @@
 import "server-only";
 import { resolveDealType } from "./deal-type";
+import { cleanComplex, cleanTitle } from "./listing-rules";
 import { supabase } from "./supabase";
 import { findListingSuggestions, type ListingSuggestion } from "./listing-suggestions";
 import { listingCandidateTerms } from "./listing-search";
@@ -23,8 +24,8 @@ function toSuggestion(row: SearchRow): ListingSuggestion {
     : row.category === "house" || row.category === "houses" ? "houses" : "apartment";
   const dealType = resolveDealType(row.deal_type, Number(row.price ?? 0), row.currency, propertyType);
   return {
-    id: row.id, title: row.title, district: row.district, address: row.address,
-    landmark: row.landmark, complex: row.residential_complex, rooms: row.rooms, area: row.area,
+    id: row.id, title: cleanTitle(row.title, row.residential_complex), district: row.district, address: row.address,
+    landmark: row.landmark, complex: cleanComplex(row.residential_complex), rooms: row.rooms, area: row.area,
     floor: row.floor, totalFloors: row.total_floors, price: row.price, currency: row.currency,
     renovation: row.condition, description: row.description,
     category: propertyType === "apartment" ? dealType : propertyType, propertyType, dealType,
