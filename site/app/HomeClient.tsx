@@ -186,9 +186,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
                   onClick={() => {
                     const selected = types[index];
                     setCategory(selected);
-                    if (selected === "sale" && window.matchMedia("(width < 640px)").matches) {
-                      openCatalog(selected);
-                    }
+                    openCatalog(selected);
                   }}
                   className={`rounded-xl border px-3 py-4 text-sm transition ${
                     category === types[index]
