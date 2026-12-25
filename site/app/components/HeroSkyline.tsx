@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { landscapes } from "../lib/landscapes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./hero-skyline.css";
@@ -150,13 +149,6 @@ export default function HeroSkyline({ lang }: { lang: "RU" | "UZ" | "EN" }) {
         aria-label={russian ? "Предыдущая сцена" : english ? "Previous scene" : "Oldingi manzara"}>‹</button>
       <button type="button" className="estate-city-arrow estate-city-next" onClick={() => step(1)}
         aria-label={russian ? "Следующая сцена" : english ? "Next scene" : "Keyingi manzara"}>›</button>
-      <div className="estate-city-landscapes">
-        {landscapes.map(place => (
-          <Link key={place.id} prefetch={false} href={"/" + place.id}>
-            {russian ? place.ru : english ? place.en : place.uz}
-          </Link>
-        ))}
-      </div>
       <div className="estate-city-caption">
         <div aria-live={playing && !reduced ? "off" : "polite"}>
           <strong>{russian ? scene.ru : english ? scene.en : scene.uz}</strong>
