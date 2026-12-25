@@ -46,6 +46,12 @@ export default function SiteHeader() {
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
             <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
             <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
+            {/* Свой значок: домик с мигающим окном. */}
+            <svg aria-hidden="true" viewBox="0 0 32 32" className="h-7 w-7 motion-safe:animate-[bounce_2.4s_infinite]">
+              <rect width="32" height="32" rx="9" fill="#781e38" />
+              <path d="M7 16 16 8l9 8v9H7z" fill="#fff" />
+              <rect x="13" y="17" width="6" height="5" rx="1" fill="#f5b942" className="motion-safe:animate-pulse" />
+            </svg>
           </Link>
           <div className="order-3 w-full lg:order-2 lg:min-w-0 lg:max-w-xl lg:flex-1">
             <ListingSearchField variant="header" />
