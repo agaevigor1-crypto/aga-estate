@@ -1,0 +1,16 @@
+name: Send saved-search matches to Telegram
+on:
+  schedule:
+    - cron: '23 4,7,10,13,16 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: telegram-podbor
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site to send new matches
+        run: curl -sS --max-time 90 -w '\nHTTP %{http_code}\n' https://www.agaestate.uz/api/podbor/run
