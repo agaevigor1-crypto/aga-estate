@@ -76,6 +76,7 @@ export default function VisitsAdminPage() {
           <p className="mt-1 text-sm text-[#806b74]">Учитываются визиты, просмотренные страницы и активное время. IP и личные данные не сохраняются.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/channel" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Канал</Link>
           <a href="https://metrika.yandex.ru/dashboard?id=115038450" target="_blank" rel="noreferrer" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Отчёты Яндекс.Метрики ↗</a>
           <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium text-[#781e38]">Google Analytics ↗</a>
           {allowed && <button type="button" onClick={() => void refresh()} className="rounded-xl border border-[#eadde1] bg-white px-4 py-2 text-sm font-medium">Обновить</button>}
