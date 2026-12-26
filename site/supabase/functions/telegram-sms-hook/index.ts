@@ -1,3 +1,5 @@
+import { gatewayObservation, type GatewayObservation } from "./observation.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -25,6 +27,23 @@ function getServiceKey() {
     const key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
     return typeof key === "string" && key ? key : undefined;
   } catch { return undefined; }
+}
+
+async function saveGatewayObservation(observation: GatewayObservation) {
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = getServiceKey();
+    if (!url || !serviceKey) return;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(observation.requestId));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const headers: Record<string, string> = { apikey: serviceKey, "Content-Type": "application/json" };
+    if (serviceKey.startsWith("eyJ")) headers.Authorization = "Bearer " + serviceKey;
+    const response = await fetch(url + "/rest/v1/rpc/record_telegram_gateway_observation", {
+      method: "POST", headers, signal: AbortSignal.timeout(2000),
+      body: JSON.stringify({ p_hash: hash, p_cost: observation.cost, p_remaining: observation.remaining, p_refunded: observation.refunded }),
+    });
+    if (!response.ok) console.warn("Gateway balance observation was not recorded.");
+  } catch { console.warn("Gateway balance observation was not recorded."); }
 }
 
 async function reserveSend(phone: string, hookSecret: string) {
@@ -128,6 +147,8 @@ Deno.serve(async request => {
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || result?.ok !== true) return jsonError(502, "Telegram could not send the verification code.");
+    const observation = gatewayObservation(result.result);
+    if (observation && typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(saveGatewayObservation(observation));
     return new Response("{}", { status: 200, headers: corsHeaders });
   } catch {
     return jsonError(502, "Telegram could not send the verification code.");
@@ -137,3 +158,4 @@ declare const Deno: {
   env: { get(name: string): string | undefined };
   serve(handler: (request: Request) => Response | Promise<Response>): void;
 };
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
