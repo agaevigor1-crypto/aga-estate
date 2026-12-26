@@ -34,7 +34,7 @@ export const metadata: Metadata = {
       { url: "/favicon.ico", type: "image/x-icon", sizes: "any" },
     ],
     shortcut: "/favicon.ico",
-    apple: "/icons/apple-touch-icon.png",
+    apple: "/icons/ny2027-apple-180.png",
   },
   appleWebApp: { capable: true, title: "A.G.A.", statusBarStyle: "default" },
   alternates: { canonical: "/" },
