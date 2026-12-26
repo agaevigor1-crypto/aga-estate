@@ -66,3 +66,21 @@ export function matchesFilters(property: PublicProperty, filters: ReturnType<typ
     inRange(usdPrice, price) && inRange(property.area, area) &&
     inRange(property.floor, floor) && inRange(property.totalFloors, totalFloors);
 }
+
+export function savedSearch(params: { get(key: string): string | null }) {
+  const filters = readFilters(params);
+  const criteria: Record<string, string | number> = {};
+  if (filters.category !== "all") criteria.category = filters.category;
+  if (filters.district) criteria.district = filters.district;
+  if (filters.rooms) criteria.rooms = filters.rooms;
+  if (filters.renovation) criteria.renovation = filters.renovation;
+  const ranges = [
+    ["Price", filters.price], ["Area", filters.area], ["Floor", filters.floor], ["Floors", filters.totalFloors],
+  ] as const;
+  for (const [key, { min, max }] of ranges) {
+    if (min !== undefined) criteria[`min${key}`] = min;
+    if (max !== undefined) criteria[`max${key}`] = max;
+  }
+  const query = new URLSearchParams(Object.entries(criteria).map(([key, value]) => [key, String(value)]));
+  return { criteria, query: query.toString() };
+}
