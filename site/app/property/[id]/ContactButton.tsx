@@ -2,6 +2,8 @@
 "use client";
 
 import { useState } from "react";
+import { useSiteLanguage } from "../../components/SiteLanguage";
+import { siteText } from "../../lib/site-language";
 
 type Props = {
   phone: string;
@@ -16,6 +18,12 @@ export default function ContactButton({ phone }: Props) {
     cleanPhone === "+998887519999"
       ? "+998 88 751 99 99"
       : phone;
+
+  const { language } = useSiteLanguage();
+  // Личка открывается по номеру. Объявления агентства идут на номер, где Telegram принимает сообщения.
+  const digits = cleanPhone.replace(/\D/g, "");
+  const full = digits.length === 9 ? "998" + digits : digits;
+  const chat = full === "998887519999" ? "998977502894" : full;
 
   async function copyPhone() {
     try {
@@ -38,6 +46,13 @@ export default function ContactButton({ phone }: Props) {
       >
         Связаться с продавцом
       </button>
+
+      {chat.length >= 11 && (
+        <a href={`https://t.me/+${chat}`} target="_blank" rel="noopener noreferrer"
+          className="mt-3 block rounded-xl bg-[#1f7fb8] px-6 py-4 text-center font-semibold text-white hover:bg-[#17679a]">
+          ✉️ {siteText(language, "Написать продавцу в Telegram", "Sotuvchiga Telegramda yozish", "Message the seller on Telegram")}
+        </a>
+      )}
 
       {isOpen && (
         <div
