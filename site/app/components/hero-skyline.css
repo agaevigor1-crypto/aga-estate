@@ -122,28 +122,6 @@
 .estate-city-next { right: .65rem; }
 .estate-city-arrow:hover, .estate-city-buttons button:hover { background: #744351; }
 .estate-city-scenes[data-single="true"] :is(.estate-city-arrow, .estate-city-buttons) { display: none; }
-.estate-city-landscapes {
-  position: absolute;
-  top: 1rem;
-  right: max(1.5rem, calc((100% - 77rem) / 2));
-  display: flex;
-  gap: .5rem;
-  pointer-events: auto;
-}
-.estate-city-landscapes a {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  min-height: 2.65rem;
-  padding: .5rem .95rem;
-  font-size: .875rem;
-  font-weight: 500;
-  border-radius: 2rem;
-  background: #211721cc;
-  border: 1px solid #ffffff57;
-}
-.estate-city-landscapes a:hover { background: #781e38; }
-.estate-city-landscapes span { color: #ffcfad; }
 .estate-city-caption a { pointer-events: auto; }
 .estate-city-caption {
   position: absolute;
@@ -244,12 +222,6 @@
   .estate-city-arrow { top: calc(var(--photo-height) / 2 - 1.375rem); width: 2.75rem; height: 2.75rem; }
   .estate-city-scenes[data-empty="true"] ~ div:last-child { padding-block: 2rem; }
   .estate-city-scenes[data-empty="true"] { display: none; }
-  .estate-city-landscapes {
-    inset: calc(var(--photo-height) - 3.7rem) 0 auto;
-    justify-content: center;
-    pointer-events: none;
-  }
-  .estate-city-landscapes a { pointer-events: auto; }
   .estate-city-caption { inset: auto 1.25rem 2.9rem; max-width: none; }
   .estate-city-caption strong { font-size: .92rem; }
   .estate-city-caption p { font-size: .77rem; }
