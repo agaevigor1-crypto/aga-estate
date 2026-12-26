@@ -511,7 +511,7 @@ export default function AccountClient({ properties }: { properties: PublicProper
             <button type="button" aria-pressed={favoriteView === "searches"} onClick={() => setFavoriteView("searches")} className={"rounded-full px-4 py-2 text-sm " + (favoriteView === "searches" ? "bg-[#781e38] text-white" : "bg-white")}>{txt("Сохранённые поиски", "Saqlangan qidiruvlar", "Saved searches")} ({savedSearches.length})</button>
           </div>
           {favoriteView === "searches" ? <div className="mt-4 space-y-3">
-            <TelegramPodbor />
+            <TelegramPodbor searches={savedSearches.length} />
             {savedSearches.length ? savedSearches.map(query => <article key={query} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4">
               <Link href={"/catalog?" + query} className="text-[#781e38] underline">{txt("Открыть поиск", "Qidiruvni ochish", "Open search")} · {Array.from(new URLSearchParams(query).entries()).map(([key, value]) => key + ": " + value).join(" · ")}</Link>
               <button disabled={busy} onClick={() => void removeSavedSearch(query)} className="text-sm text-[#a22]">{txt("Удалить", "O‘chirish", "Remove")}</button>

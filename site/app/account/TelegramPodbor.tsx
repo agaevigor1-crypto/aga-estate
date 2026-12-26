@@ -13,7 +13,7 @@ async function call(method: "GET" | "POST" | "DELETE") {
   return response.ok ? response.json() as Promise<{ connected?: boolean; url?: string }> : null;
 }
 
-export default function TelegramPodbor() {
+export default function TelegramPodbor({ searches }: { searches: number }) {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   // null: функция ещё не подключена на сервере, тогда блок не показываем.
@@ -34,6 +34,7 @@ export default function TelegramPodbor() {
     <p className="mt-1 text-sm text-[#806b74]">{connected
       ? txt("Включён: новые объекты по сохранённым поискам приходят в Telegram.", "Yoqilgan: yangi obyektlar Telegramga keladi.", "On: new listings matching your searches arrive in Telegram.")
       : txt("Получайте новые объекты по сохранённым поискам.", "Saqlangan qidiruvlar bo‘yicha yangi obyektlarni oling.", "Get new listings matching your saved searches.")}</p>
+    {!searches && <p className="mt-1 text-sm text-[#a22]">{txt("Сначала сохраните хотя бы один поиск в каталоге.", "Avval katalogda kamida bitta qidiruvni saqlang.", "Save at least one search in the catalog first.")}</p>}
     {connected
       ? <button type="button" onClick={() => void call("DELETE").then(result => { if (result) { setConnected(false); setUrl(""); } })} className="mt-2 text-sm text-[#a22]">{txt("Отключить", "O‘chirish", "Turn off")}</button>
       : url

@@ -18,3 +18,9 @@ test("message links to the site and never carries the seller phone", () => {
   assert.match(text, /agaestate\.uz\/property\/x1/);
   assert.doesNotMatch(text, /998901112233/);
 });
+
+test("a phone written inside the title is removed, the link stays", () => {
+  const text = alertText({ id: "12345678-1234-1234-1234-123456789012", title: "Квартира +998 90 111 22 33", rooms: 2, area: 50, floor: 3, totalFloors: 9, district: "Юнусабад", price: 68000, currency: "USD" });
+  assert.doesNotMatch(text, /111 22 33/);
+  assert.match(text, /property\/12345678-1234-1234-1234-123456789012/);
+});

@@ -39,7 +39,7 @@ export async function GET() {
       sent.add(property.id);
       total += 1;
     }
-    await config.db.from("telegram_alerts").update({ sent: [...sent].slice(-1000) }).eq("user_id", user_id);
+    await config.db.from("telegram_alerts").update({ sent: ids.filter(id => sent.has(id)) }).eq("user_id", user_id);
   }
   return Response.json({ sent: total });
 }
