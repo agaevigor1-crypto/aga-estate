@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { ChannelPost, ChannelStats } from "../../lib/channel-stats";
+import { subscriberGrowth, type ChannelPost, type ChannelStats } from "../../lib/channel-stats";
 import { telegramChannel } from "../../lib/social-links";
 import { supabase } from "../../lib/supabase";
 import { useModerator } from "../../lib/use-moderator";
@@ -72,11 +72,11 @@ export default function ChannelStatsPage() {
         <section className={card}><h2 className="text-lg font-semibold">Подписчики по дням</h2>
           {note && <p className="mt-2 text-sm text-[#806b74]">{note}</p>}
           {!note && growth.length < 2 && <p className="mt-2 text-sm text-[#806b74]">Рост считается с сегодняшнего дня: Telegram не отдаёт прошлые числа.</p>}
-          {growth.map((row, index) => {
-            const change = index + 1 < growth.length ? row.subscribers - growth[index + 1].subscribers : 0;
-            return <p key={row.date} className="flex justify-between border-t border-[#f0e6e9] py-1 text-sm"><span>{day(row.date)}</span>
-              <span><b>{row.subscribers}</b>{change !== 0 && <span className={change > 0 ? "text-green-700" : "text-red-700"}> {change > 0 ? "+" : ""}{change}</span>}</span></p>;
-          })}</section>
+          {subscriberGrowth(growth).map(({ date, subscribers, change, days }) =>
+            <p key={date} className="flex justify-between border-t border-[#f0e6e9] py-1 text-sm"><span>{day(date)}</span>
+              <span><b>{subscribers}</b>{change !== 0 && <span className={change > 0 ? "text-green-700" : "text-red-700"}> {change > 0 ? "+" : ""}{change}</span>}
+                {change !== 0 && days > 1 && <span className="text-xs text-[#806b74]"> за {days} дн.</span>}</span></p>)}
+          {growth.length > 1 && <p className="mt-2 text-xs text-[#806b74]">Число записывается, только когда открыта эта страница.</p>}</section>
       </div>
       {posts("Самые просматриваемые", stats.top)}
       {posts("Последние посты", stats.recent)}

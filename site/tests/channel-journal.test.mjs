@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { parseChannelPage, parseCount, summarize } from "../app/lib/channel-stats.ts";
+import { parseChannelPage, parseCount, subscriberGrowth, summarize } from "../app/lib/channel-stats.ts";
 import { siteUpdates } from "../app/lib/site-updates.ts";
 
 const post = (id, at, views, text) => `<div class="tgme_widget_message_wrap js-widget_message_wrap"><div class="tgme_widget_message" data-post="orient_luxury_uz/${id}">
@@ -26,6 +26,11 @@ test("channel page and summary", () => {
   // 20:00 UTC — это уже 26-е число в Ташкенте.
   assert.equal(stats.today, 2);
   assert.equal(stats.since, "2026-12-25T20:00:00+00:00");
+});
+
+test("subscriber growth shows how many days it covers", () => {
+  const rows = subscriberGrowth([{ date: "2026-12-30", subscribers: 140 }, { date: "2026-12-27", subscribers: 131 }, { date: "2026-12-26", subscribers: 130 }]);
+  assert.deepEqual(rows.map((row) => [row.change, row.days]), [[9, 3], [1, 1], [0, 0]]);
 });
 
 test("short shouting lines are not used as a title", () => {
