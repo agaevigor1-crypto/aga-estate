@@ -60,11 +60,10 @@ test("mobile sale keeps the selected location across languages", () => {
   }
 });
 
-test("desktop sale and mobile rent still select a category without navigating", () => {
+test("one tap opens the chosen category on every width", () => {
   for (const [width, label, type] of [[640, "Продажа", "sale"], [1440, "Продажа", "sale"], [375, "Аренда", "rent"]]) {
     const page = home(width);
     page.click(label);
-    assert.deepEqual(page.selections, [type]);
-    assert.deepEqual(page.routes, []);
+    assert.deepEqual(page.routes, [`/catalog?category=${type}`]);
   }
 });

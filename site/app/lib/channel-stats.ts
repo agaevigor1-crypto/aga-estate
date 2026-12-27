@@ -41,6 +41,18 @@ export function parseChannelPage(html: string): ChannelPage {
   return { subscribers: counter ? parseCount(counter[1]) : null, posts };
 }
 
+/** Снимок делается, только когда модератор открыл страницу, поэтому между соседними может быть несколько дней. */
+export function subscriberGrowth(rows: { date: string; subscribers: number }[]) {
+  return rows.map((row, index) => {
+    const previous = rows[index + 1];
+    return {
+      ...row,
+      change: previous ? row.subscribers - previous.subscribers : 0,
+      days: previous ? Math.round((Date.parse(row.date) - Date.parse(previous.date)) / 86400_000) : 0,
+    };
+  });
+}
+
 const tashkentDay = (value: string | Date) => new Date(new Date(value).getTime() + 5 * 3600_000).toISOString().slice(0, 10);
 
 export function summarize(pages: ChannelPage[], now = new Date()): ChannelStats {
