@@ -38,7 +38,7 @@ const deals: [DealOption, string, string, string][] = [
 const types: [TypeOption, string, string, string][] = [
   ["apartment", "Квартиры", "Kvartiralar", "Apartments"],
   ["newbuild", "Новостройки", "Yangi qurilishlar", "New builds"],
-  ["houses", "Дома", "Hovlilar", "Houses"],
+  ["houses", "Дома и участки", "Hovlilar va yer uchastkalari", "Houses and land"],
   ["commercial", "Коммерческие помещения", "Tijorat binolari", "Commercial properties"],
 ];
 
