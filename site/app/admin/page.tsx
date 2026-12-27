@@ -1247,6 +1247,7 @@ export default function AdminPage() {
         </Link>
         <Link href="/admin/channel" className="rounded-full border border-white/30 px-4 py-2 text-sm">Канал</Link>
         <Link href="/admin/journal" className="rounded-full border border-white/30 px-4 py-2 text-sm">Журнал</Link>
+        <a href="/podbor" className="rounded-full border border-white/30 px-4 py-2 text-sm">Подбор квартир</a>
         <Link href="/admin/instagram-news" className="rounded-full border border-white/30 px-4 py-2 text-sm">Новости в Instagram</Link>
         <Link href="/admin/bulk-import" className="rounded-full border border-white/30 px-4 py-2 text-sm">Массовый импорт</Link>
         <Link href="/admin/banners" className="rounded-full border border-white/30 px-4 py-2 text-sm">
