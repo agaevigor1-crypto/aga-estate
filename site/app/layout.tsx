@@ -37,11 +37,9 @@ export const metadata: Metadata = {
     apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: { capable: true, title: "A.G.A.", statusBarStyle: "default" },
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "ru_UZ",
-    url: siteUrl,
     siteName: "A.G.A. Estate",
     title: "A.G.A. Estate — агентство недвижимости в Ташкенте",
     description: "Продажа и аренда недвижимости, новостройки и дома в Ташкенте.",
