@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { supabase } from "../lib/supabase";
 import { getListingFieldErrors, getListingTextHint } from "../lib/user-listing-check";
 import { compressPhoto } from "../lib/property-photo";
-import type { PublicProperty } from "../lib/public-properties";
+import { useCards } from "../catalog/useCatalog";
 import { categoryLabels } from "../lib/public-properties";
 import type { User } from "@supabase/supabase-js";
 import { propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
@@ -49,7 +49,7 @@ const emptyDraft: ListingDraft = { title: "", category: "sale", district: "", co
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
 const categories: ListingDraft["category"][] = ["sale", "rent", "newbuild", "houses"];
 
-export default function AccountClient({ properties }: { properties: PublicProperty[] }) {
+export default function AccountClient() {
   const { language } = useSiteLanguage();
   const txt = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   const localizedStatus = (status: UserSubmission["status"]) => status === "draft"
@@ -116,7 +116,8 @@ export default function AccountClient({ properties }: { properties: PublicProper
   const [mortgageAmount, setMortgageAmount] = useState("");
   const [posterType, setPosterType] = useState<"owner" | "realtor">("owner");
   const [amenities, setAmenities] = useState<PropertyAmenityId[]>([]);
-  const publishedById = useMemo(() => new Map(properties.map((property) => [property.id, property])), [properties]);
+  const { cards: favoriteCards } = useCards(favorites);
+  const publishedById = useMemo(() => new Map(favoriteCards.map((property) => [property.id, property])), [favoriteCards]);
   const favoriteProperties = useMemo(() => {
     const params = new URLSearchParams();
     if (favoriteCategory !== "all") params.set("category", favoriteCategory);

@@ -2,33 +2,27 @@
 
 import { siteText } from "../lib/site-language";
 import type { SiteLanguage } from "../components/SiteLanguage";
-import type { PublicProperty } from "../lib/public-properties";
-import { median, weeklyTrend } from "../lib/price-trend";
+import type { PriceSummary } from "../lib/price-trend";
 
 // Диапазоны из открытого обзора (III квартал 2026). Методику источник не раскрывает.
 const SOURCE = "https://domtut.uz/blog/ceny-na-nedvizhimost-v-tashkente-3-kvartal-2026";
-const districts: [name: string, stem: string, range: string][] = [
-  ["Мирабадский", "мираб", "1 450 – 2 200"],
-  ["Яккасарайский", "яккасара", "1 300 – 1 850"],
-  ["Шайхантахурский", "шайхан", "1 250 – 1 750"],
-  ["Мирзо-Улугбекский", "улугбек", "1 150 – 1 650"],
-  ["Юнусабадский", "юнусаб", "1 050 – 1 450"],
-  ["Чиланзарский", "чиланзар", "980 – 1 350"],
-  ["Яшнабадский", "яшнаб", "920 – 1 300"],
-  ["Алмазарский", "алмазар", "900 – 1 250"],
-  ["Учтепинский", "учтеп", "850 – 1 150"],
-  ["Сергелийский", "сергел", "780 – 1 050"],
-  ["Янгихаётский", "янгиха", "720 – 950"],
+const districts: [name: string, range: string][] = [
+  ["Мирабадский", "1 450 – 2 200"],
+  ["Яккасарайский", "1 300 – 1 850"],
+  ["Шайхантахурский", "1 250 – 1 750"],
+  ["Мирзо-Улугбекский", "1 150 – 1 650"],
+  ["Юнусабадский", "1 050 – 1 450"],
+  ["Чиланзарский", "980 – 1 350"],
+  ["Яшнабадский", "920 – 1 300"],
+  ["Алмазарский", "900 – 1 250"],
+  ["Учтепинский", "850 – 1 150"],
+  ["Сергелийский", "780 – 1 050"],
+  ["Янгихаётский", "720 – 950"],
 ];
 
-export default function PricePerMeter({ language, properties }: { language: SiteLanguage; properties: PublicProperty[] }) {
+export default function PricePerMeter({ language, prices }: { language: SiteLanguage; prices: PriceSummary }) {
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
-  // Только квартиры на продажу в долларах с правдоподобной площадью и ценой.
-  const flats = properties.filter(p => p.dealType === "sale" && p.propertyType === "apartment"
-    && p.currency === "USD" && p.area >= 15 && p.price >= 5000);
-  const meter = (list: PublicProperty[]) => median(list.map(p => p.price / p.area));
-  const trendMark = (list: PublicProperty[]) => {
-    const trend = weeklyTrend(list);
+  const trendMark = (trend: number | null) => {
     if (!trend) return null;
     const label = trend > 0 ? t("выше за 7 дней на", "7 kunda oshdi", "up over 7 days by") : t("ниже за 7 дней на", "7 kunda tushdi", "down over 7 days by");
     return (
@@ -37,9 +31,7 @@ export default function PricePerMeter({ language, properties }: { language: Site
       </span>
     );
   };
-  const complexes = Array.from(new Set(flats.map(p => p.complex.trim()).filter(Boolean)))
-    .map(name => ({ name, list: flats.filter(p => p.complex.trim() === name) }))
-    .filter(item => item.list.length >= 2);
+  const { complexes } = prices;
 
   return (
     <details className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-5 shadow-sm">
@@ -54,13 +46,13 @@ export default function PricePerMeter({ language, properties }: { language: Site
             </tr>
           </thead>
           <tbody>
-            {districts.map(([name, stem, range]) => {
-              const list = flats.filter(p => p.district.toLowerCase().includes(stem));
+            {districts.map(([name, range]) => {
+              const own = prices.districts[name];
               return (
                 <tr key={name} className="border-t border-[#f0e6e9]">
                   <td className="py-2 pr-3">{name}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{range}</td>
-                  <td className="py-2 whitespace-nowrap">{list.length >= 3 ? <>≈ {meter(list)} $ ({list.length}){trendMark(list)}</> : "—"}</td>
+                  <td className="py-2 whitespace-nowrap">{own ? <>≈ {own.median} $ ({own.count}){trendMark(own.trend)}</> : "—"}</td>
                 </tr>
               );
             })}
@@ -71,7 +63,7 @@ export default function PricePerMeter({ language, properties }: { language: Site
         <details className="mt-4">
           <summary className="cursor-pointer font-medium">{t("По жилым комплексам (наши объявления)", "Turar joy majmualari bo‘yicha", "By residential complex")}</summary>
           <ul className="mt-2 text-sm">
-            {complexes.map(({ name, list }) => <li key={name} className="border-t border-[#f0e6e9] py-1">{name}: ≈ {meter(list)} $ ({list.length})</li>)}
+            {complexes.map(({ name, median, count }) => <li key={name} className="border-t border-[#f0e6e9] py-1">{name}: ≈ {median} $ ({count})</li>)}
           </ul>
         </details>
       )}

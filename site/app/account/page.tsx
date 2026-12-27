@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getPublishedProperties } from "../lib/public-properties";
 import AccountClient from "./AccountClient";
 import MortgageAdminLink from "./MortgageAdminLink";
 
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AccountPage() {
-  const properties = await getPublishedProperties();
-  return <><MortgageAdminLink /><AccountClient properties={properties} /></>;
+export default function AccountPage() {
+  return <><MortgageAdminLink /><AccountClient /></>;
 }

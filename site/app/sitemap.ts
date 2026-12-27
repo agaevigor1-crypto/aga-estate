@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getPublishedProperties } from "./lib/public-properties";
-import { getDistrictListings, tashkentDistricts } from "./lib/districts";
+import { getCatalogOverview, getPublishedIds } from "./lib/catalog-server";
+import { tashkentDistricts } from "./lib/districts";
 
+export const revalidate = 3600;
 const siteUrl = "https://www.agaestate.uz";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -21,14 +22,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl + "/guides/checklist-osmotra-kvartiry", changeFrequency: "monthly", priority: 0.6 },
   ];
 
-  const properties = await getPublishedProperties();
-  const propertyPages: MetadataRoute.Sitemap = properties.map((property) => ({
-    url: siteUrl + "/property/" + property.id,
+  const [ids, { districtCounts }] = await Promise.all([getPublishedIds(), getCatalogOverview()]);
+  const propertyPages: MetadataRoute.Sitemap = ids.map((id) => ({
+    url: siteUrl + "/property/" + id,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
   const districtPages: MetadataRoute.Sitemap = tashkentDistricts
-    .filter((district) => getDistrictListings(properties, district).length > 0)
+    .filter((district) => districtCounts[district.slug] > 0)
     .map((district) => ({
       url: siteUrl + "/rayony/" + district.slug,
       changeFrequency: "daily",

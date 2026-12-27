@@ -53,7 +53,7 @@ function renovationStatus(value: string) {
   return "";
 }
 
-export function matchesFilters(property: PublicProperty, filters: ReturnType<typeof readFilters>) {
+export function matchesFilters(property: Omit<PublicProperty, "sellerPhone">, filters: ReturnType<typeof readFilters>) {
   const { category, rooms, renovation, price, area, floor, totalFloors } = filters;
   const categoryMatches = category === "all" ||
     (category === "sale" || category === "rent" ? property.dealType === category : property.propertyType === category);
@@ -65,4 +65,15 @@ export function matchesFilters(property: PublicProperty, filters: ReturnType<typ
     (!renovation || renovationStatus(property.renovation) === renovation) &&
     inRange(usdPrice, price) && inRange(property.area, area) &&
     inRange(property.floor, floor) && inRange(property.totalFloors, totalFloors);
+}
+
+/** Одинаковый запрос для сервера и браузера: только известные фильтры и в одном порядке. */
+export function catalogQuery(params: { get(key: string): string | null }) {
+  const result = new URLSearchParams();
+  for (const key of filterKeys) {
+    const value = params.get(key);
+    if (value) result.set(key, value);
+  }
+  if (params.get("newYear") === "1") result.set("newYear", "1");
+  return result.toString();
 }
