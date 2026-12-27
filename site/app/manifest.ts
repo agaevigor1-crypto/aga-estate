@@ -15,10 +15,11 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#ffffff",
     theme_color: "#651b2d",
     categories: ["business", "lifestyle"],
+    // Новогодний ярлык до середины января 2027; обычные файлы icon-*.png лежат рядом.
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/ny2027-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/ny2027-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/ny2027-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "Подать объявление", url: "/account?next=submit" },
