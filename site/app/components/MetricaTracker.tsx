@@ -64,7 +64,7 @@ export default function MetricaTracker() {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (window.location.pathname.startsWith("/admin")) return;
+      if (window.location.pathname.startsWith("/admin") || skipTraffic()) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const link = target.closest("a[href]");

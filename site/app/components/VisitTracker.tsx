@@ -62,7 +62,7 @@ export default function VisitTracker() {
 
     record(true, referrerHost);
     const heartbeat = window.setInterval(() => {
-      if (document.visibilityState === "visible") record(false);
+      if (document.visibilityState === "visible" && !skipTraffic()) record(false);
     }, HEARTBEAT_MS);
 
     const onVisibilityChange = () => {

@@ -35,7 +35,7 @@ async function loadVisits() {
     rows.push(...data as VisitRow[]);
     if (data.length < 1000) break;
   }
-  return trafficSummary(rows);
+  return { ...trafficSummary(rows), cut: rows.length >= 20_000 };
 }
 
 function formatDuration(seconds: number) {
@@ -57,7 +57,7 @@ export default function VisitsAdminPage() {
   const [stats, setStats] = useState<VisitStats | null>(null);
   const [status, setStatus] = useState("Загрузка журнала…");
   const [allowed, setAllowed] = useState(false);
-  const [people, setPeople] = useState<ReturnType<typeof trafficSummary> | null>(null);
+  const [people, setPeople] = useState<Awaited<ReturnType<typeof loadVisits>> | null>(null);
   const [counted, setCounted] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -117,16 +117,16 @@ export default function VisitsAdminPage() {
 
       {people && <>
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <StatCard label="Сейчас на сайте" value={String(people.online)} />
-          {people.periods.map((item) => <StatCard key={item.days} label={item.days === 1 ? "Люди сегодня" : `Люди за ${item.days} дней`} value={String(item.people)} note={`всего записей ${item.all}`} />)}
+          <StatCard label="Сейчас на сайте" value={String(people.online)} note="по активности за 2 минуты" />
+          {people.periods.map((item) => <StatCard key={item.days} label={item.days === 1 ? "Активные сегодня" : `Активные за ${item.days} дней`} value={String(item.active)} note={`неизвестно, чаще роботы: ${item.all - item.active}`} />)}
         </section>
-        <p className="text-xs text-[#806b74]">«Люди» это визиты от 5 секунд или с двумя страницами. Остальные записи почти всегда роботы. Это визиты, а не уникальные посетители: один человек может зайти несколько раз.</p>
+        <p className="text-xs text-[#806b74]">«Активные» это визиты от 5 секунд или с двумя страницами. Это оценка, а не точное число людей: один человек может зайти несколько раз. Ваши прошлые визиты до включения галочки тоже попали в счёт.{people.cut ? " Показаны только последние 20 000 записей." : ""}</p>
         <section className="rounded-2xl border border-[#eadde1] bg-white p-5">
-          <h2 className="text-lg font-semibold">Люди по дням, 14 дней</h2>
+          <h2 className="text-lg font-semibold">Активные визиты по дням, 14 дней</h2>
           <div className="mt-4 flex h-36 items-end gap-1">
             {people.days.map((item) => <div key={item.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 text-xs">
-              <span>{item.people || ""}</span>
-              <div className="w-full rounded-t bg-[#781e38]" style={{ height: `${Math.round(item.people / Math.max(1, ...people.days.map((day) => day.people)) * 75)}%`, minHeight: 2 }} />
+              <span>{item.active || ""}</span>
+              <div className="w-full rounded-t bg-[#781e38]" style={{ height: `${Math.round(item.active / Math.max(1, ...people.days.map((day) => day.active)) * 75)}%`, minHeight: 2 }} />
               <span className="text-[#806b74]">{item.day.slice(8)}</span>
             </div>)}
           </div>
