@@ -52,6 +52,14 @@ export function wrapCardText(value, width = 26, maxLines = 7) {
 export const newsSite = "https://agaestate.uz";
 export const newsTelegram = "https://t.me/orient_luxury_uz";
 
+// Instagram shows about 125 characters before «ещё», and links in captions are not clickable.
+// So the first line tells the guest where the working link is.
+export const profileLine = "🔗 Читать новость: ссылка в шапке профиля";
+export const commentLine = "💬 Напишите «НОВОСТЬ» в комментариях — пришлём ссылку в личные сообщения";
+export const commentKeywords = ["новость", "yangilik", "news"];
+// Automatic messages to commenters start only after the owner's approval and a check on one post.
+export const commentLinksEnabled = false;
+
 // Apply at delivery too, including previously saved and manually edited drafts.
 export function newsCaption(id, caption, sourceUrl) {
   if (!/^news-[a-f0-9]{16}$/.test(id)) throw new Error("Invalid news ID");
@@ -59,7 +67,7 @@ export function newsCaption(id, caption, sourceUrl) {
   if (source.protocol !== "https:" || source.username || source.password) throw new Error("Invalid article URL");
   const footer = [
     "Оригинал статьи: " + source.href,
-    "Подробнее: " + newsSite + "/news#" + id,
+    "Читать на сайте: " + newsSite + "/news/" + id,
     "🌐 Наш сайт: " + newsSite,
     "📲 Наш Telegram: " + newsTelegram,
   ].join("\n");
@@ -67,13 +75,15 @@ export function newsCaption(id, caption, sourceUrl) {
     const text = line.trim();
     if (/^Оригинал статьи: https:\/\/\S+$/.test(text)) return false;
     return text !== "Подробнее — на сайте A.G.A. Estate, раздел «Новости»." &&
-      !/^Подробнее: https:\/\/agaestate\.uz\/news#news-[a-f0-9]{16}$/.test(text) &&
+      !/^(?:Подробнее|Читать на сайте): https:\/\/agaestate\.uz\/news[#/]news-[a-f0-9]{16}$/.test(text) &&
+      text !== profileLine && text !== commentLine &&
       text !== "🌐 Наш сайт: " + newsSite && text !== "📲 Наш Telegram: " + newsTelegram;
   }).join("\n").trim();
-  const limit = 2200 - footer.length - 2;
+  const lead = caption.split(/\r?\n/).some(line => line.trim() === commentLine) ? commentLine : profileLine;
+  const limit = 2200 - footer.length - lead.length - 4;
   if (limit < 1) throw new Error("Article URL exceeds Instagram caption limit");
   const shortened = body.length > limit
     ? body.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "").trimEnd() + "…"
     : body;
-  return [shortened, footer].filter(Boolean).join("\n\n");
+  return [lead, shortened, footer].filter(Boolean).join("\n\n");
 }

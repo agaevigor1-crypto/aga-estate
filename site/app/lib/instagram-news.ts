@@ -1,9 +1,9 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getPropertyNews } from "./property-news-feed";
-import { newsCaption, isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
+import { commentLine, commentLinksEnabled, newsCaption, isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
 import { editWithOpenAI } from "./instagram-news-editorial.mjs";
-import { sendInstagramUpload, verifyInstagramTarget } from "./instagram-news-upload.mjs";
+import { sendInstagramUpload, startCommentLinks, verifyInstagramTarget } from "./instagram-news-upload.mjs";
 
 export type NewsMode = "manual" | "auto";
 export type NewsDraft = PreparedNews & {
@@ -108,6 +108,23 @@ async function updateDelivery(id: string, requestId: string, status: NewsDraft["
     .update({ status, post_url: url, updated_at: new Date().toISOString() })
     .eq("id", id).eq("request_id", requestId).in("status", ["processing", "uncertain"]);
   if (error) throw new Error("Не удалось сохранить результат отправки.");
+  if (!commentLinksEnabled || status !== "published" || !url) return;
+  const draft = await readNewsDraft(id);
+  if (!draft?.caption.includes(commentLine)) return;
+  const started = await startCommentLinks({ key: uploadKey(), id, title: draft.title, postUrl: url }).catch(() => false);
+  if (!started) console.error("Instagram comment links were not started", id);
+}
+
+/** Upload-Post starts at most two comment monitors a day, so only that many posts may promise a private link. */
+async function offerCommentLink(draft: NewsDraft) {
+  if (!commentLinksEnabled || draft.caption.includes(commentLine)) return;
+  const db = newsDb();
+  const { count, error } = await db.from("instagram_news_drafts").select("id", { count: "exact", head: true })
+    .in("status", ["processing", "published", "uncertain"]).like("caption", "%" + commentLine + "%")
+    .gte("updated_at", new Date(Date.now() - 24 * 3600000).toISOString());
+  if (error || (count ?? 2) >= 2) return;
+  await db.from("instagram_news_drafts").update({ caption: newsCaption(draft.id, commentLine + "\n" + draft.caption, draft.source_url) })
+    .eq("id", draft.id).eq("status", "draft").eq("updated_at", draft.updated_at);
 }
 
 export async function reconcileNews(id: string) {
@@ -136,6 +153,7 @@ export async function publishNews(id: string, automatic: boolean) {
   const photos = [cardUrl(id, 1), cardUrl(id, 2)];
   const key = uploadKey();
   await verifyInstagramTarget(key);
+  await offerCommentLink(draft);
   const requestId = randomUUID();
   const { data: claimed, error } = await newsDb().rpc("claim_instagram_news", {
     p_id: id, p_request_id: requestId, p_automatic: automatic,

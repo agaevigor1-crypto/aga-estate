@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { cache } from "react";
 import { parseSpot, parseKun } from "./property-news-listings.mjs";
 import { propertyNews, type PropertyNews } from "./property-news";
+import { cleanSummary, readPageSummary } from "./property-news-summary.mjs";
 
 const datedArticlePath = /^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/;
 const feeds = [
@@ -75,7 +76,8 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
       localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "));
     if (!topic.test(title) || !localArticle) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
-    if (article) output.push(article);
+    const summary = cleanSummary(readField(item, "description"), title);
+    if (article) output.push(summary ? { ...article, summary } : article);
   }
   return output;
 }
@@ -202,7 +204,7 @@ async function loadTelegramChannel(): Promise<PropertyNews[]> {
     const post = card.match(/data-post="orient_luxury_uz\/(\d+)"/)?.[1];
     const timestamp = card.match(/<time[^>]*datetime="([^"]+)"/)?.[1];
     const markup = card.match(/class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/)?.[1];
-    if (!post || !timestamp || !markup || /agaestate\.uz\/news#news-/i.test(markup)) continue;
+    if (!post || !timestamp || !markup || /agaestate\.uz\/news[#/]news-/i.test(markup)) continue;
 
     const body = decodeText(markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " "))
       .replace(/[\t ]+/g, " ").trim();
@@ -312,5 +314,17 @@ export const getPropertyNews = cache(async (): Promise<PropertyNews[]> => {
     if (!stories.some(story => sameStory(story, article))) stories.push(article);
     if (stories.length === 16) break;
   }
-  return stories;
+  return Promise.all(stories.map(addSummary));
 });
+
+/** The short announcement that the publisher itself puts on the article page for link previews. */
+async function addSummary(article: PropertyNews): Promise<PropertyNews> {
+  if (article.summary || new URL(article.source.url).hash || article.source.url.startsWith("https://t.me/")) return article;
+  try {
+    const response = await fetch(article.source.url, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(4000) });
+    const summary = response.ok ? readPageSummary(await response.text(), article.title, decodeText) : "";
+    return summary ? { ...article, summary } : article;
+  } catch {
+    return article;
+  }
+}
