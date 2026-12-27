@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#21161b;color:#fff;font:16px/1.45 Arial,Helvetica,sans-serif}
+form{width:100%;max-width:360px}h1{font-size:24px;margin:0 0 16px}label{display:block;margin:0 0 6px}
+input[type=password],input[type=text],button{width:100%;min-height:48px;font:16px Arial,sans-serif;border-radius:6px;padding:10px 12px}
+input[type=password],input[type=text]{border:1px solid #a89aa0;background:#fff;color:#111}button{margin-top:12px;background:#862544;color:#fff;border:1px solid #c79aa9;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}.c{display:flex;gap:9px;align-items:center;margin:12px 0 0;min-height:44px}.c input{width:20px;height:20px;accent-color:#a23454}
+:focus-visible{outline:3px solid #e58aa5;outline-offset:2px}p{min-height:24px;color:#ffd9a0}</style></head>
+<body><form id="f" hidden><h1>A.G.A. ESTATE</h1><label for="p">Пароль</label>
+<input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label class="c"><input type="checkbox" id="s">Показать пароль</label><label class="c"><input type="checkbox" id="r" checked>Запомнить на этом устройстве</label>
+<button id="b">Открыть</button><p id="m" role="status"></p></form>
+<script>(async()=>{
+const $=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),RSA={name:'RSA-OAEP',hash:'SHA-256'};
+/* На устройстве хранится только ключ, который нельзя выгрузить, а не пароль */
+const db=(mode,run)=>new Promise((ok,no)=>{const q=indexedDB.open('aga-podbor',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>no(q.error);
+ q.onsuccess=()=>{const t=q.result.transaction('k',mode),r=run(t.objectStore('k'));t.oncomplete=()=>{q.result.close();ok(r.result)};t.onerror=t.onabort=()=>no(t.error)}});
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r});
+const unlock=async(k,pass)=>{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ const w=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(k.salt),iterations:k.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ return crypto.subtle.importKey('pkcs8',await crypto.subtle.decrypt({name:'AES-GCM',iv:un(k.iv)},w,un(k.secret)),RSA,false,['decrypt'])};
+const show=async key=>{const b=await get('/podbor/pack.bin').then(r=>r.arrayBuffer());
+ const raw=await crypto.subtle.decrypt(RSA,key,b.slice(0,384)),a=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(384,396)},a,b.slice(396));
+ const j=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ window.__podbor=j.data;document.open();document.write(j.html);document.close()};
+let old=null;try{old=await db('readonly',s=>s.get('key'))}catch(e){}
+let note='';if(old)try{await show(old);return}catch(e){note=e.message==='net'||e instanceof TypeError?'База не загрузилась. Проверьте интернет и нажмите «Открыть».':'Пароль сменился. Введите новый.'}
+$('f').hidden=false;$('m').textContent=note;
+$('s').onchange=()=>{$('p').type=$('s').checked?'text':'password'};
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='Открываю…';
+ try{const k=await get('/podbor/keys.json').then(r=>r.json());let key;
+  try{key=await unlock(k,$('p').value.toLowerCase().replace(/[^a-z0-9]/g,''))}catch(x){$('m').textContent='Пароль не подошёл.';$('b').disabled=false;return}
+  if($('r').checked)try{await db('readwrite',s=>s.put(key,'key'))}catch(x){}
+  await show(key)}
+ catch(x){$('m').textContent='База не загрузилась. Проверьте интернет и попробуйте ещё раз.';$('b').disabled=false}};
+})()</script></body></html>
