@@ -18,12 +18,11 @@ import { catalogPageSize } from "../lib/catalog-query";
 import type { CatalogOverview, CatalogPage } from "../lib/catalog-server";
 import PropertyMap from "../components/PropertyMap";
 import { isWithinBounds, type MapBounds } from "../lib/property-location";
-import type { PublicCategory } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
-import { catalogQuery, filterKeys, numberFilters, readFilters } from "./filters";
+import { catalogQuery, filterKeys, numberFilters, readFilters, toggleCategory, type DealOption, type TypeOption } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
@@ -32,13 +31,15 @@ import { pricePerSotka } from "../lib/sotka";
 
 const noPins: never[] = [];
 
-const categories: { id: "all" | PublicCategory; label: string }[] = [
-  { id: "all", label: "Все объекты" },
-  { id: "sale", label: "Продажа" },
-  { id: "rent", label: "Аренда" },
-  { id: "newbuild", label: "Новостройки" },
-  { id: "houses", label: "Дома" },
-  { id: "commercial", label: "Коммерческие помещения" },
+const deals: [DealOption, string, string, string][] = [
+  ["sale", "Продажа", "Sotuv", "For sale"],
+  ["rent", "Аренда", "Ijara", "Rent"],
+];
+const types: [TypeOption, string, string, string][] = [
+  ["apartment", "Квартиры", "Kvartiralar", "Apartments"],
+  ["newbuild", "Новостройки", "Yangi qurilishlar", "New builds"],
+  ["houses", "Дома", "Hovlilar", "Houses"],
+  ["commercial", "Коммерческие помещения", "Tijorat binolari", "Commercial properties"],
 ];
 
 const fieldClass =
@@ -58,7 +59,7 @@ export default function CatalogClientPage({
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
-  const { category, rooms, renovation } = filters;
+  const { rooms, renovation } = filters;
   const hasNewYearOffers = newYearOfferIds.length > 0;
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
   const [mapOpen, setMapOpen] = useState(false);
@@ -73,6 +74,19 @@ export default function CatalogClientPage({
     else if (value) params.set(key, value);
     else params.delete(key);
     navigate(params);
+  }
+
+  function categoryButton(label: string, pressed: boolean, onClick: () => void, mark = false) {
+    return (
+      <button key={label} type="button" aria-pressed={pressed} onClick={onClick}
+        className={`rounded-full border px-4 py-2.5 text-sm transition sm:px-5 sm:py-3 ${pressed ? "border-[#781e38] bg-[#781e38] text-white" : "border-[#e4d4da] bg-white text-[#4b3540] hover:border-[#781e38]"}`}>
+        {mark && pressed && <span aria-hidden="true">✓ </span>}{label}
+      </button>
+    );
+  }
+
+  function toggle(item: DealOption | TypeOption) {
+    updateSearch("category", toggleCategory(new URLSearchParams(window.location.search).get("category"), item));
   }
 
   function navigate(params: URLSearchParams) {
@@ -157,26 +171,21 @@ export default function CatalogClientPage({
 
       <section className="relative mx-auto max-w-6xl px-6 py-10">
         <CatalogBanners />
-        <div className="mb-8 flex flex-wrap gap-3">
-          {categories.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={category === item.id}
-              onClick={() => updateSearch("category", item.id === "all" ? "" : item.id)}
-              className={`rounded-full border px-5 py-3 text-sm transition ${
-                category === item.id
-                  ? "border-[#781e38] bg-[#781e38] text-white"
-                  : "border-[#e4d4da] bg-white text-[#4b3540] hover:border-[#781e38]"
-              }`}
-            >
-              {siteText(language, item.label, ["Barcha obyektlar", "Sotuv", "Ijara", "Yangi qurilishlar", "Hovlilar", "Tijorat binolari"][index], ["All properties", "For sale", "Rent", "New builds", "Houses", "Commercial properties"][index])}
-            </button>
-          ))}
+        <div className="mb-8 space-y-4">
+          <div role="group" aria-label={siteText(language, "Сделка", "Bitim", "Deal")} className="flex flex-wrap gap-2 sm:gap-3">
+            {categoryButton(siteText(language, "Все объекты", "Barcha obyektlar", "All properties"), !filters.deal && !filters.types.length, () => updateSearch("category", ""))}
+            {deals.map(([id, ...label]) => categoryButton(siteText(language, ...label), filters.deal === id, () => toggle(id)))}
+          </div>
+          <div role="group" aria-labelledby="catalog-types">
+            <p id="catalog-types" className="mb-2 text-sm text-[#765d67]">{siteText(language, "Что ищете? Можно выбрать несколько", "Nima qidiryapsiz? Bir nechtasini tanlash mumkin", "What are you looking for? Choose one or more")}</p>
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              {types.map(([id, ...label]) => categoryButton(siteText(language, ...label), filters.types.includes(id), () => toggle(id), true))}
+            </div>
+          </div>
         </div>
 
-        {category === "newbuild" && <NewBuildDevelopers language={language} />}
-        {["all", "sale", "newbuild"].includes(category) && <PricePerMeter language={language} prices={overview.prices} />}
+        {filters.types.length === 1 && filters.types[0] === "newbuild" && <NewBuildDevelopers language={language} />}
+        {filters.deal !== "rent" && (!filters.types.length || filters.types.some(type => type === "apartment" || type === "newbuild")) && <PricePerMeter language={language} prices={overview.prices} />}
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

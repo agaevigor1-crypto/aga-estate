@@ -5,7 +5,7 @@ const ts = require("typescript");
 for (const ext of [".ts", ".tsx"]) require.extensions[ext] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
 const { narrowQuery, scanPage, placeCondition } = require("../app/lib/catalog-query.ts");
-const { catalogQuery, matchesFilters, readFilters } = require("../app/catalog/filters.ts");
+const { catalogQuery, matchesFilters, readCategories, readFilters, toggleCategory } = require("../app/catalog/filters.ts");
 const { priceSummary } = require("../app/lib/price-trend.ts");
 const { resolveDealType } = require("../app/lib/deal-type.ts");
 const { storedLabel } = require("../app/lib/location.ts");
@@ -48,7 +48,8 @@ const random = list => list[(seed = (seed * 48271) % 2147483647) % list.length];
 const rows = Array.from({ length: 4000 }, (_, i) => ({ id: String(i), ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, random(v)])) }));
 
 test("отбор в базе не теряет ни одного подходящего объявления", () => {
-  for (const search of ["category=sale", "category=rent", "category=newbuild", "category=houses", "category=commercial", "rooms=2", "rooms=5",
+  for (const search of ["category=sale", "category=rent", "category=newbuild", "category=houses", "category=commercial", "category=apartment", "category=apartment,houses", "category=sale,apartment,houses",
+    "category=rent,apartment,newbuild,commercial", "category=houses,commercial", "category=sale,newbuild,houses", "rooms=2", "rooms=5",
     "minPrice=0", "minPrice=9999&maxPrice=20000", "minArea=50", "maxArea=50", "maxFloor=3", "minFloors=5", "region=tashkent-region",
     "region=tashkent-city&district=mirzo-ulugbekskiy", "district=Мирзо-Улугбекский", "region=tashkent-region&city=chirchiq", "region=tashkent-region&city=yangiyol",
     "category=sale&rooms=2&minPrice=1000&district=mirzo-ulugbekskiy", "district=нет-такого"]) {
@@ -104,4 +105,25 @@ test("сводка цен считает только квартиры на пр
   const summary = priceSummary([flat, { ...flat, price: 60000 }, { ...flat, price: 70000 }, { ...flat, dealType: "rent", price: 500 }, { ...flat, currency: "UZS" }, { ...flat, district: "Мирабадский" }]);
   assert.deepEqual(summary.districts, { "Чиланзарский": { median: 1200, count: 3, trend: 0 } });
   assert.deepEqual(summary.complexes, [{ name: "Парк", median: 1100, count: 4 }]);
+});
+
+test("несколько типов сразу: объединяются между собой, сделка их ограничивает", () => {
+  const found = search => rows.map(property).filter(item => matchesFilters(item, readFilters(new URLSearchParams(search))));
+  const both = found("category=sale,apartment,houses");
+  assert.deepEqual([...new Set(both.map(item => item.propertyType))].sort(), ["apartment", "houses"]);
+  assert.ok(both.every(item => item.dealType === "sale"));
+  assert.equal(both.length, found("category=sale,apartment").length + found("category=sale,houses").length);
+  assert.equal(found("category=apartment,newbuild,houses,commercial").length, rows.length);
+  assert.equal(found("category=нет").length, rows.length);
+});
+
+test("кнопки категорий: тип добавляется и снимается, сделка заменяет другую", () => {
+  assert.equal(toggleCategory(null, "houses"), "houses");
+  assert.equal(toggleCategory("houses", "apartment"), "apartment,houses");
+  assert.equal(toggleCategory("apartment,houses", "sale"), "sale,apartment,houses");
+  assert.equal(toggleCategory("sale,apartment,houses", "rent"), "rent,apartment,houses");
+  assert.equal(toggleCategory("rent,apartment", "rent"), "apartment");
+  assert.equal(toggleCategory("houses", "houses"), "");
+  assert.equal(toggleCategory("sale,apartment,newbuild,houses", "commercial"), "sale");
+  assert.deepEqual(readCategories("sale,rent,houses,houses,x"), { deal: "", types: ["houses"] });
 });

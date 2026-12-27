@@ -11,7 +11,10 @@ export const numberFilters = [
 
 const roomsOptions = ["1", "2", "3", "4", "5"];
 const renovations = ["yes", "no"];
-const categoryOptions = ["sale", "rent", "newbuild", "houses", "commercial"];
+export const dealOptions = ["sale", "rent"] as const;
+export const typeOptions = ["apartment", "newbuild", "houses", "commercial"] as const;
+export type DealOption = (typeof dealOptions)[number];
+export type TypeOption = (typeof typeOptions)[number];
 export const filterKeys = ["category", "region", "city", "q", "district", "rooms", "renovation", ...numberFilters.map(([key]) => key)];
 type Range = { min?: number; max?: number };
 
@@ -21,13 +24,34 @@ function number(value: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
+/** category=sale,apartment,houses: одна сделка и любое число типов. Старые ссылки с одним значением работают как раньше. */
+export function readCategories(value: string | null): { deal: DealOption | ""; types: TypeOption[] } {
+  const chosen = (value ?? "").split(",");
+  const deals = dealOptions.filter(item => chosen.includes(item));
+  const types = typeOptions.filter(item => chosen.includes(item));
+  // Обе сделки или все типы сразу означают «без ограничения».
+  return { deal: deals.length === 1 ? deals[0] : "", types: types.length === typeOptions.length ? [] : types };
+}
+
+/** Нажатие кнопки: тип добавляется или убирается, сделка заменяет другую. Возвращает новое значение category. */
+export function toggleCategory(value: string | null, item: DealOption | TypeOption): string {
+  const { deal, types } = readCategories(value);
+  const isDeal = item === "sale" || item === "rent";
+  const nextDeal = isDeal ? (deal === item ? "" : item) : deal;
+  const nextTypes = typeOptions.filter(type => (type === item) !== types.includes(type));
+  return categoryValue(nextDeal, isDeal ? types : nextTypes);
+}
+
+function categoryValue(deal: DealOption | "", types: readonly TypeOption[]) {
+  return [deal, ...(types.length === typeOptions.length ? [] : types)].filter(Boolean).join(",");
+}
+
 export function readFilters(params: URLSearchParams | { get(key: string): string | null }) {
-  const category = params.get("category") ?? "";
   const rooms = params.get("rooms") ?? "";
   const renovation = params.get("renovation") ?? "";
   return {
     q: (params.get("q") ?? "").slice(0, 160),
-    category: categoryOptions.includes(category) ? category : "all",
+    ...readCategories(params.get("category")),
     region: params.get("region") ?? "",
     city: params.get("city") ?? "",
     district: params.get("district") ?? "",
@@ -54,9 +78,8 @@ function renovationStatus(value: string) {
 }
 
 export function matchesFilters(property: Omit<PublicProperty, "sellerPhone">, filters: ReturnType<typeof readFilters>) {
-  const { category, rooms, renovation, price, area, floor, totalFloors } = filters;
-  const categoryMatches = category === "all" ||
-    (category === "sale" || category === "rent" ? property.dealType === category : property.propertyType === category);
+  const { deal, types, rooms, renovation, price, area, floor, totalFloors } = filters;
+  const categoryMatches = (!deal || property.dealType === deal) && (!types.length || types.includes(property.propertyType));
   const usdPrice = property.currency.toUpperCase() === "USD" ? property.price : 0;
   return categoryMatches &&
     (matchesListingSearch(filters.q, property) || matchesLocation(property.district, filters)) &&

@@ -33,10 +33,15 @@ type Narrowable<T> = {
  */
 export function narrowQuery<T extends Narrowable<T>>(query: T, filters: CatalogFilters): T {
   let next = query;
-  if (filters.category === "newbuild" || filters.category === "commercial") next = next.eq("category", filters.category);
-  if (filters.category === "houses") next = next.in("category", ["house", "houses"]);
-  if (filters.category === "rent") next = next.eq("deal_type", "rent");
-  if (filters.category === "sale") next = next.or("deal_type.is.null,deal_type.neq.rent,price.gte.10000");
+  const { types } = filters;
+  if (types.includes("apartment")) {
+    // Квартирой считается всё, что не отнесено к другим типам, поэтому исключаем невыбранные.
+    const excluded = [...(types.includes("newbuild") ? [] : ["newbuild"]), ...(types.includes("houses") ? [] : ["house", "houses"]),
+      ...(types.includes("commercial") ? [] : ["commercial"])];
+    for (const name of excluded) next = next.or(`category.is.null,category.neq.${name}`);
+  } else if (types.length) next = next.in("category", types.flatMap(type => type === "houses" ? ["house", "houses"] : [type]));
+  if (filters.deal === "rent") next = next.eq("deal_type", "rent");
+  if (filters.deal === "sale") next = next.or("deal_type.is.null,deal_type.neq.rent,price.gte.10000");
   if (filters.rooms) next = filters.rooms === "5" ? next.gte("rooms", 5) : next.eq("rooms", Number(filters.rooms));
   for (const [column, range] of [["price", filters.price], ["area", filters.area], ["floor", filters.floor], ["total_floors", filters.totalFloors]] as const) {
     if (range.min !== undefined) next = next.gte(column, range.min);
