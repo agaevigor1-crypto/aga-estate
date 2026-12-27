@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import { INTERNAL_KEY, trafficSummary, type VisitRow } from "../../lib/traffic";
 
 type Visit = {
   session_id: string;
@@ -23,6 +24,20 @@ type VisitStats = {
   recent: Visit[];
 };
 
+async function loadVisits() {
+  const since = new Date(Date.now() - 91 * 86_400_000).toISOString();
+  const rows: VisitRow[] = [];
+  for (let from = 0; from < 20_000; from += 1000) {
+    const { data, error } = await supabase.from("site_visits")
+      .select("started_at,last_seen_at,duration_seconds,entry_path,current_path,referrer_host,page_views")
+      .gte("started_at", since).order("started_at", { ascending: false }).order("session_id").range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data as VisitRow[]);
+    if (data.length < 1000) break;
+  }
+  return trafficSummary(rows);
+}
+
 function formatDuration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   const remainder = seconds % 60;
@@ -42,6 +57,8 @@ export default function VisitsAdminPage() {
   const [stats, setStats] = useState<VisitStats | null>(null);
   const [status, setStatus] = useState("Загрузка журнала…");
   const [allowed, setAllowed] = useState(false);
+  const [people, setPeople] = useState<ReturnType<typeof trafficSummary> | null>(null);
+  const [counted, setCounted] = useState(false);
 
   const refresh = useCallback(async () => {
     setStatus("Обновляю журнал…");
@@ -54,6 +71,12 @@ export default function VisitsAdminPage() {
     }
 
     setAllowed(true);
+    // Устройство, с которого открыли эту страницу, больше не считается, пока владелец сам не включит учёт.
+    try {
+      if (localStorage.getItem(INTERNAL_KEY) === null) localStorage.setItem(INTERNAL_KEY, "1");
+      setCounted(localStorage.getItem(INTERNAL_KEY) !== "1");
+    } catch { setCounted(true); }
+    setPeople(await loadVisits().catch(() => null));
     const { data, error } = await supabase.rpc("get_site_visit_stats");
     if (error) {
       setStats(null);
@@ -68,7 +91,7 @@ export default function VisitsAdminPage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return <>
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin" className="text-sm text-[#781e38] underline">← Админка</Link>
@@ -85,9 +108,42 @@ export default function VisitsAdminPage() {
 
       {status && <p role="status" className="rounded-xl border border-[#eadde1] bg-white p-4 text-sm">{status}</p>}
 
+      {allowed && <label className="flex items-center gap-3 rounded-xl border border-[#eadde1] bg-white p-4 text-sm">
+        <input type="checkbox" className="h-5 w-5 accent-[#781e38]" checked={!counted} onChange={(event) => {
+          try { localStorage.setItem(INTERNAL_KEY, event.target.checked ? "1" : "0"); setCounted(!event.target.checked); } catch { /* Браузер запретил память. */ }
+        }} />
+        <span>Не считать это устройство. Откройте эту страницу один раз на каждом своём телефоне и компьютере.</span>
+      </label>}
+
+      {people && <>
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <StatCard label="Сейчас на сайте" value={String(people.online)} />
+          {people.periods.map((item) => <StatCard key={item.days} label={item.days === 1 ? "Люди сегодня" : `Люди за ${item.days} дней`} value={String(item.people)} note={`всего записей ${item.all}`} />)}
+        </section>
+        <p className="text-xs text-[#806b74]">«Люди» это визиты от 5 секунд или с двумя страницами. Остальные записи почти всегда роботы. Это визиты, а не уникальные посетители: один человек может зайти несколько раз.</p>
+        <section className="rounded-2xl border border-[#eadde1] bg-white p-5">
+          <h2 className="text-lg font-semibold">Люди по дням, 14 дней</h2>
+          <div className="mt-4 flex h-36 items-end gap-1">
+            {people.days.map((item) => <div key={item.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 text-xs">
+              <span>{item.people || ""}</span>
+              <div className="w-full rounded-t bg-[#781e38]" style={{ height: `${Math.round(item.people / Math.max(1, ...people.days.map((day) => day.people)) * 75)}%`, minHeight: 2 }} />
+              <span className="text-[#806b74]">{item.day.slice(8)}</span>
+            </div>)}
+          </div>
+        </section>
+        <section className="grid gap-3 md:grid-cols-2">
+          {([["Откуда приходят, 30 дней", people.sources], ["Популярные объявления, 30 дней", people.listings]] as const).map(([title, list]) =>
+            <article key={title} className="min-w-0 rounded-2xl border border-[#eadde1] bg-white p-5"><h2 className="text-lg font-semibold">{title}</h2>
+              {list.length === 0 && <p className="mt-2 text-sm text-[#806b74]">Пока нет данных.</p>}
+              {list.map(([name, count]) => <p key={name} className="mt-2 flex justify-between gap-3 text-sm">
+                {name.startsWith("/property/") ? <Link href={name} className="truncate text-[#781e38] underline">{name.slice(10)}</Link> : <span className="truncate">{name}</span>}<b>{count}</b></p>)}
+            </article>)}
+        </section>
+      </>}
+
       {stats && <>
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Всего визитов" value={stats.total.toLocaleString("ru-RU")} />
+          <StatCard label="Все записи с роботами" value={stats.total.toLocaleString("ru-RU")} />
           <StatCard label="Сегодня · Ташкент" value={stats.today.toLocaleString("ru-RU")} />
           <StatCard label="За 7 дней" value={stats.last_7_days.toLocaleString("ru-RU")} />
           <StatCard label="Среднее время" value={formatDuration(stats.average_duration_seconds)} />
@@ -121,9 +177,10 @@ export default function VisitsAdminPage() {
   </>;
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({ label, value, note }: { label: string; value: string; note?: string }) {
   return <article className="rounded-2xl border border-[#eadde1] bg-white p-5 shadow-sm">
     <p className="text-sm text-[#806b74]">{label}</p>
     <p className="mt-2 text-2xl font-bold text-[#28171e]">{value}</p>
+    {note && <p className="mt-1 text-xs text-[#806b74]">{note}</p>}
   </article>;
 }

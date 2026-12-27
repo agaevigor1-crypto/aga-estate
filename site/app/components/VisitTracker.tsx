@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import { skipTraffic } from "../lib/traffic";
 
 const SESSION_KEY = "aga_site_visit_session";
 const LAST_ACTIVE_KEY = "aga_site_visit_last_active";
@@ -13,7 +14,7 @@ export default function VisitTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) return;
+    if (!pathname || pathname.startsWith("/admin") || skipTraffic()) return;
 
     const getSessionId = () => {
       const previousId = sessionStorage.getItem(SESSION_KEY);

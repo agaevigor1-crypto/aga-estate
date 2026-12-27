@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { skipTraffic } from "../lib/traffic";
 
 const COUNTER_ID = 115038450;
 
@@ -48,7 +49,7 @@ export default function MetricaTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) return;
+    if (!pathname || pathname.startsWith("/admin") || skipTraffic()) return;
     const wasInitialized = window.__agaMetricaInitialized === true;
     ensureMetrica();
     if (!window.ym) return;
