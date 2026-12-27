@@ -3,6 +3,7 @@
 import { siteText } from "../lib/site-language";
 import type { SiteLanguage } from "../components/SiteLanguage";
 import type { PublicProperty } from "../lib/public-properties";
+import { median, weeklyTrend } from "../lib/price-trend";
 
 // Диапазоны из открытого обзора (III квартал 2026). Методику источник не раскрывает.
 const SOURCE = "https://domtut.uz/blog/ceny-na-nedvizhimost-v-tashkente-3-kvartal-2026";
@@ -20,18 +21,22 @@ const districts: [name: string, stem: string, range: string][] = [
   ["Янгихаётский", "янгиха", "720 – 950"],
 ];
 
-function median(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const half = Math.floor(sorted.length / 2);
-  return Math.round(sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2);
-}
-
 export default function PricePerMeter({ language, properties }: { language: SiteLanguage; properties: PublicProperty[] }) {
   const t = (ru: string, uz: string, en: string) => siteText(language, ru, uz, en);
   // Только квартиры на продажу в долларах с правдоподобной площадью и ценой.
   const flats = properties.filter(p => p.dealType === "sale" && p.propertyType === "apartment"
     && p.currency === "USD" && p.area >= 15 && p.price >= 5000);
   const meter = (list: PublicProperty[]) => median(list.map(p => p.price / p.area));
+  const trendMark = (list: PublicProperty[]) => {
+    const trend = weeklyTrend(list);
+    if (!trend) return null;
+    const label = trend > 0 ? t("выше за 7 дней на", "7 kunda oshdi", "up over 7 days by") : t("ниже за 7 дней на", "7 kunda tushdi", "down over 7 days by");
+    return (
+      <span className="ml-1 text-xs text-[#765d67]" aria-label={`${label} ${Math.abs(trend)}%`}>
+        {trend > 0 ? "↑" : "↓"} {Math.abs(trend)}%
+      </span>
+    );
+  };
   const complexes = Array.from(new Set(flats.map(p => p.complex.trim()).filter(Boolean)))
     .map(name => ({ name, list: flats.filter(p => p.complex.trim() === name) }))
     .filter(item => item.list.length >= 2);
@@ -55,7 +60,7 @@ export default function PricePerMeter({ language, properties }: { language: Site
                 <tr key={name} className="border-t border-[#f0e6e9]">
                   <td className="py-2 pr-3">{name}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{range}</td>
-                  <td className="py-2 whitespace-nowrap">{list.length >= 3 ? `≈ ${meter(list)} $ (${list.length})` : "—"}</td>
+                  <td className="py-2 whitespace-nowrap">{list.length >= 3 ? <>≈ {meter(list)} $ ({list.length}){trendMark(list)}</> : "—"}</td>
                 </tr>
               );
             })}
@@ -73,7 +78,7 @@ export default function PricePerMeter({ language, properties }: { language: Site
       <p className="mt-3 text-xs text-[#765d67]">
         {t("Ориентир, не оценка квартиры. Обзор рынка за III квартал 2026: ", "Taxminiy ko‘rsatkich. 2026-yil III chorak sharhi: ", "A guide only. Market review for Q3 2026: ")}
         <a href={SOURCE} target="_blank" rel="noopener noreferrer" className="underline">domtut.uz</a>
-        {t(". «Наши объявления» — медиана цен предложения, в скобках число объявлений.", ". E’lonlarimiz — mediana narx.", ". Our listings: median asking price.")}
+        {t(". «Наши объявления» — медиана цен предложения, в скобках число объявлений. Стрелка показывает, как объявления за последние 7 дней сдвинули медиану.", ". E’lonlarimiz — mediana narx. Strelka: oxirgi 7 kundagi e’lonlar medianani qanday o‘zgartirgani.", ". Our listings: median asking price. The arrow shows how listings from the last 7 days moved the median.")}
       </p>
     </details>
   );
