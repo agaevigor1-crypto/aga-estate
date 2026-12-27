@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPublishedProperties } from "../../lib/public-properties";
-import { getDistrictListings, tashkentDistricts } from "../../lib/districts";
+import { cache } from "react";
+import { getDistrictCards } from "../../lib/catalog-server";
+import { tashkentDistricts } from "../../lib/districts";
 import { listingDisplayTitle } from "../../lib/listing-display";
 import { getSiteLanguage } from "../../lib/site-language-server";
 import { districtText, siteText } from "../../lib/site-language";
@@ -12,19 +13,19 @@ export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
-async function getDistrictData(slug: string) {
+const getDistrictData = cache(async (slug: string) => {
   const district = tashkentDistricts.find((item) => item.slug === slug);
   if (!district) return null;
-  const properties = await getPublishedProperties();
-  return { district, listings: getDistrictListings(properties, district) };
-}
+  const { items, count, exact } = await getDistrictCards(district);
+  return { district, listings: items, total: exact ? String(count) : `${count}+` };
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getDistrictData(slug);
   if (!data) return { title: "Район не найден — A.G.A. Estate", robots: { index: false, follow: true } };
-  const { district, listings } = data;
-  const description = `Опубликованные объявления недвижимости в ${district.inName} районе Ташкента: ${listings.length} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
+  const { district, listings, total } = data;
+  const description = `Опубликованные объявления недвижимости в ${district.inName} районе Ташкента: ${total} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
   return {
     title: `Недвижимость в ${district.inName} районе Ташкента — A.G.A. Estate`,
     description,
@@ -44,7 +45,7 @@ export default async function DistrictPage({ params }: PageProps) {
   const language = await getSiteLanguage();
   const data = await getDistrictData(slug);
   if (!data) notFound();
-  const { district, listings } = data;
+  const { district, listings, total } = data;
   const breadcrumbData = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -96,7 +97,7 @@ export default async function DistrictPage({ params }: PageProps) {
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-2xl font-semibold">{siteText(language, "Объекты в районе", "Tumandagi obyektlar", "Properties in this district")}</h2>
-          <span className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {listings.length}</span>
+          <span className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {total}</span>
         </div>
         {listings.length ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -115,6 +116,7 @@ export default async function DistrictPage({ params }: PageProps) {
                 </Link>
               </article>
             ))}
+            {String(listings.length) !== total && <Link href={`/catalog?region=tashkent-city&district=${district.slug}`} className="grid min-h-32 place-items-center rounded-2xl border border-[#781e38] bg-white p-6 text-center font-semibold text-[#781e38]">{siteText(language, "Смотреть все объекты района", "Tumandagi barcha obyektlar", "View all properties in this district")}</Link>}
           </div>
         ) : (
           <div className="rounded-xl bg-white p-8 text-center text-[#806b74]">

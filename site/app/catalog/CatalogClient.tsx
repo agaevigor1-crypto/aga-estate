@@ -2,7 +2,7 @@
 
 import ListingSearchField from "../components/ListingSearchField";
 import { LocationFields } from "../components/LocationFields";
-import { locationText, resolveLocation } from "../lib/location";
+import { locationText } from "../lib/location";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import NewBuildDevelopers from "./NewBuildDevelopers";
@@ -12,20 +12,25 @@ import FavoriteButton from "../account/FavoriteButton";
 import SaveSearchButton from "./SaveSearchButton";
 import { socialLinks, telegramChannel } from "../lib/social-links";
 import type { PropertyNews } from "../lib/property-news";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCards, useCatalog, useCatalogPins } from "./useCatalog";
+import { catalogPageSize } from "../lib/catalog-query";
+import type { CatalogOverview, CatalogPage } from "../lib/catalog-server";
 import PropertyMap from "../components/PropertyMap";
 import { isWithinBounds, type MapBounds } from "../lib/property-location";
-import type { PublicCategory, PublicProperty } from "../lib/public-properties";
+import type { PublicCategory } from "../lib/public-properties";
 import { getUrgencyOption } from "../lib/urgency";
 import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
-import { filterKeys, matchesFilters, numberFilters, readFilters } from "./filters";
+import { catalogQuery, filterKeys, numberFilters, readFilters } from "./filters";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
 import { pricePerSotka } from "../lib/sotka";
+
+const noPins: never[] = [];
 
 const categories: { id: "all" | PublicCategory; label: string }[] = [
   { id: "all", label: "Все объекты" },
@@ -40,11 +45,13 @@ const fieldClass =
   "w-full rounded-lg border border-[#e5d9de] bg-white p-3 text-sm outline-none focus:border-[#781e38]";
 
 export default function CatalogClientPage({
-  properties,
+  initial,
+  overview,
   latestNews,
   newYearOfferIds,
 }: {
-  properties: PublicProperty[];
+  initial: { query: string; page: CatalogPage };
+  overview: CatalogOverview;
   latestNews: PropertyNews[];
   newYearOfferIds: string[];
 }) {
@@ -52,7 +59,7 @@ export default function CatalogClientPage({
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const { category, rooms, renovation } = filters;
-  const hasNewYearOffers = properties.some(({ id }) => newYearOfferIds.includes(id));
+  const hasNewYearOffers = newYearOfferIds.length > 0;
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
   const [mapOpen, setMapOpen] = useState(false);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
@@ -75,16 +82,37 @@ export default function CatalogClientPage({
     window.history.replaceState(null, "", nextUrl);
   }
 
-  const legacyDistricts = useMemo(() => Array.from(new Set(properties
-    .map(p => p.district).filter(name => name && !resolveLocation(name)))), [properties]);
+  const query = useMemo(() => catalogQuery(searchParams), [searchParams]);
+  const catalog = useCatalog(query, initial);
+  const pins = useCatalogPins(query, mapOpen);
+  // При открытой карте с точками список показывает только видимую область.
+  const mapIds = useMemo(() => mapOpen && pins?.length
+    ? pins.filter(({ location }) => !bounds || isWithinBounds(location, bounds)).map(({ id }) => id) : null, [mapOpen, pins, bounds]);
+  const [mapLimit, setMapLimit] = useState(catalogPageSize);
+  const mapCards = useCards(useMemo(() => mapIds?.slice(0, mapLimit) ?? [], [mapIds, mapLimit]));
+  const changeBounds = useCallback((next: MapBounds) => { setMapLimit(catalogPageSize); setBounds(next); }, []);
 
-  const matches = useMemo(() => properties.filter((property) =>
-    matchesFilters(property, filters) && (!newYearOnly || newYearOfferIds.includes(property.id)),
-  ), [properties, filters, newYearOfferIds, newYearOnly]);
-  const pins = useMemo(() => matches.flatMap(({ id, title, location }) => location ? [{ id, title, location }] : []), [matches]);
-  const filteredProperties = mapOpen && pins.length > 0
-    ? matches.filter(({ location }) => location && (!bounds || isWithinBounds(location, bounds)))
-    : matches;
+  const shown = mapIds ? mapCards.cards : catalog.page.items;
+  const loading = mapIds ? mapCards.loading : catalog.loading;
+  const failed = !mapIds && catalog.failed;
+  const hasMore = mapIds ? mapIds.length > mapLimit : catalog.page.next !== null;
+  const count = mapIds ? mapIds.length : catalog.page.count;
+  const complete = catalog.page.exact || catalog.page.next === null;
+  const countLabel = mapIds ? count : catalog.loading || failed || (!count && !complete) ? "…"
+    : complete ? Math.max(count, catalog.page.items.length) : siteText(language, `более ${count}`, `${count} dan ortiq`, `more than ${count}`);
+  const { loadMore } = catalog;
+  const onMap = mapIds !== null;
+  const showMore = useCallback(() => {
+    if (onMap) setMapLimit(value => value + catalogPageSize);
+    else loadMore();
+  }, [onMap, loadMore]);
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!hasMore || loading || failed || !sentinel.current) return;
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) showMore(); }, { rootMargin: "600px" });
+    observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, [hasMore, loading, failed, showMore, shown.length]);
   const invertedRange = [filters.price, filters.area, filters.floor, filters.totalFloors]
     .some(({ min, max }) => min !== undefined && max !== undefined && min > max);
 
@@ -148,7 +176,7 @@ export default function CatalogClientPage({
         </div>
 
         {category === "newbuild" && <NewBuildDevelopers language={language} />}
-        {["all", "sale", "newbuild"].includes(category) && <PricePerMeter language={language} properties={properties} />}
+        {["all", "sale", "newbuild"].includes(category) && <PricePerMeter language={language} prices={overview.prices} />}
 
         <div className="mb-10 rounded-2xl border border-[#eadde1] bg-white p-6 shadow-sm">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -161,10 +189,10 @@ export default function CatalogClientPage({
             </div>
           </div>
           <div className="mb-5">
-            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} suggestions={properties} />
+            <ListingSearchField value={filters.q} onChange={value => updateSearch("q", value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <LocationFields legacyDistricts={legacyDistricts} className={fieldClass} value={filters} change={next => {
+            <LocationFields legacyDistricts={overview.legacyDistricts} className={fieldClass} value={filters} change={next => {
               const params = new URLSearchParams(window.location.search);
               for (const key of ["region","city","district"] as const) {
                 if (next[key]) params.set(key,next[key]);
@@ -206,7 +234,7 @@ export default function CatalogClientPage({
 
         <div id="listings" className="mb-5 flex scroll-mt-24 items-center justify-between">
           <h2 className="text-2xl font-semibold">{siteText(language, "Объекты недвижимости", "Ko‘chmas mulk obyektlari", "Properties")}</h2>
-          <span aria-live="polite" className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {filteredProperties.length}</span>
+          <span aria-live="polite" className="text-sm text-[#806b74]">{siteText(language, "Найдено:", "Topildi:", "Found:")} {countLabel}</span>
         </div>
 
         {hasNewYearOffers && (
@@ -221,18 +249,18 @@ export default function CatalogClientPage({
           </label>
         )}
         {mapOpen && <div className="mb-5 space-y-2">
-          <p className="text-sm text-[#806b74]">{!pins.length ? siteText(language,"У этих объявлений пока нет точек. Список сохранён.","Bu e’lonlarda hali nuqtalar yo‘q. Ro‘yxat saqlandi.","No map pins yet. Showing the full filtered list.") : siteText(language, "Перемещайте карту для поиска. Показаны объявления с точкой в видимой области.", "Qidirish uchun xaritani siljiting. Ko‘rinadigan hududdagi nuqtali e’lonlar ko‘rsatiladi.", "Move the map to search. Listings with pins in the visible area are shown.")}</p>
-          <PropertyMap pins={pins} onBoundsChange={setBounds} />
+          <p className="text-sm text-[#806b74]">{!pins ? siteText(language, "Загружаем точки…", "Nuqtalar yuklanmoqda…", "Loading pins…") : !pins.length ? siteText(language,"У этих объявлений пока нет точек. Список сохранён.","Bu e’lonlarda hali nuqtalar yo‘q. Ro‘yxat saqlandi.","No map pins yet. Showing the full filtered list.") : siteText(language, "Перемещайте карту для поиска. Показаны объявления с точкой в видимой области.", "Qidirish uchun xaritani siljiting. Ko‘rinadigan hududdagi nuqtali e’lonlar ko‘rsatiladi.", "Move the map to search. Listings with pins in the visible area are shown.")}</p>
+          <PropertyMap pins={pins ?? noPins} onBoundsChange={changeBounds} />
         </div>}
-        {filteredProperties.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property) => (
+        {shown.length > 0 ? (
+          <div aria-busy={loading} className={"grid gap-6 sm:grid-cols-2 lg:grid-cols-3" + (loading ? " opacity-60" : "")}>
+            {shown.map((property) => (
               <article key={property.id} className="relative overflow-hidden rounded-2xl border border-[#eadde1] bg-white shadow-sm">
                 <FavoriteButton propertyId={property.id} />
                 <Link href={`/property/${property.id}`} className="block">
                   <div className="relative aspect-[5/4] bg-[#f3eaed]">
                     {property.photos[0] ? (
-                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-contain" loading="lazy" />
+                      <img src={property.photos[0]} alt={property.title} className="h-full w-full object-contain" loading="lazy" decoding="async" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-[#f1e7ea] text-sm text-[#806b74]">{siteText(language, "Фотографии пока не добавлены", "Hozircha suratlar yo‘q", "No photos yet")}</div>
                     )}
@@ -287,9 +315,17 @@ export default function CatalogClientPage({
           </div>
         ) : (
           <div className="rounded-xl bg-white p-10 text-center text-[#806b74]">
-            {siteText(language, "Опубликованных объектов по выбранным параметрам пока нет.", "Tanlangan shartlar bo‘yicha e’lonlar topilmadi.", "No published properties match these filters yet.")}
+            {loading || (hasMore && !failed) ? siteText(language, "Загружаем объявления…", "E’lonlar yuklanmoqda…", "Loading listings…") : failed ? null : siteText(language, "Опубликованных объектов по выбранным параметрам пока нет.", "Tanlangan shartlar bo‘yicha e’lonlar topilmadi.", "No published properties match these filters yet.")}
           </div>
         )}
+        <div ref={sentinel} className="mt-6 text-center">
+          {failed ? <p role="alert" className="text-sm text-[#806b74]">
+            {siteText(language, "Не удалось загрузить объявления.", "E’lonlarni yuklab bo‘lmadi.", "Could not load listings.")}{" "}
+            <button type="button" onClick={catalog.retry} className="font-semibold text-[#8b304c] underline">{siteText(language, "Повторить", "Qayta urinish", "Try again")}</button>
+          </p> : hasMore && shown.length > 0 && <button type="button" disabled={loading || catalog.loadingMore} onClick={showMore} className="rounded-full border border-[#781e38] bg-white px-6 py-3 text-sm font-semibold text-[#781e38] disabled:opacity-60">
+            {catalog.loadingMore ? siteText(language, "Загружаем…", "Yuklanmoqda…", "Loading…") : siteText(language, "Показать ещё", "Yana ko‘rsatish", "Show more")}
+          </button>}
+        </div>
       </section>
 
       <footer className="bg-[#28171e] px-6 py-8 text-center text-sm text-[#dfcbd1]">

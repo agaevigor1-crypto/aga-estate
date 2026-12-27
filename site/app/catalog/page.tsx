@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getPropertyNews } from "../lib/property-news-feed";
 import CatalogClient from "./CatalogClient";
-import { getCatalogProperties } from "../lib/public-properties";
+import { getPublishedProperties } from "../lib/public-properties";
+import { getCatalogOverview, getCatalogPage, type CatalogPage as ListingPage } from "../lib/catalog-server";
+import { catalogQuery, readFilters } from "./filters";
 import { getNewYearCampaign } from "../lib/new-year-2027";
 
 export const dynamic = 'force-dynamic';
@@ -28,10 +30,28 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function CatalogPage() {
+async function firstPage(...args: Parameters<typeof getCatalogPage>): Promise<ListingPage & { failed?: boolean }> {
+  try {
+    return await getCatalogPage(...args);
+  } catch (error) {
+    console.error("A.G.A Estate: failed to load catalog", error);
+    return { items: [], next: null, count: 0, exact: true, failed: true };
+  }
+}
+
+export default async function CatalogPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const requested = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) requested.set(key, first);
+  }
   const { offerIds } = getNewYearCampaign();
-  const [properties, news] = await Promise.all([
-    getCatalogProperties(),
+  const offers = offerIds.length ? (await getPublishedProperties(undefined, offerIds)).map(({ id }) => id) : [];
+  const query = catalogQuery(requested);
+  const onlyIds = requested.get("newYear") === "1" && offers.length ? offers : undefined;
+  const [page, overview, news] = await Promise.all([
+    firstPage(readFilters(requested), 0, onlyIds),
+    getCatalogOverview(),
     getPropertyNews(),
   ]);
 
@@ -43,8 +63,8 @@ export default async function CatalogPage() {
     inLanguage: "ru-UZ",
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: properties.length,
-      itemListElement: properties.map((property, index) => ({
+      numberOfItems: page.items.length,
+      itemListElement: page.items.map((property, index) => ({
         "@type": "ListItem",
         position: index + 1,
         name: property.title,
@@ -62,9 +82,10 @@ export default async function CatalogPage() {
         }}
       />
       <CatalogClient
-        properties={properties}
+        initial={{ query, page }}
+        overview={overview}
         latestNews={news.slice(0, 3)}
-        newYearOfferIds={offerIds}
+        newYearOfferIds={offers}
       />
     </>
   );

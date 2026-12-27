@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPublishedProperties } from "../lib/public-properties";
+import { getCatalogOverview } from "../lib/catalog-server";
 import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText, districtText } from "../lib/site-language";
-import { getDistrictListings, tashkentDistricts } from "../lib/districts";
+import { tashkentDistricts } from "../lib/districts";
 import { NewYearHeroDecor } from "../components/NewYearDecor";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +22,10 @@ export const metadata: Metadata = {
 
 export default async function DistrictDirectoryPage() {
   const language = await getSiteLanguage();
-  const properties = await getPublishedProperties();
+  const { districtCounts } = await getCatalogOverview();
   const districts = tashkentDistricts
-    .map((district) => ({ ...district, listings: getDistrictListings(properties, district) }))
-    .filter((district) => district.listings.length > 0);
+    .map((district) => ({ ...district, count: districtCounts[district.slug] ?? 0 }))
+    .filter((district) => district.count > 0);
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -61,7 +61,7 @@ export default async function DistrictDirectoryPage() {
           {districts.map((district) => (
             <Link key={district.slug} href={`/rayony/${district.slug}`} className="rounded-2xl border border-[#eadde1] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#b77a8c] hover:shadow-md">
               <h2 className="text-xl font-semibold">{districtText(language, district.name)} {siteText(language, "район", "tumani", "District")}</h2>
-              <p className="mt-2 text-sm text-[#806b74]">{district.listings.length} {siteText(language, "объявлений", "e’lon", "listings")}</p>
+              <p className="mt-2 text-sm text-[#806b74]">{district.count} {siteText(language, "объявлений", "e’lon", "listings")}</p>
               <span className="mt-4 inline-block text-sm font-semibold text-[#8b304c]">{siteText(language, "Смотреть объекты", "Obyektlarni ko‘rish", "View properties")}</span>
             </Link>
           ))}

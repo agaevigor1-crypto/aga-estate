@@ -42,6 +42,9 @@ export default function PropertyGallery({
     </span>
   );
   const [active, setActive] = useState(0);
+  // Остальные фото загружаются только по нажатию «+N».
+  const [allThumbs, setAllThumbs] = useState(false);
+  const thumbs = allThumbs || photos.length <= 5 ? photos : photos.slice(0, 4);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -90,7 +93,7 @@ export default function PropertyGallery({
       {children}
 
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-        {photos.map((photo, index) => (
+        {thumbs.map((photo, index) => (
           <button
             key={`${photo}-${index}`}
             type="button"
@@ -105,9 +108,13 @@ export default function PropertyGallery({
               alt={`${title} · ${index + 1}`}
               className="h-20 w-full bg-[#f3eaed] object-contain"
               loading="lazy"
+              decoding="async"
             />
           </button>
         ))}
+        {thumbs.length < photos.length && <button type="button" onClick={() => setAllThumbs(true)}
+          className="h-[5.25rem] rounded-lg bg-[#f3eaed] text-sm font-semibold text-[#8b304c]"
+          aria-label={t("Показать все фото", "Barcha rasmlarni ko‘rsatish", "Show all photos")}>+{photos.length - thumbs.length}</button>}
       </div>
 
       {open && (
