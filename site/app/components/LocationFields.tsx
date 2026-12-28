@@ -77,12 +77,13 @@ export function LocationFields({
           </select>
         </label>
       )}
-      {(region === capital.id || (!listing && !region)) && (
+      {/* Район виден и без региона: выбрал район Ташкента, город подставится сам. */}
+      {(region === capital.id || !region) && (
         <label className="block text-sm">
           {txt("Район", "Tuman", "District")}
           <select
             name="district"
-            required={listing}
+            required={listing && !(preserve && !region)}
             className={className}
             value={districts.find((d) => d.id === district)?.RU ?? district}
             onChange={(e) =>
