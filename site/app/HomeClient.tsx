@@ -1,6 +1,7 @@
 "use client";
 
 import ListingSearchField from "./components/ListingSearchField";
+import TelegramChannelLink from "./components/TelegramChannelLink";
 import { LocationFields, emptyLocation } from "./components/LocationFields";
 import Link from "next/link";
 import HeroSkyline from "./components/HeroSkyline";
@@ -144,6 +145,7 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
             <div className="mb-7 text-xs font-semibold tracking-[0.3em] text-[#d7aab5]">
               {t.tagline}
             </div>
+            <div className="mb-5"><TelegramChannelLink language={lang} /></div>
             <h1 className="max-w-2xl text-5xl font-light leading-tight text-white md:text-7xl">
               {t.title}
               <span className="mt-2 block font-semibold text-[#d6a1af]">{t.accent}</span>

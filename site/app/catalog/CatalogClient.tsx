@@ -1,6 +1,7 @@
 "use client";
 
 import ListingSearchField from "../components/ListingSearchField";
+import TelegramChannelLink from "../components/TelegramChannelLink";
 import { LocationFields } from "../components/LocationFields";
 import { locationText } from "../lib/location";
 import Link from "next/link";
@@ -142,6 +143,7 @@ export default function CatalogClientPage({
             <p className="mt-4 max-w-xl text-sm leading-7 text-[#dfcbd1]">
               {siteText(language, "Продажа, аренда, новостройки и частные дома. Актуальные предложения A.G.A. Estate.", "Sotuv, ijara, yangi qurilishlar va hovlilar. A.G.A. Estate’ning dolzarb takliflari.", "For sale, rentals, new builds and houses. Current listings from A.G.A. Estate.")}
             </p>
+            <div className="mt-4"><TelegramChannelLink language={language} /></div>
             <nav aria-label={siteText(language, "Контакты и социальные сети", "Aloqa va ijtimoiy tarmoqlar", "Contacts and social networks")} className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
               <Link href="/#contacts" className="font-semibold underline underline-offset-4">{siteText(language, "Контакты", "Aloqa", "Contacts")}</Link>
               {socialLinks.map(({ label, href }) => (
@@ -324,7 +326,12 @@ export default function CatalogClientPage({
           </div>
         ) : (
           <div className="rounded-xl bg-white p-10 text-center text-[#806b74]">
-            {loading || (hasMore && !failed) ? siteText(language, "Загружаем объявления…", "E’lonlar yuklanmoqda…", "Loading listings…") : failed ? null : siteText(language, "Опубликованных объектов по выбранным параметрам пока нет.", "Tanlangan shartlar bo‘yicha e’lonlar topilmadi.", "No published properties match these filters yet.")}
+            {loading || (hasMore && !failed) ? siteText(language, "Загружаем объявления…", "E’lonlar yuklanmoqda…", "Loading listings…") : failed ? null : (
+              <>
+                <p>{siteText(language, "Опубликованных объектов по выбранным параметрам пока нет.", "Tanlangan shartlar bo‘yicha e’lonlar topilmadi.", "No published properties match these filters yet.")}</p>
+                <div className="mt-4"><TelegramChannelLink language={language} /></div>
+              </>
+            )}
           </div>
         )}
         <div ref={sentinel} className="mt-6 text-center">
