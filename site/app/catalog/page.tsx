@@ -46,13 +46,20 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     if (first) requested.set(key, first);
   }
   const { offerIds } = getNewYearCampaign();
-  const offers = offerIds.length ? (await getPublishedProperties(undefined, offerIds)).map(({ id }) => id) : [];
+  const offersPromise = offerIds.length
+    ? getPublishedProperties(undefined, offerIds).then((properties) => properties.map(({ id }) => id))
+    : Promise.resolve([]);
   const query = catalogQuery(requested);
-  const onlyIds = requested.get("newYear") === "1" && offers.length ? offers : undefined;
-  const [page, overview, news] = await Promise.all([
-    firstPage(readFilters(requested), 0, onlyIds),
+  const filters = readFilters(requested);
+  // Only the New Year filter needs the published offer IDs before fetching listings.
+  const pagePromise = requested.get("newYear") === "1"
+    ? offersPromise.then((offers) => firstPage(filters, 0, offers.length ? offers : undefined))
+    : firstPage(filters, 0, undefined);
+  const [page, overview, news, offers] = await Promise.all([
+    pagePromise,
     getCatalogOverview(),
     getPropertyNews(),
+    offersPromise,
   ]);
 
   const structuredData = {
