@@ -10,9 +10,14 @@ test("медиана для чётного и нечётного числа", ()
 });
 
 test("новые дорогие объявления поднимают медиану, дешёвые опускают", () => {
+  const old = [1000, 1000, 1200, 1200].map(v => flat(v, "month"));
+  assert.equal(weeklyTrend([...old, flat(1300, "week")]), 9);
+  assert.equal(weeklyTrend([...old, flat(900, "week")]), -9);
+});
+
+test("после массовой загрузки стрелки нет", () => {
   const old = [1000, 1000, 1000].map(v => flat(v, "month"));
-  assert.equal(weeklyTrend([...old, ...[1200, 1200, 1200, 1200].map(v => flat(v, "week"))]), 20);
-  assert.equal(weeklyTrend([...old, ...[900, 900, 900, 900].map(v => flat(v, "week"))]), -10);
+  assert.equal(weeklyTrend([...old, ...[1200, 1200, 1200, 1200].map(v => flat(v, "week"))]), null);
 });
 
 test("без новых объявлений изменение 0, при малой базе стрелки нет", () => {

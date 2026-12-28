@@ -10,7 +10,7 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
-function runTracker(pathname, response = { error: null }) {
+function runTracker(pathname, response = { error: null }, skip = false) {
   const requests = [];
   const listeners = {};
   const storage = new Map();
@@ -38,6 +38,7 @@ function runTracker(pathname, response = { error: null }) {
     },
     require(name) {
       if (name === "react") return { useEffect: (effect) => effect() };
+      if (name === "../lib/traffic") return { skipTraffic: () => skip };
       if (name === "next/navigation") return { usePathname: () => pathname };
       if (name === "../lib/supabase") return { supabase: {
         rpc: (method, args) => ({
@@ -68,6 +69,12 @@ test("sends the initial page view and subsequent heartbeats", async () => {
   await flush();
   assert.equal(tracker.requests.length, 2);
   assert.equal(tracker.requests[1].args.p_is_page_view, false);
+});
+
+test("excludes own devices and robots", async () => {
+  const tracker = runTracker("/catalog", { error: null }, true);
+  await flush();
+  assert.equal(tracker.requests.length, 0);
 });
 
 test("excludes administrator pages", async () => {

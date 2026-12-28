@@ -81,7 +81,7 @@ export default function InstallGuide() {
     <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
       <div className="flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" width={72} height={72} className="rounded-2xl" />
+        <img src="/icons/ny2027-192.png" alt="" width={72} height={72} className="rounded-2xl" />
         <div><h1 className="text-2xl font-semibold leading-tight">{txt("Приложение A.G.A. Estate", "A.G.A. Estate ilovasi", "A.G.A. Estate app")}</h1>
           <p className="mt-1 text-[#6c525d]">{txt("Бесплатно. Установка за полминуты.", "Bepul. O‘rnatish yarim daqiqa.", "Free. Takes half a minute.")}</p></div>
       </div>

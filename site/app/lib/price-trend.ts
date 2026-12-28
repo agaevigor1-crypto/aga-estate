@@ -8,11 +8,13 @@ export function median(values: number[]) {
 
 // Насколько объявления за последние 7 дней сдвинули медиану $/м², в процентах.
 // Снятые с публикации объявления и правки цен не учитываются: их история не хранится.
-// null — сравнивать не с чем: меньше трёх более старых объявлений с известной датой.
+// null — сравнение ничего не говорит о ценах: меньше трёх более старых объявлений
+// либо новых больше трети. Так бывает после массовой загрузки, когда меняется состав, а не цены.
 export function weeklyTrend(list: PricedListing[]): number | null {
   const meter = (items: PricedListing[]) => median(items.map(p => p.price / p.area));
   const before = list.filter(p => p.ageBand !== null && p.ageBand !== "week");
-  if (before.length < 3) return null;
+  const added = list.filter(p => p.ageBand === "week").length;
+  if (before.length < 3 || added * 3 > list.length) return null;
   const previous = meter(before);
   return Math.round(((meter(list) - previous) / previous) * 100);
 }

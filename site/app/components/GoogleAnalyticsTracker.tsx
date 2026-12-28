@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { skipTraffic } from "../lib/traffic";
 
 const MEASUREMENT_ID = "G-PXVH9KQZQB";
 const PUBLIC_HOSTS = new Set(["agaestate.uz", "www.agaestate.uz"]);
@@ -72,6 +73,6 @@ export function trackGooglePageView(pathname: string | null) {
 
 export default function GoogleAnalyticsTracker() {
   const pathname = usePathname();
-  useEffect(() => { trackGooglePageView(pathname); }, [pathname]);
+  useEffect(() => { if (!skipTraffic()) trackGooglePageView(pathname); }, [pathname]);
   return null;
 }

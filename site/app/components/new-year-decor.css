@@ -1,7 +1,50 @@
 .aga-winter-snow,
 .aga-winter-snow-switch,
-.aga-winter-hero-decor {
+.aga-winter-hero-decor,
+.aga-winter-hat,
+.aga-winter-lights {
   display: none;
+}
+
+.aga-winter-logo {
+  position: relative;
+}
+
+html[data-new-year="2027"] .aga-winter-hat {
+  display: block;
+  position: absolute;
+  top: -8px;
+  left: -13px;
+  width: 22px;
+  height: 20px;
+  transform: rotate(-28deg);
+}
+
+html[data-new-year="2027"] .aga-winter-lights {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+}
+
+.aga-winter-lights i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d3222a;
+  animation: aga-light 1.6s ease-in-out infinite;
+}
+
+.aga-winter-lights i:nth-child(2) { background: #f5b942; animation-delay: .3s; }
+.aga-winter-lights i:nth-child(3) { background: #1f8a4c; animation-delay: .6s; }
+.aga-winter-lights i:nth-child(4) { background: #2f6fd0; animation-delay: .9s; }
+.aga-winter-lights i:nth-child(5) { background: #f5b942; animation-delay: 1.2s; }
+
+@keyframes aga-light {
+  50% { opacity: .3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aga-winter-lights i { animation: none; }
 }
 
 html[data-new-year="2027"] .aga-winter-hero {

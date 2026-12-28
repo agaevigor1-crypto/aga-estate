@@ -22,6 +22,7 @@ function setup(host = "www.agaestate.uz") {
     exports: {}, window, document, URL, Date,
     require(name) {
       if (name === "react") return { useEffect: () => {} };
+      if (name === "../lib/traffic") return { skipTraffic: () => false };
       if (name === "next/navigation") return { usePathname: () => "/" };
       throw new Error("Unexpected import: " + name);
     },
