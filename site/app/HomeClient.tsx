@@ -268,6 +268,11 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
               );
             })}
           </div>
+          <div className="mt-6 flex justify-center">
+            <Link href="/catalog" className="rounded-full bg-[#7a1f3d] px-8 py-3 text-base font-bold text-white shadow-sm hover:bg-[#651b2d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b304c]">
+              {lang === "UZ" ? "Yana e’lonlar" : lang === "EN" ? "More listings" : "Ещё объявления"} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </section>
       )}
 
