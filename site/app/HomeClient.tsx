@@ -13,6 +13,8 @@ import { useState } from "react";
 import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
+import JournalHome from "./components/JournalHome";
+import { journalPath, type factOfDay } from "./guides/zhurnal/journal";
 import { NewYearHeroDecor } from "./components/NewYearDecor";
 
 type Category = "sale" | "rent" | "newbuild" | "houses" | "commercial";
@@ -82,10 +84,11 @@ const translations = {
   },
 };
 
-export default function HomeClient({ latestNews, tickerNews, latestProperties, showNewYear, newYearOfferIds }: {
+export default function HomeClient({ latestNews, tickerNews, latestProperties, journalFact, showNewYear, newYearOfferIds }: {
   latestNews: PropertyNews[];
   tickerNews: PropertyNews[];
   latestProperties: ListingPreview[];
+  journalFact: ReturnType<typeof factOfDay>;
   showNewYear: boolean;
   newYearOfferIds: string[];
 }) {
@@ -224,6 +227,14 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, s
           <NewYearBanner language={lang} hasOffers={newYearOfferIds.length > 0} />
         </div>
       )}
+
+      <section aria-labelledby="journal-heading" className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="journal-heading" className="text-2xl font-semibold md:text-3xl">{lang === "UZ" ? "A.G.A. jurnali" : lang === "EN" ? "A.G.A. Journal" : "Журнал A.G.A."}</h2>
+          <Link href={journalPath} className="font-semibold text-[#8b304c] hover:underline">{lang === "UZ" ? "Barchasi (RU)" : lang === "EN" ? "All (RU)" : "Все статьи"}</Link>
+        </div>
+        <JournalHome lang={lang} fact={journalFact} />
+      </section>
 
       {latestProperties.length > 0 && (
         <section aria-labelledby="latest-listings-heading" className="mx-auto max-w-7xl px-6 py-8 md:py-10">
