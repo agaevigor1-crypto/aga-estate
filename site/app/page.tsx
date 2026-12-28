@@ -1,6 +1,7 @@
 import HomeClient from "./HomeClient";
 import { getPropertyNews } from "./lib/property-news-feed";
 import { getPublishedProperties } from "./lib/public-properties";
+import { factOfDay } from "./guides/zhurnal/journal";
 import { getNewYearCampaign } from "./lib/new-year-2027";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export default async function Home() {
       latestNews={news.slice(0, 3)}
       tickerNews={tickerNews}
       latestProperties={latestProperties}
+      journalFact={factOfDay()}
       showNewYear={active}
       newYearOfferIds={offers.map(({ id }) => id)}
     />
