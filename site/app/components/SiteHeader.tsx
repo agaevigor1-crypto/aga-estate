@@ -53,7 +53,7 @@ export default function SiteHeader() {
               </svg>
               <span aria-hidden="true" className="aga-winter-lights"><i /><i /><i /><i /><i /></span>
             </span>
-            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
+            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ ETAGI</span>
             {/* Свой значок: домик с мигающим окном. */}
             <svg aria-hidden="true" viewBox="0 0 32 32" className="h-7 w-7 motion-safe:animate-[bounce_2.4s_infinite]">
               <rect width="32" height="32" rx="9" fill="#781e38" />
