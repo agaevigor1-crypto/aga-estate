@@ -25,9 +25,9 @@ const { default: TelegramChannelLink } = load("../app/components/TelegramChannel
 });
 const linkModule = { default: TelegramChannelLink };
 const languages = {
-  RU: "Новые объекты и снижение цен в Telegram",
-  UZ: "Telegram’da yangi obyektlar va narx pasayishi",
-  EN: "New listings and price drops on Telegram",
+  RU: "Новые объекты в Telegram",
+  UZ: "Telegram’da yangi obyektlar",
+  EN: "New listings on Telegram",
 };
 function wrappers(language) {
   return {
