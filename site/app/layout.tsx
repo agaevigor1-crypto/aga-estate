@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 const siteUrl = "https://www.agaestate.uz";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: "A.G.A. Estate — агентство недвижимости в Ташкенте",
@@ -28,14 +28,6 @@ export const metadata: Metadata = {
     "A.G.A. Estate — недвижимость в Ташкенте: продажа и аренда квартир, новостройки и дома. Подбор объектов и сопровождение сделок.",
   applicationName: "A.G.A. Estate",
   verification: { yandex: "f217376a30be19e7" },
-  icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", type: "image/x-icon", sizes: "any" },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/icons/ny2027-apple-180.png",
-  },
   appleWebApp: { capable: true, title: "A.G.A.", statusBarStyle: "default" },
   alternates: { canonical: "/" },
   openGraph: {
@@ -64,6 +56,24 @@ export const metadata: Metadata = {
   },
   category: "real estate",
 };
+
+// Значок вкладки: в новогоднюю кампанию — с колпаком, потом сам вернётся обычный.
+export function generateMetadata(): Metadata {
+  const [svg, ico] = getNewYearCampaign().active
+    ? ["/icons/ny2027-tab.svg", "/icons/ny2027-tab.ico"]
+    : ["/icon.svg", "/favicon.ico"];
+  return {
+    ...baseMetadata,
+    icons: {
+      icon: [
+        { url: svg, type: "image/svg+xml" },
+        { url: ico, type: "image/x-icon", sizes: "any" },
+      ],
+      shortcut: ico,
+      apple: "/icons/ny2027-apple-180.png",
+    },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#651b2d" };
 
