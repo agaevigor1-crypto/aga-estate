@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { cache } from "react";
-import { parseSpot, parseKun } from "./property-news-listings.mjs";
+import { parseSpot, parseKun, isCityNews } from "./property-news-listings.mjs";
 import { propertyNews, type PropertyNews } from "./property-news";
 
 const datedArticlePath = /^\/ru\/(?:\d{4}\/\d{2}\/\d{2}\/|articles\/)/;
@@ -71,9 +71,10 @@ async function loadFeed(feed: (typeof feeds)[number]): Promise<PropertyNews[]> {
     if (url.protocol !== "https:" || url.hostname.replace(/^www\./, "") !== feed.host ||
         !feed.articlePath.test(url.pathname)) continue;
     const title = readField(item, "title");
+    const description = readField(item, "description").replace(/<[^>]+>/g, " ");
     const localArticle = feed.host === "kun.uz" || feed.host === "uzdaily.uz" ||
-      localContext.test(title + " " + readField(item, "description").replace(/<[^>]+>/g, " "));
-    if (!topic.test(title) || !localArticle) continue;
+      localContext.test(title + " " + description);
+    if (!isCityNews(title, title + " " + description) && (!topic.test(title) || !localArticle)) continue;
     const article = toNews(title, Date.parse(readField(item, "pubDate")), url, feed.name);
     if (article) output.push(article);
   }
@@ -93,7 +94,7 @@ async function loadKun(): Promise<PropertyNews[]> {
   return parseKun(html).flatMap(item => {
     const title = decodeText(item.title.replace(/<[^>]+>/g, " "));
     const localBuilding = localContext.test(title) && /(?:здани[еяй]|этаж[а-яё]*|генплан)/iu.test(title);
-    if (!topic.test(title) && !localBuilding) return [];
+    if (!topic.test(title) && !localBuilding && !isCityNews(title)) return [];
     const article = toNews(title, item.publishedAt, new URL(item.url), "Kun.uz");
     return article ? [article] : [];
   });
@@ -206,7 +207,7 @@ async function loadTelegramChannel(): Promise<PropertyNews[]> {
 
     const body = decodeText(markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " "))
       .replace(/[\t ]+/g, " ").trim();
-    if (!body || !topic.test(body) || unrelated.test(body) ||
+    if (!body || (!topic.test(body) && !isCityNews(body.split("\n")[0], body)) || unrelated.test(body) ||
         /\b\d+\s*(?:комн|х\s*ком)|площад[ььи:]|этаж\s*:|цена\s*:/iu.test(body)) continue;
 
     const title = body.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? "";
