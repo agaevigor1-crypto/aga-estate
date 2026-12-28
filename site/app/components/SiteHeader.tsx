@@ -44,7 +44,15 @@ export default function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 lg:flex-nowrap">
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
-            <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
+            <span className="aga-winter-logo leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span>
+              {/* Новогодний колпак и гирлянда: видны только в праздничный период (см. new-year-decor.css). */}
+              <svg aria-hidden="true" viewBox="0 0 24 22" className="aga-winter-hat">
+                <path d="M3 17C4 8 9 2 15 3c4 1 6 4 6.5 8-2.5-2-4-2-5.5-1l1.5 7z" fill="#d3222a" />
+                <rect x="1.5" y="15.5" width="18" height="5" rx="2.5" fill="#fff" stroke="#e4d4da" strokeWidth=".7" />
+                <circle cx="21" cy="12" r="2.6" fill="#fff" stroke="#e4d4da" strokeWidth=".7" />
+              </svg>
+              <span aria-hidden="true" className="aga-winter-lights"><i /><i /><i /><i /><i /></span>
+            </span>
             <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
             {/* Свой значок: домик с мигающим окном. */}
             <svg aria-hidden="true" viewBox="0 0 32 32" className="h-7 w-7 motion-safe:animate-[bounce_2.4s_infinite]">
