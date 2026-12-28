@@ -16,6 +16,9 @@ import {
   type FormEvent,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { useAuthCaptcha } from "../components/AuthCaptcha";
+import { useSiteLanguage } from "../components/SiteLanguage";
+import { siteText } from "../lib/site-language";
 import { getUrgencyOption, isUrgencyLevel, urgencyOptions, type UrgencyLevel } from "../lib/urgency";
 import { isListingExpired } from "../lib/listing-expiry";
 import { normalizeAmenities, propertyAmenities, type PropertyAmenityId } from "../lib/property-amenities";
@@ -180,6 +183,9 @@ export default function AdminPage() {
   const [showResetForm, setShowResetForm] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
+  const { language } = useSiteLanguage();
+  const captcha = useAuthCaptcha(!checking && !recoveryMode && !loggedIn, showResetForm ? "admin-reset" : "admin-login");
+  const captchaNotice = siteText(language, "Повторите проверку безопасности.", "Xavfsizlik tekshiruvini qaytaring.", "Retry security check.");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [items, setItems] = useState<Listing[]>([]);
@@ -457,46 +463,58 @@ export default function AdminPage() {
   }, [autoSubmitJoymee, title, district, area, floor, totalFloors, price, files, currencyChecked]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault(); if (busy) return;
+    const captchaOpts = captcha.take();
+    if (captchaOpts === null) { captcha.reset(); setNotice(captchaNotice); return; }
     setBusy(true);
     setNotice("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        ...(captcha.enabled ? { options: { captchaToken: captchaOpts.captchaToken } } : {}),
+      });
 
-    if (error) {
-      setNotice("Не удалось войти: " + error.message);
-    } else if (data.user?.app_metadata?.aga_moderator !== true) {
-      setLoggedIn(false);
-      setNotice("У этого аккаунта нет роли модератора A.G.A. Estate. Обратитесь к владельцу сайта.");
-    } else {
-      setLoggedIn(true);
-      await loadItems();
-      setNotice("Вход выполнен.");
-    }
+      if (error) {
+        setNotice("Не удалось войти: " + error.message);
+      } else if (data.user?.app_metadata?.aga_moderator !== true) {
+        setLoggedIn(false);
+        setNotice("У этого аккаунта нет роли модератора A.G.A. Estate. Обратитесь к владельцу сайта.");
+      } else {
+        setLoggedIn(true);
+        await loadItems();
+        setNotice("Вход выполнен.");
+      }
 
-    setBusy(false);
+    } catch {
+      setNotice(siteText(language, "Не удалось выполнить запрос.", "So‘rov bajarilmadi.", "Could not complete the request."));
+    } finally { if (captcha.enabled) captcha.reset(); setBusy(false); }
   }
 
   async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault(); if (busy) return;
+    const captchaOpts = captcha.take();
+    if (captchaOpts === null) { captcha.reset(); setNotice(captchaNotice); return; }
     setBusy(true);
     setNotice("");
     setResetEmailSent(false);
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin + "/admin",
-    });
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin + "/admin",
+        captchaToken: captchaOpts.captchaToken,
+      });
 
-    if (error) {
-      setNotice("Не удалось отправить ссылку: " + error.message);
-    } else {
-      setResetEmailSent(true);
-    }
+      if (error) {
+        setNotice("Не удалось отправить ссылку: " + error.message);
+      } else {
+        setResetEmailSent(true);
+      }
 
-    setBusy(false);
+    } catch {
+      setNotice(siteText(language, "Не удалось выполнить запрос.", "So‘rov bajarilmadi.", "Could not complete the request."));
+    } finally { if (captcha.enabled) captcha.reset(); setBusy(false); }
   }
 
   async function saveRecoveredPassword(event: FormEvent<HTMLFormElement>) {
@@ -1190,8 +1208,9 @@ export default function AdminPage() {
             </p>
           )}
 
+          {captcha.widget}
           <button
-            disabled={busy}
+            disabled={busy || captcha.blocked}
             className="w-full rounded-xl bg-[#781e38] py-4 font-semibold text-white disabled:opacity-50"
           >
             {busy
