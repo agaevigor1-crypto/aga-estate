@@ -26,7 +26,7 @@ function toProperty({ layout, location, smart_location, ...row }: LightRow) {
 
 function reader(filters: CatalogFilters | null, ids?: string[]) {
   return async (from: number, to: number): Promise<LightRow[]> => {
-    const base = supabase.from("properties").select(baseFields + (filters?.q ? textFields : "")).eq("is_published", true);
+    const base = supabase.from("properties").select(baseFields + (filters?.q || filters?.metro ? textFields : "")).eq("is_published", true);
     // Типы конструктора запросов Supabase слишком глубокие для обобщённой функции.
     let query = (filters ? narrowQuery(base as never, filters) : base) as typeof base;
     if (ids) query = query.in("id", ids);

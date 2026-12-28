@@ -1,6 +1,7 @@
 import { matchesLocation } from "../lib/location";
 import type { PublicProperty } from "../lib/public-properties";
 import { matchesListingSearch } from "../lib/listing-search";
+import { findMetro, metroIds } from "../lib/metro";
 
 export const numberFilters = [
   ["minPrice", "Цена от (USD)"], ["maxPrice", "Цена до (USD)"],
@@ -15,7 +16,7 @@ export const dealOptions = ["sale", "rent"] as const;
 export const typeOptions = ["apartment", "newbuild", "houses", "commercial"] as const;
 export type DealOption = (typeof dealOptions)[number];
 export type TypeOption = (typeof typeOptions)[number];
-export const filterKeys = ["category", "region", "city", "q", "district", "rooms", "renovation", ...numberFilters.map(([key]) => key)];
+export const filterKeys = ["category", "region", "city", "q", "district", "metro", "rooms", "renovation", ...numberFilters.map(([key]) => key)];
 type Range = { min?: number; max?: number };
 
 function number(value: string | null): number | undefined {
@@ -49,12 +50,14 @@ function categoryValue(deal: DealOption | "", types: readonly TypeOption[]) {
 export function readFilters(params: URLSearchParams | { get(key: string): string | null }) {
   const rooms = params.get("rooms") ?? "";
   const renovation = params.get("renovation") ?? "";
+  const metro = params.get("metro") ?? "";
   return {
     q: (params.get("q") ?? "").slice(0, 160),
     ...readCategories(params.get("category")),
     region: params.get("region") ?? "",
     city: params.get("city") ?? "",
     district: params.get("district") ?? "",
+    metro: metro === "any" || metroIds.includes(metro) ? metro : "",
     rooms: roomsOptions.includes(rooms) ? rooms : "",
     renovation: renovations.includes(renovation) ? renovation : "",
     price: { min: number(params.get("minPrice")), max: number(params.get("maxPrice")) },
@@ -77,13 +80,19 @@ function renovationStatus(value: string) {
   return "";
 }
 
+function nearMetro(property: Omit<PublicProperty, "sellerPhone">, metro: string) {
+  const found = findMetro(property.title, property.address, property.landmark, property.description);
+  return metro === "any" ? found.length > 0 : found.includes(metro);
+}
+
 export function matchesFilters(property: Omit<PublicProperty, "sellerPhone">, filters: ReturnType<typeof readFilters>) {
-  const { deal, types, rooms, renovation, price, area, floor, totalFloors } = filters;
+  const { deal, types, metro, rooms, renovation, price, area, floor, totalFloors } = filters;
   const categoryMatches = (!deal || property.dealType === deal) && (!types.length || types.includes(property.propertyType));
   const usdPrice = property.currency.toUpperCase() === "USD" ? property.price : 0;
   return categoryMatches &&
     (matchesListingSearch(filters.q, property) || matchesLocation(property.district, filters)) &&
     matchesLocation(property.district, {...filters,q:""}) &&
+    (!metro || nearMetro(property, metro)) &&
     (!rooms || (rooms === "5" ? property.rooms >= 5 : property.rooms === Number(rooms))) &&
     (!renovation || renovationStatus(property.renovation) === renovation) &&
     inRange(usdPrice, price) && inRange(property.area, area) &&
