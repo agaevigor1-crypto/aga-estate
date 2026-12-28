@@ -1228,7 +1228,7 @@ export default function AdminPage() {
             <Link href="/" aria-label="A.G.A. Estate — на главную" className="hover:underline focus-visible:underline">
               A.G.A. ESTATE
             </Link>
-            <span className="text-sm font-semibold tracking-normal text-[#ff6b73]">/ Этажи</span>
+            <span className="text-sm font-semibold tracking-normal text-[#ff6b73]">/ ETAGI</span>
           </h1>
           <p className="text-xs text-white/60">
             Кабинет администратора · <span className="text-green-300">Вы вошли</span>{sessionIdentity ? " · " + sessionIdentity : ""}
