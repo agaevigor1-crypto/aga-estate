@@ -37,7 +37,7 @@ INTENTS = {"buy", "rent", "sell", "post", "handoff", "ignore", "unknown"}
 LANGS = {"ru", "uz", "uz_cy"}
 QUESTIONS = {"price", "area", "floor", "floors", "rooms", "district", "repair", "address"}
 TEXT_FIELDS = {"district", "address", "showing"}
-PHONE = re.compile(r"(?<!\w)\+?\d(?:[\d .()-]{6,}\d)(?!\w)")
+PHONE = re.compile(r"(?<!\w)\+?\d(?:[\d .()\u00a0\u202f\-–—]{6,}\d)(?!\w)")
 EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b")
 HANDLE = re.compile(r"(?<!\w)@[\w_]{3,}")
 LINK = re.compile(r"https?://[^\s<>]+", re.I)
@@ -99,13 +99,22 @@ class NullProvider:
         raise RuntimeError("AI unavailable")
 
 
-# Retain financial values only in a canonical numeric form plus explicit
-# currency or a directly adjacent price/budget cue. Phone-shaped strings and
-# contact cues take precedence; ambiguous bare numbers keep being masked.
-_AMOUNT = re.compile(r"(?:[0-9]+|[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,3}(?:\.[0-9]{3})+)")
-_CURRENCY = re.compile(r"^(?:usd|uzs|сум(?:ов)?|сўм|sum|so['’‘ʻʼ]m|доллар(?:ов)?|\$)(?:\W|$)")
-_FINANCE_CUE = re.compile(r"\b(?:бюджет(?:ом|а|ный)?|цен[ауы]|byudjet(?:i|im|ingiz)?|budjet(?:i|im|ingiz)?|narx(?:i|im|ingiz)?|бюджет(?:им|ингиз)?|нарх(?:и|им|ингиз)?)\s*[:=]?\s*(?:до\s+)?$")
-_CONTACT_CUE = re.compile(r"\b(?:тел(?:ефон)?(?:а|у)?|номер(?:а)?|phone|mobile|tel(?:efon)?|raqam(?:i|im)?|номерим|рақам(?:и|им)?|контакт(?:ы)?|aloqa)\s*[.:=]?\s*$")
+# Financial exceptions apply to canonical amounts, not arbitrary runs of
+# digits. Round amounts allow broader price qualifiers, but explicit contact
+# cues, international numbers and phone punctuation always take precedence.
+_AMOUNT_FORM = r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+|[0-9]{1,3}(?:\.[0-9]{3})+)"
+_AMOUNT = re.compile(_AMOUNT_FORM)
+_AMOUNT_RANGE = re.compile(rf"({_AMOUNT_FORM})[ \u00a0\u202f]*[-–—][ \u00a0\u202f]*({_AMOUNT_FORM})")
+_CURRENCY_WORD = r"(?:usd|uzs|сум(?:ов)?|сўм|sum|so['’‘ʻʼ]m|доллар(?:ов)?|\$)"
+_CURRENCY = re.compile(rf"^{_CURRENCY_WORD}(?:\W|$)")
+_CURRENCY_BEFORE = re.compile(rf"(?<!\w){_CURRENCY_WORD}\s*[:=]?\s*$")
+_FINANCE_WORD = r"(?:бюджет(?:ом|а|ный)?|цен[ауы]|byudjet(?:i|im|ingiz)?|budjet(?:i|im|ingiz)?|narx(?:i|im|ingiz)?|бюджет(?:им|ингиз)?|нарх(?:и|им|ингиз)?)"
+_FINANCE_CUE = re.compile(rf"\b{_FINANCE_WORD}\s*[:=]?\s*(?:до\s+)?$")
+_ROUND_PREFIX = re.compile(rf"(?:\b{_FINANCE_WORD}\s*[:=]?\s*(?:(?:около|от|до|taxminan|dan|gacha)\s+)?|\b(?:около|от|до|taxminan|dan|gacha)\s+)$")
+_ROUND_SUFFIX = re.compile(r"^(?:gacha|dan|гача|дан|atrofida)(?:\W|$)")
+_CONTACT_WORD = r"(?:тел(?:ефон)?(?:а|у)?|номер(?:а)?|phone|mobile|tel(?:efon)?|raqam(?:i|im|ingiz)?|номерим|рақам(?:и|им|ингиз)?|контакт(?:ы)?|aloqa)"
+_CONTACT_CUE = re.compile(rf"\b{_CONTACT_WORD}\s*[.:=]?\s*(?:\+\s*)?$")
+_CONTACT_AFTER = re.compile(rf"^{_CONTACT_WORD}(?:\W|$)")
 _LOCAL_PHONE = re.compile(r"(?:33|50|55|61|62|65|66|67|69|71|73|74|75|76|77|78|79|88|9[0-9])\d{7}")
 
 
@@ -114,17 +123,32 @@ def safe_text(value, limit=160, *, money=False):
         return ""
     def redact(match):
         raw=match.group()
-        before=value[max(0, match.start()-45):match.start()].casefold()
-        follow=value[match.end():match.end()+24].casefold().lstrip()
-        if not money or not _AMOUNT.fullmatch(raw) or _CONTACT_CUE.search(before):
+        before=value[max(0, match.start()-80):match.start()].casefold()
+        follow=value[match.end():match.end()+45].casefold().lstrip()
+        if (not money or _CONTACT_CUE.search(before) or _CONTACT_AFTER.match(follow)
+                or before.rstrip().endswith("+")):
             return "[номер]"
-        digits=re.sub(r"\D", "", raw)
-        if len(digits)>12 or (len(digits)==12 and digits.startswith("998")):
+        span=_AMOUNT_RANGE.fullmatch(raw)
+        if span:
+            amounts=span.groups()
+        elif _AMOUNT.fullmatch(raw):
+            amounts=(raw,)
+        else:
             return "[номер]"
-        # Do not pass an unformatted, plausible local phone even next to currency.
-        if raw.isdigit() and _LOCAL_PHONE.fullmatch(raw):
+        digits=[re.sub(r"\D", "", amount) for amount in amounts]
+        if any(len(n)>12 or (len(n)==12 and n.startswith("998")) for n in digits):
             return "[номер]"
-        if _CURRENCY.match(follow) or _FINANCE_CUE.search(before):
+        # A phone-shaped unformatted amount may be legitimate if clearly round.
+        # Preserve it only next to explicit financial currency/word/qualifier.
+        # Range endpoints must *both* meet the round condition.
+        finance=bool(_CURRENCY.match(follow) or _CURRENCY_BEFORE.search(before)
+                     or _FINANCE_CUE.search(before))
+        round_context=bool(finance or _ROUND_PREFIX.search(before) or _ROUND_SUFFIX.match(follow))
+        if round_context and all(n.endswith("00000") and int(n)>0 for n in digits):
+            return raw
+        if span or (raw.isdigit() and _LOCAL_PHONE.fullmatch(raw)):
+            return "[номер]"
+        if finance:
             return raw
         return "[номер]"
     s = EMAIL.sub("[email]", PHONE.sub(redact, value))

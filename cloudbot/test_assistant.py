@@ -211,6 +211,16 @@ class Dialogs(unittest.TestCase):
         self.click(self.transport.action("Отправить"))
         self.assertNotIn(intro,self.transport.client[-1]["text"])
 
+    def test_review_range_reaches_provider_without_phone(self):
+        raw="бюджет 500 000 000 - 600 000 000, телефон 900000000 сум"
+        self.inbound(raw,classification=result("buy",budget=600000000,currency="UZS"))
+        passed=self.provider.calls[-1][0]
+        self.assertIn("500 000 000 - 600 000 000",passed)
+        self.assertIn("[номер]",passed)
+        self.assertNotIn("900000000",passed)
+        self.assertFalse(self.transport.client)
+        self.assertIn("600000000",self.transport.owner[-1]["text"])
+
     def test_money_reaches_provider_with_contact_redacted(self):
         raw="бюджет 500 000 000, телефон +000 00 000 00 00"
         self.inbound(raw,classification=result("buy",budget=500000000))
@@ -615,6 +625,37 @@ class ProviderTests(unittest.TestCase):
             p=ClaudeProvider(transport=lambda *_: self.fail("network"))
         with self.assertRaises(RuntimeError):
             p.extract("fixture",{})
+    def test_review_rounded_prices_and_ranges(self):
+        # All nine cases in Claude review #8189150008 plus suffixes/spacing.
+        for value in ("бюджет 500000000", "500000000 сум", "бюджет 900000000",
+                      "byudjet 900000000 so'm", "бюджет около 500 000 000",
+                      "бюджет от 500 000 000", "до 600 000 000", "600 000 000 gacha",
+                      "бюджет 500 000 000 - 600 000 000",
+                      "600000000 dan", "byudjet 500000000 dan 600000000 gacha",
+                      "бюджет 500000000–600000000", "500.000.000—600.000.000 sum",
+                      "цена: 500000000", "UZS 900000000",
+                      "бюджет 90 050 000", "от 500 000 000 до 600 000 000"):
+            with self.subTest(value=value):
+                # 90,050,000 uses fewer than five trailing zeros, requiring
+                # an explicit price marker per the pre-existing rule.
+                self.assertEqual(safe_text(value,money=True),value)
+                self.assertIn("[номер]",safe_text(value,money=False))
+
+    def test_review_round_phone_context_stays_masked(self):
+        for text in ("тел 500000000 сум","номер 900000000","raqam: 900000000 sum",
+                     "телефон + 500000000 сум","бюджет +900000000 сум",
+                     "бюджет + 900000000 сум","бюджет 90 000 00 00",
+                     "narx (90) 000-00-00 sum","600 000 000 номер",
+                     "raqam 500000000 - 600000000 sum",
+                     "бюджет 998000000000 sum","бюджет 900123456 sum",
+                     "narx 90–000–00–00 sum","до 900123456", "900123456 gacha",
+                     "бюджет 500000000 - 900123456","500000000 - 600000000",
+                     "900000000"):
+            with self.subTest(text=text):
+                masked=safe_text(text,money=True)
+                self.assertIn("[номер]",masked)
+                self.assertFalse(any(c.isdigit() for c in masked))
+
     def test_money_cues_preserve_amounts_without_guessing_currency(self):
         for value in ("бюджет 500 000 000", "byudjet 600000000 sum",
                       "narxi 800.000.000 sum", "цена: 800 000 000",
