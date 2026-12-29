@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import { getPropertyNews } from "./lib/property-news-feed";
 import { getPublishedProperties } from "./lib/public-properties";
@@ -5,6 +6,7 @@ import { factOfDay } from "./guides/zhurnal/journal";
 import { getNewYearCampaign } from "./lib/new-year-2027";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const { active, offerIds } = getNewYearCampaign();
