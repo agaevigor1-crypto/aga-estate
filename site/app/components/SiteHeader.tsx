@@ -44,8 +44,16 @@ export default function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 lg:flex-nowrap">
           <Link href="/" aria-label="A.G.A. Estate — главная" className="flex shrink-0 items-center gap-2 text-[#781e38]">
-            <span className="leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span></span>
-            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ Этажи</span>
+            <span className="aga-winter-logo leading-none"><span className="block text-2xl font-black tracking-[0.12em]">A.G.A.</span><span className="mt-1 block text-[9px] tracking-[0.48em]">ESTATE</span>
+              {/* Новогодний колпак и гирлянда: видны только в праздничный период (см. new-year-decor.css). */}
+              <svg aria-hidden="true" viewBox="0 0 24 22" className="aga-winter-hat">
+                <path d="M3 17C4 8 9 2 15 3c4 1 6 4 6.5 8-2.5-2-4-2-5.5-1l1.5 7z" fill="#d3222a" />
+                <rect x="1.5" y="15.5" width="18" height="5" rx="2.5" fill="#fff" stroke="#e4d4da" strokeWidth=".7" />
+                <circle cx="21" cy="12" r="2.6" fill="#fff" stroke="#e4d4da" strokeWidth=".7" />
+              </svg>
+              <span aria-hidden="true" className="aga-winter-lights"><i /><i /><i /><i /><i /></span>
+            </span>
+            <span className="hidden border-l border-[#eadde1] pl-2 text-xs font-semibold text-[#d3222a] sm:inline">/ ETAGI</span>
             {/* Свой значок: домик с мигающим окном. */}
             <svg aria-hidden="true" viewBox="0 0 32 32" className="h-7 w-7 motion-safe:animate-[bounce_2.4s_infinite]">
               <rect width="32" height="32" rx="9" fill="#781e38" />
@@ -84,7 +92,7 @@ export default function SiteHeader() {
           </div>
           <nav aria-label={siteText(language, "Разделы сайта", "Sayt bo‘limlari", "Site sections")} className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 text-sm [scrollbar-width:thin] md:flex-wrap md:overflow-visible">
             <Link href="/account?next=submit" className="shrink-0 rounded-full border-2 border-amber-400 bg-amber-50 px-3 py-2 font-semibold text-[#5c3b00] shadow-sm transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">+ {t.addListing}</Link>
-            <Link href="/rabota" className="shrink-0 rounded-full border-2 border-[#d3222a] bg-white px-3 py-2 font-black uppercase text-[#d3222a] transition hover:bg-red-50">{siteText(language, "Работа в Этажах", "«Etaji»da ish", "Work at Etagi")}</Link>
+            <Link href="/rabota" className="shrink-0 rounded-full border-2 border-[#d3222a] bg-white px-3 py-2 font-black uppercase text-[#d3222a] transition hover:bg-red-50">{siteText(language, "Работа в Этажах", "«ETAJI»da ish", "Work at ETAGI")}</Link>
             {categories.map(([, href], index) => (
               <Link key={href} href={href} className="shrink-0 rounded-full border border-[#eadde1] px-3 py-2 text-[#4b3540] transition hover:border-[#781e38] hover:bg-[#faf7f7] hover:text-[#781e38]">{t.categories[index]}</Link>
             ))}

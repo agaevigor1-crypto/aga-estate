@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getCatalogOverview, getPublishedIds } from "./lib/catalog-server";
+import { articles, journalPath } from "./guides/zhurnal/journal";
 import { tashkentDistricts } from "./lib/districts";
 
 export const revalidate = 3600;
@@ -18,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl + "/app", changeFrequency: "monthly", priority: 0.6 },
     { url: siteUrl + "/news", changeFrequency: "weekly", priority: 0.7 },
     { url: siteUrl + "/guides", changeFrequency: "monthly", priority: 0.7 },
+    { url: siteUrl + journalPath, changeFrequency: "weekly", priority: 0.7 },
+    ...articles.map(({ slug }) => ({ url: siteUrl + journalPath + "/" + slug, changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: siteUrl + "/guides/ekzamen-rieltora", changeFrequency: "monthly", priority: 0.5 },
     { url: siteUrl + "/guides/checklist-osmotra-kvartiry", changeFrequency: "monthly", priority: 0.6 },
   ];

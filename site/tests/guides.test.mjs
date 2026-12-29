@@ -35,3 +35,24 @@ test("practice questions have one valid answer and answers are not always in one
   }
   for (const position of [0, 1, 2]) assert.ok(questions.filter(({ answer }) => answer === position).length >= 5);
 });
+
+test("journal links, anchors and facts of the day are valid", () => {
+  const { articles, dailyFacts, factOfDay } = load("zhurnal/journal.ts");
+  const slugs = articles.map(({ slug }) => slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  for (const { slug, title, description, blocks, links } of articles) {
+    assert.match(slug, /^[a-z0-9-]+$/);
+    assert.ok(title.length <= 70 && description.length <= 170, slug);
+    assert.equal(new Set(blocks.map(({ id }) => id)).size, blocks.length, slug);
+    for (const { id, plan } of blocks) if (plan) {
+      // Комнаты закрывают весь прямоугольник 100×60 без щелей.
+      assert.equal(plan.reduce((sum, [, , w, h]) => sum + w * h, 0), 6000, id);
+      for (const [x, y, w, h] of plan) assert.ok(x + w <= 100 && y + h <= 60, id);
+    }
+    for (const [, href] of links) assert.match(href, /^https:\/\//);
+  }
+  for (const { slug } of dailyFacts) assert.ok(slugs.includes(slug));
+  // Факт меняется в полночь по Ташкенту (19:00 UTC).
+  const midnight = Date.UTC(2026, 11, 28, 19);
+  assert.notEqual(factOfDay(midnight - 1).text, factOfDay(midnight).text);
+});

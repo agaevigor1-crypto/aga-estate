@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 const link = "font-semibold text-[#781e38] underline decoration-[#c6a1af] underline-offset-4 hover:decoration-current";
 const heading = "scroll-mt-64 text-2xl font-bold sm:text-3xl lg:scroll-mt-36";
 const tools = [
+  ["/guides/zhurnal", "Журнал: как выбрать квартиру"],
   ["/guides/checklist-osmotra-kvartiry", "Чек-лист: готовая квартира"],
   ["/guides/checklist-osmotra-kvartiry?mode=build", "Чек-лист: строящийся дом"],
   ["/mortgage", "Калькулятор ипотеки"],

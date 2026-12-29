@@ -27,7 +27,7 @@ const duties = [
 const benefits = [
   ["Обучение на всех ступенях развития: от консультирования и холодных звонков до экспертности в законодательстве", "Rivojlanishning barcha bosqichlarida o‘qitish: maslahat berish va sovuq qo‘ng‘iroqlardan qonunchilik bo‘yicha ekspertlikkacha", "Training at every stage: from client consulting and cold calling to expertise in legislation"],
   ["Карьерный рост", "Martaba o‘sishi", "Career growth"],
-  ["Работа под брендом международной компании «Этажи»", "«Etaji» xalqaro kompaniyasi brendi ostida ishlash", "Work under the international Etagi brand"],
+  ["Работа под брендом международной компании «Этажи»", "«ETAJI» xalqaro kompaniyasi brendi ostida ishlash", "Work under the international ETAGI brand"],
   ["Офис в престижной локации", "Nufuzli joydagi ofis", "An office in a prestigious location"],
 ] as const;
 
@@ -55,7 +55,7 @@ export default async function JobPage() {
   return (
     <main className="mx-auto w-full max-w-xl space-y-6 px-4 py-10 text-[#30232a] sm:px-6">
       <h1 className="text-center text-4xl font-black uppercase text-[#d3222a]">
-        {siteText(language, "Работа в Этажах", "«Etaji»da ish", "Work at Etagi")}
+        {siteText(language, "Работа в Этажах", "«ETAJI»da ish", "Work at ETAGI")}
       </h1>
       <p className="text-center">{siteText(language, "Заполните короткую анкету или позвоните нам.", "Qisqa anketani to‘ldiring yoki qo‘ng‘iroq qiling.", "Fill in a short form or call us.")}</p>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPosting).replace(/</g, "\\u003c") }} />
