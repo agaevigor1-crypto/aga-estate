@@ -154,6 +154,70 @@ class Dialogs(unittest.TestCase):
         self.click(self.transport.action("Отправить"))
         self.assertEqual(len(self.transport.client),1)
         self.assertIn("Проверю запрос",self.transport.client[0]["text"])
+    def test_intro_once_confirmed_draft_then_restart(self):
+        intro=PHRASES["ru"]["intro"]
+        self.inbound("куплю",classification=result("buy"))
+        self.assertIn(intro,self.transport.owner[-1]["text"])
+        self.click(self.transport.action("Отправить"))
+        self.assertTrue(self.transport.client[-1]["text"].startswith(intro+"\n"))
+        self.inbound("район тест",classification=result("buy",district="Тестовый район"))
+        self.assertNotIn(intro,self.transport.owner[-1]["text"])
+        self.click(self.transport.action("Отправить"))
+        self.assertNotIn(intro,self.transport.client[-1]["text"])
+        self.state.close()
+        self.state=State(self.path,KEY)
+        self.setup_assistant()
+        self.inbound("куплю",classification=result("buy"))
+        self.click(self.transport.action("Отправить"))
+        self.assertTrue(self.transport.client[-1]["text"].startswith(intro+"\n"))
+
+    def test_intro_on_dropped_superseded_or_unconfirmed_first_draft(self):
+        intro=PHRASES["uz"]["intro"]
+        self.inbound("uy kerak",classification=result("buy","uz"))
+        self.click(self.transport.action("Не отвечать"))
+        self.inbound("uy kerak",classification=result("buy","uz"))
+        self.inbound("uy kerak",classification=result("buy","uz"))
+        self.assertIn(intro,self.transport.owner[-1]["text"])
+        self.transport.fail=True
+        self.click(self.transport.action("Отправить"))
+        self.transport.fail=False
+        self.inbound("uy kerak",classification=result("buy","uz"))
+        self.assertIn(intro,self.transport.owner[-1]["text"])
+        self.click(self.transport.action("Отправить"))
+        self.assertTrue(self.transport.client[-1]["text"].startswith(intro+"\n"))
+
+    def test_auto_intro_once_and_after_expiry(self):
+        intro=PHRASES["uz_cy"]["intro"]
+        self.owner_msg("/aga56")
+        self.click(self.transport.action("Сам: всегда"))
+        self.inbound("Уй керак",classification=result("buy","uz_cy"))
+        self.assertIn(intro,self.transport.client[-1]["text"])
+        self.inbound("икки хона",classification=result("buy","uz_cy",rooms=2))
+        self.assertNotIn(intro,self.transport.client[-1]["text"])
+        self.now+=86400
+        self.inbound("Уй керак",classification=result("buy","uz_cy"))
+        self.assertIn(intro,self.transport.client[-1]["text"])
+
+    def test_edited_intro_not_duplicated_then_not_repeated(self):
+        intro=PHRASES["ru"]["intro"]
+        self.inbound("куплю",classification=result("buy"))
+        self.click(self.transport.action("Исправить"))
+        self.owner_msg("/aga56_edit "+intro+" Проверю.")
+        self.click(self.transport.action("Отправить"))
+        self.assertEqual(self.transport.client[-1]["text"].count(intro),1)
+        self.inbound("район",classification=result("buy"))
+        self.click(self.transport.action("Исправить"))
+        self.owner_msg("/aga56_edit "+intro+" Уточню.")
+        self.click(self.transport.action("Отправить"))
+        self.assertNotIn(intro,self.transport.client[-1]["text"])
+
+    def test_money_reaches_provider_with_contact_redacted(self):
+        raw="бюджет 500 000 000, телефон +000 00 000 00 00"
+        self.inbound(raw,classification=result("buy",budget=500000000))
+        passed=self.provider.calls[-1][0]
+        self.assertIn("500 000 000",passed)
+        self.assertNotIn("+000",passed)
+
     def test_drop(self):
         self.inbound("куплю",classification=result("buy"))
         send=self.transport.action("Отправить")
@@ -551,6 +615,25 @@ class ProviderTests(unittest.TestCase):
             p=ClaudeProvider(transport=lambda *_: self.fail("network"))
         with self.assertRaises(RuntimeError):
             p.extract("fixture",{})
+    def test_money_cues_preserve_amounts_without_guessing_currency(self):
+        for value in ("бюджет 500 000 000", "byudjet 600000000 sum",
+                      "narxi 800.000.000 sum", "цена: 800 000 000",
+                      "narx 600000000", "НАРХИ 600000000", "600000000 sum"):
+            with self.subTest(value=value):
+                self.assertEqual(safe_text(value,money=True),value)
+                self.assertIn("[номер]",safe_text(value,money=False))
+
+    def test_finance_cues_do_not_unmask_phones_or_bare_numbers(self):
+        for value in ("бюджет +000 00 000 00 00 сум",
+                      "byudjet 00 000 00 00 sum", "narxi (00) 000-00-00 sum",
+                      "телефон 600000000 sum", "raqam 600000000 sum",
+                      "narx 900123456 sum", "narx 998000000000 sum",
+                      "998 000 000 000 sum", "код 600000000", "123456789"):
+            with self.subTest(value=value):
+                masked=safe_text(value,money=True)
+                self.assertIn("[номер]",masked)
+                self.assertFalse(any(c.isdigit() for c in masked))
+
     def test_price_preserved_phone_masked(self):
         self.assertIn("700000000 сум",safe_text("700000000 сум, +000 00 000 00 00",money=True))
         self.assertNotIn("+000",safe_text("700000000 сум, +000 00 000 00 00",money=True))

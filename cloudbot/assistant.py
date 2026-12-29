@@ -99,20 +99,38 @@ class NullProvider:
         raise RuntimeError("AI unavailable")
 
 
+# Retain financial values only in a canonical numeric form plus explicit
+# currency or a directly adjacent price/budget cue. Phone-shaped strings and
+# contact cues take precedence; ambiguous bare numbers keep being masked.
+_AMOUNT = re.compile(r"(?:[0-9]+|[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,3}(?:\.[0-9]{3})+)")
+_CURRENCY = re.compile(r"^(?:usd|uzs|сум(?:ов)?|сўм|sum|so['’‘ʻʼ]m|доллар(?:ов)?|\$)(?:\W|$)")
+_FINANCE_CUE = re.compile(r"\b(?:бюджет(?:ом|а|ный)?|цен[ауы]|byudjet(?:i|im|ingiz)?|budjet(?:i|im|ingiz)?|narx(?:i|im|ingiz)?|бюджет(?:им|ингиз)?|нарх(?:и|им|ингиз)?)\s*[:=]?\s*(?:до\s+)?$")
+_CONTACT_CUE = re.compile(r"\b(?:тел(?:ефон)?(?:а|у)?|номер(?:а)?|phone|mobile|tel(?:efon)?|raqam(?:i|im)?|номерим|рақам(?:и|им)?|контакт(?:ы)?|aloqa)\s*[.:=]?\s*$")
+_LOCAL_PHONE = re.compile(r"(?:33|50|55|61|62|65|66|67|69|71|73|74|75|76|77|78|79|88|9[0-9])\d{7}")
+
+
 def safe_text(value, limit=160, *, money=False):
     if not isinstance(value, str):
         return ""
     def redact(match):
-        # Only an explicitly currency-suffixed amount is retained, not a phone.
-        follow=value[match.end():match.end()+18].casefold().lstrip()
-        if money and not match.group().startswith("+") and re.match(r"^(?:usd|uzs|сум(?:ов)?|сўм|so.m|доллар(?:ов)?|\$)(?:\W|$)",follow):
-            return match.group()
+        raw=match.group()
+        before=value[max(0, match.start()-45):match.start()].casefold()
+        follow=value[match.end():match.end()+24].casefold().lstrip()
+        if not money or not _AMOUNT.fullmatch(raw) or _CONTACT_CUE.search(before):
+            return "[номер]"
+        digits=re.sub(r"\D", "", raw)
+        if len(digits)>12 or (len(digits)==12 and digits.startswith("998")):
+            return "[номер]"
+        # Do not pass an unformatted, plausible local phone even next to currency.
+        if raw.isdigit() and _LOCAL_PHONE.fullmatch(raw):
+            return "[номер]"
+        if _CURRENCY.match(follow) or _FINANCE_CUE.search(before):
+            return raw
         return "[номер]"
     s = EMAIL.sub("[email]", PHONE.sub(redact, value))
     s = HANDLE.sub("[контакт]", s)
     s = LINK.sub("[ссылка]", s)
     return " ".join(s.split())[:limit]
-
 
 def money_number(value):
     return type(value) in (int, float) and 0 < value <= 10**12
@@ -311,6 +329,7 @@ class Session:
     intent: str = "unknown"
     slots: dict = field(default_factory=dict)
     photo: bool = False
+    introduced: bool = False  # in-memory only; reset on restart/session expiry
 
 
 @dataclass
@@ -594,7 +613,25 @@ class Assistant:
             "reply_parameters": {"message_id": msg, "allow_sending_without_reply": False},
             "link_preview_options": {"is_disabled": True},
         })
-        return result is not None
+        if result is None:
+            return False
+        # Advance only on a confirmed client send; draft previews, rejected
+        # approvals and uncertain delivery are not proof of self-identification.
+        s = self.sessions.get(chat)
+        if s is not None and s.message_id == msg:
+            s.introduced = True
+        return True
+
+    @staticmethod
+    def _with_intro(s, response):
+        # Owner may paste a previous draft including the standard greeting.
+        # Remove that exact leading template, not arbitrary manual prose.
+        for phrases in PHRASES.values():
+            intro = phrases["intro"]
+            if response.startswith(intro+"\n") or response.startswith(intro+" "):
+                response = response[len(intro):].lstrip()
+                break
+        return response if s.introduced else PHRASES[s.lang]["intro"]+"\n"+response
 
     def _auto(self, now):
         if self.mode == "always":
@@ -697,8 +734,9 @@ class Assistant:
                 # Manually written by authenticated owner. No third-party model call.
                 new_text = safe_text(text[len("/aga56_edit "):],1200)
                 if new_text and draft.chat in self.sessions:
-                    # Owner text is manual but still identify assistant; never send directly.
-                    self._draft(telegram,draft.chat,self.sessions[draft.chat],PHRASES[draft.lang]["intro"]+"\n"+new_text)
+                    # Never send edited text directly. Identify once per session.
+                    session=self.sessions[draft.chat]
+                    self._draft(telegram,draft.chat,session,self._with_intro(session,new_text))
             return True
         return False
 
@@ -800,7 +838,7 @@ class Assistant:
             response=PHRASES[s.lang]["handoff"]
         if not response:
             return True
-        response=PHRASES[s.lang]["intro"]+"\n"+response
+        response=self._with_intro(s,response)
         if not self._can_reply(telegram,chat,ts,int(self.clock())):
             return True
         if self._auto(now):
