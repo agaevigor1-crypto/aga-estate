@@ -14,6 +14,7 @@ import { useSiteLanguage } from "./components/SiteLanguage";
 import { districtText } from "./lib/site-language";
 import { NewYearBanner, NewYearRibbon } from "./components/NewYear2027";
 import JournalHome from "./components/JournalHome";
+import LandingLinks from "./components/LandingLinks";
 import { journalPath, type factOfDay } from "./guides/zhurnal/journal";
 import { NewYearHeroDecor } from "./components/NewYearDecor";
 
@@ -363,6 +364,11 @@ export default function HomeClient({ latestNews, tickerNews, latestProperties, j
             </Link>;
           })}
         </div>
+      </section>
+
+      <section aria-labelledby="popular-heading" className="mx-auto max-w-7xl px-6 pb-16">
+        <h2 id="popular-heading" className="text-2xl font-semibold md:text-3xl">{lang === "UZ" ? "Ko‘p qidiriladi (RU)" : lang === "EN" ? "Popular searches (RU)" : "Часто ищут в Ташкенте"}</h2>
+        <LandingLinks className="mt-5" />
       </section>
 
       <SpecialOffersTicker lang={lang} />

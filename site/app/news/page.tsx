@@ -6,7 +6,7 @@ import { siteText } from "../lib/site-language";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/news" },
-  title: "Новости недвижимости | A.G.A. Estate",
+  title: "Новости недвижимости Узбекистана",
   description: "Новости рынка недвижимости Узбекистана со ссылками на первоисточники.",
 };
 

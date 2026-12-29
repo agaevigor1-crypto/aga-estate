@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getCatalogOverview, getPublishedIds } from "./lib/catalog-server";
+import { getCatalogOverview, getLandingStats, getPublishedIds } from "./lib/catalog-server";
 import { articles, journalPath } from "./guides/zhurnal/journal";
 import { tashkentDistricts } from "./lib/districts";
+import { landingIndexed, landingPath, landings } from "./lib/landing";
 
 export const revalidate = 3600;
 const siteUrl = "https://www.agaestate.uz";
@@ -25,7 +26,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl + "/guides/checklist-osmotra-kvartiry", changeFrequency: "monthly", priority: 0.6 },
   ];
 
-  const [ids, { districtCounts }] = await Promise.all([getPublishedIds(), getCatalogOverview()]);
+  const [ids, { districtCounts }, stats] = await Promise.all([getPublishedIds(), getCatalogOverview(), getLandingStats()]);
+  const landingPages: MetadataRoute.Sitemap = [
+    { url: siteUrl + landingPath, changeFrequency: "daily", priority: 0.9 },
+    ...landings.filter((landing) => landingIndexed(landing, stats?.[landing.slug]?.count ?? 0))
+      .map(({ slug }) => ({ url: siteUrl + landingPath + "/" + slug, changeFrequency: "daily" as const, priority: 0.9 })),
+  ];
   const propertyPages: MetadataRoute.Sitemap = ids.map((id) => ({
     url: siteUrl + "/property/" + id,
     changeFrequency: "weekly",
@@ -39,5 +45,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...basePages, ...districtPages, ...propertyPages];
+  return [...basePages, ...landingPages, ...districtPages, ...propertyPages];
 }

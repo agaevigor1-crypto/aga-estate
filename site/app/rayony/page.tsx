@@ -9,7 +9,7 @@ import { NewYearHeroDecor } from "../components/NewYearDecor";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Недвижимость по районам Ташкента — A.G.A. Estate",
+  title: "Недвижимость по районам Ташкента",
   description: "Актуальные опубликованные предложения недвижимости по районам Ташкента. Выберите район, чтобы посмотреть объекты, фотографии, цены и характеристики.",
   alternates: { canonical: "/rayony" },
   openGraph: {

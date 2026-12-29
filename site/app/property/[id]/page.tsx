@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   const property = await getPublishedPropertyById(id);
 
-  if (!property) return { title: "Объект не найден | A.G.A. Estate" };
+  if (!property) return { title: "Объект не найден" };
 
   const canonicalUrl = `${siteUrl}/property/${property.id}`;
   const dealLabel = property.dealType === "rent" ? "Аренда" : "Продажа";
