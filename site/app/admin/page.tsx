@@ -25,6 +25,7 @@ import { readPropertyLocation, type PropertyLocation } from "../lib/property-loc
 import { PropertyLocationField } from "../components/PropertyMap";
 import { cleanFeatures, reviewed, identity } from "../lib/cadastre";
 import CadastralReview from "./CadastralReview";
+import { ListingOutboxButtons } from "../components/ListingOutbox";
 import RemovalSurvey, { type RemovalAnswer } from "../components/RemovalSurvey";
 
 type Listing = {
@@ -1758,6 +1759,7 @@ export default function AdminPage() {
                   </button>
                 )}
                 </div>
+                <div className="mt-2"><ListingOutboxButtons id={item.id} /></div>
               </article>
               );
             })}
