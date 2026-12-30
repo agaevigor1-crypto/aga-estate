@@ -9,6 +9,7 @@ import { getPublishedPropertyById } from "../../lib/public-properties";
 import { getUrgencyOption } from "../../lib/urgency";
 import ContactButton from "./ContactButton";
 import { telegramChannel } from "../../lib/social-links";
+import ListingOutbox from "../../components/ListingOutbox";
 import ShareListing from "../../components/ShareListing";
 import { cleanListingAddress, cleanListingLandmark, listingDisplayTitle } from "../../lib/listing-display";
 import { getTashkentDistrict } from "../../lib/districts";
@@ -201,6 +202,7 @@ export default async function PropertyPage({ params }: PageProps) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <ShareListing path={`/property/${property.id}`} title={listingDisplayTitle(property)} />
         </div>
+        <div className="mt-3"><ListingOutbox id={property.id} /></div>
 
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <ListingVotes key={property.id} listing={property.id} photos={property.photos} title={property.title} />
