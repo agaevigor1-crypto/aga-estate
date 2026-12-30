@@ -1,4 +1,5 @@
 // Страницы под поисковые запросы: определения и расчёт цен по объявлениям сайта. Без базы, чтобы проверять тестами.
+import { capital, matchesLocation } from "./location";
 import { median, priceDistricts } from "./price-trend";
 
 export type LandingListing = {
@@ -53,30 +54,6 @@ const roomPage = (rooms: 1 | 2 | 3, word: string, who: string, advice: string): 
 });
 
 export const landings: readonly Landing[] = [
-  {
-    slug: "novostroyki", short: "Новостройки",
-    title: "Новостройки Ташкента: цены и квартиры в ЖК",
-    h1: "Новостройки Ташкента",
-    description: "Квартиры в новостройках и жилых комплексах Ташкента: цены, площадь, этаж, фото и район. На что смотреть в договоре и как проверить застройщика.",
-    intro: [
-      "Здесь собраны квартиры в жилых комплексах Ташкента, которые сейчас опубликованы на сайте. У каждого объявления указаны цена, площадь и этаж.",
-      "Новостройку покупают на разных стадиях: на этапе строительства, в сданном доме без кадастра и уже с кадастром. Чем раньше стадия, тем ниже цена и выше риск ждать дольше обещанного.",
-    ],
-    deal: "sale", types: ["newbuild"],
-    checks: [
-      "Стадия дома и документы: есть ли разрешение на строительство и когда обещают кадастр.",
-      "Договор: срок сдачи, ответственность за задержку, порядок возврата денег.",
-      "Что входит в цену: «коробка», предчистовая отделка или ремонт. Разница в расходах большая.",
-      "Другие дома застройщика: съездите в уже сданный и поговорите с жильцами.",
-    ],
-    faq: [
-      ["Что такое «коробка»?", "Квартира без внутренней отделки: стены, окна и вводы коммуникаций. К цене сразу прибавляйте стоимость ремонта."],
-      ["Новостройка или вторичка: что выгоднее?", "В новом доме свежие коммуникации и современная планировка, но часто нужны ремонт и ожидание кадастра. Во вторичке можно жить сразу, зато внимательнее проверяйте документы и состояние дома."],
-      ["Можно ли купить новостройку в ипотеку или рассрочку?", "Да, если банк работает с этим домом, а застройщик даёт рассрочку. Условия у каждого комплекса свои, поэтому сравните общую переплату, а не только ежемесячный платёж."],
-      ["Что меняется для покупателей новостроек с 2027 года?", "Меняются правила долевого строительства, в том числе расчёты через эскроу-счета. Мы разобрали это простыми словами в разделе «Полезное»."],
-    ],
-    links: [["/offers", "Скидки и рассрочка от застройщиков"], calculator, newLaws, ["/guides/checklist-osmotra-kvartiry?mode=build", "Чек-лист проверки новостройки"]],
-  },
   {
     slug: "kvartiry", short: "Квартиры",
     title: "Купить квартиру в Ташкенте: цены и объявления",
@@ -144,13 +121,13 @@ export const landings: readonly Landing[] = [
       ["Что такое залог и вернут ли его?", "Это сумма на случай порчи или долга. Условия возврата запишите в договор вместе со списком мебели и техники."],
       ["Можно ли снять с детьми или животными?", "Решает хозяин. Скажите об этом до просмотра, чтобы не терять время."],
     ],
-    links: [["/catalog?category=rent", "Вся аренда в каталоге"], districtsLink],
+    links: [["/catalog?category=rent&region=tashkent-city", "Вся аренда в каталоге"], districtsLink],
   },
   {
     slug: "doma-i-uchastki", short: "Дома и участки",
     title: "Купить дом или участок в Ташкенте",
     h1: "Дома и участки в Ташкенте",
-    description: "Дома, коттеджи и участки на продажу в Ташкенте и рядом: цена, площадь, сотки и фото. Какие документы на землю проверить до покупки.",
+    description: "Дома, коттеджи и участки на продажу в Ташкенте: цена, площадь, сотки и фото. Какие документы на землю проверить до покупки.",
     intro: [
       "Частные дома, коттеджи и земельные участки. Цену удобнее сравнивать за сотку: так видно, сколько вы платите за землю, а сколько за дом.",
     ],
@@ -165,7 +142,7 @@ export const landings: readonly Landing[] = [
       ["Как считать цену участка?", "Разделите цену на количество соток и сравните с соседними предложениями. Дом под снос обычно оценивают почти как землю."],
       ["Что важнее: дом или земля?", "Дом можно перестроить, а расположение, ширину фасада и подъезд уже не изменить. Начинайте с участка."],
     ],
-    links: [["/catalog?category=sale,houses", "Все дома в каталоге"], ["/charvak", "Чарвак"], districtsLink],
+    links: [["/catalog?category=sale,houses&region=tashkent-city", "Все дома в каталоге"], ["/charvak", "Чарвак"], districtsLink],
   },
   {
     slug: "kommercheskaya-nedvizhimost", short: "Коммерческая недвижимость",
@@ -186,14 +163,14 @@ export const landings: readonly Landing[] = [
       ["Как оценить доходность помещения?", "Разделите годовую аренду за вычетом расходов на цену покупки. Сравнивайте по реальным ставкам соседних помещений, а не по обещаниям продавца."],
       ["Можно ли открыть бизнес в обычной квартире?", "Для многих видов деятельности нужно нежилое помещение. Уточните требования до покупки."],
     ],
-    links: [["/catalog?category=commercial", "Все помещения в каталоге"], districtsLink],
+    links: [["/catalog?category=commercial&region=tashkent-city", "Все помещения в каталоге"], districtsLink],
   },
 ];
 
 export const landingBySlug = (slug: string) => landings.find(item => item.slug === slug);
 
 export function landingCatalogHref({ deal, types, rooms }: Pick<Landing, "deal" | "types" | "rooms">) {
-  return `/catalog?category=${[deal, ...types].join(",")}${rooms ? `&rooms=${rooms}` : ""}`;
+  return `/catalog?category=${[deal, ...types].join(",")}&region=${capital.id}${rooms ? `&rooms=${rooms}` : ""}`;
 }
 
 export type PriceRow = { name: string; count: number; middle: number };
@@ -201,7 +178,9 @@ export type LandingStats = { count: number; from: number | null; byRooms: PriceR
 
 /** Цены в USD. Продажа квартир и помещений: медиана за м². Аренда: медиана за месяц. Дома: только количество и минимум. */
 export function landingStats(listings: readonly LandingListing[], landing: Pick<Landing, "deal" | "types" | "rooms">): LandingStats {
-  const found = listings.filter(p => p.dealType === landing.deal && landing.types.includes(p.propertyType) && (!landing.rooms || p.rooms === landing.rooms));
+  // Страницы про Ташкент: область в цены и счётчики не берём, как фильтр «город Ташкент» в каталоге.
+  const city = { region: capital.id, city: "", district: "", q: "" };
+  const found = listings.filter(p => matchesLocation(p.district, city) && p.dealType === landing.deal && landing.types.includes(p.propertyType) && (!landing.rooms || p.rooms === landing.rooms));
   const rent = landing.deal === "rent";
   const priced = found.filter(p => p.currency.toUpperCase() === "USD" && p.area >= 15 && p.price >= (rent ? 100 : 5000));
   const houses = landing.types.includes("houses");
