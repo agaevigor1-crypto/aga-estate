@@ -1,7 +1,7 @@
 // Запасная копия «Подбора квартир» для agaestate.uz/podbor.
 // Репозиторий открытый, поэтому страница и база лежат в нём только зашифрованными.
 //   node scripts/podbor-pack.mjs init <файл-для-пароля>       новый пароль и ключи (старый пароль перестаёт работать)
-//   node scripts/podbor-pack.mjs pack <index.html> <data.json> обновить страницу и базу, пароль не нужен
+//   node scripts/podbor-pack.mjs pack <index.html> <data.json> [lm.json] обновить страницу и базу, пароль не нужен
 import { webcrypto as wc } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
@@ -14,7 +14,19 @@ const once = (html, from, to) => {
   return html.replace(from, () => to);
 };
 
-export function forSite(html) {
+export function forSite(html, landmarks) {
+  // The artifact now loads lm.json separately. Keep it inside the encrypted HTML,
+  // never as a plaintext asset. Fail closed if the matching export is missing.
+  const lmFetch = "await fetch('lm.json').then(r=>r.ok?r.json():0).catch(()=>0)";
+  if (html.includes(lmFetch)) {
+    if (!landmarks || typeof landmarks.m !== "object" || landmarks.m === null || !Array.isArray(landmarks.gone)) {
+      throw new Error("Для новой версии подбора нужен lm.json");
+    }
+    const encoded = JSON.stringify(JSON.stringify(landmarks))
+      .replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    html = once(html, lmFetch, "JSON.parse(" + encoded + ")");
+  }
+
   html = html.replace(/<meta name="claude:search"[^>]*>\n?/, "");
   html = once(html, "await fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null)", "window.__podbor||null");
   html = once(html, "Избранное пока сохранено только на этом устройстве. Когда появится связь с базой, оно перейдёт в ваш аккаунт само.",
@@ -37,8 +49,8 @@ export async function init() {
     keys: { iterations, salt: b64(salt), iv: b64(iv), secret: b64(secret), pub: b64(await wc.subtle.exportKey("spki", pair.publicKey)) } };
 }
 
-export async function pack(html, data, keys) {
-  const body = gzipSync(JSON.stringify({ html: forSite(html), data: JSON.parse(data) }), { level: 9 });
+export async function pack(html, data, keys, landmarks) {
+  const body = gzipSync(JSON.stringify({ html: forSite(html, landmarks), data: JSON.parse(data) }), { level: 9 });
   const pub = await wc.subtle.importKey("spki", Buffer.from(keys.pub, "base64"), rsa, false, ["encrypt"]);
   const raw = wc.getRandomValues(new Uint8Array(32)), iv = wc.getRandomValues(new Uint8Array(12));
   const key = await wc.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
@@ -47,7 +59,7 @@ export async function pack(html, data, keys) {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const [, , command, a, b] = process.argv;
+  const [, , command, a, b, c] = process.argv;
   if (command === "init" && a) {
     const { password, keys } = await init();
     await writeFile(new URL("keys.json", dir), JSON.stringify(keys) + "\n");
@@ -55,7 +67,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     console.log("Ключи созданы. Теперь выполните pack.");
   } else if (command === "pack" && a && b) {
     const keys = JSON.parse(await readFile(new URL("keys.json", dir), "utf8"));
-    const out = await pack(await readFile(a, "utf8"), await readFile(b, "utf8"), keys);
+    const out = await pack(await readFile(a, "utf8"), await readFile(b, "utf8"), keys, c ? JSON.parse(await readFile(c, "utf8")) : undefined);
     await writeFile(new URL("pack.bin", dir), out);
     console.log("Готово, КБ:", Math.round(out.length / 1024));
   } else { console.error("init <файл-для-пароля> | pack <index.html> <data.json>"); process.exit(1); }
