@@ -3,6 +3,7 @@ import { getSiteLanguage } from "../lib/site-language-server";
 import { siteText } from "../lib/site-language";
 
 export const metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Политика конфиденциальности",
   description: "Как A.G.A. Estate учитывает посещения сайта и использует аналитику.",
 };

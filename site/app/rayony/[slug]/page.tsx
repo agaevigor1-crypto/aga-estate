@@ -23,11 +23,11 @@ const getDistrictData = cache(async (slug: string) => {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = await getDistrictData(slug);
-  if (!data) return { title: "Район не найден — A.G.A. Estate", robots: { index: false, follow: true } };
+  if (!data) return { title: "Район не найден", robots: { index: false, follow: true } };
   const { district, listings, total } = data;
   const description = `Опубликованные объявления недвижимости в ${district.inName} районе Ташкента: ${total} актуальных ${listings.length === 1 ? "объект" : "объектов"}. Фото, цены и характеристики в A.G.A. Estate.`;
   return {
-    title: `Недвижимость в ${district.inName} районе Ташкента — A.G.A. Estate`,
+    title: `Недвижимость в ${district.inName} районе Ташкента`,
     description,
     alternates: { canonical: `/rayony/${district.slug}` },
     robots: listings.length ? { index: true, follow: true } : { index: false, follow: true },

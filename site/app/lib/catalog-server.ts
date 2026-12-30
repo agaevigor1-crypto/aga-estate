@@ -8,6 +8,7 @@ import { priceSummary, type PriceSummary } from "./price-trend";
 import { readPropertyLocation, type PropertyLocation } from "./property-location";
 import { getPublishedProperties, mapProperty, type DbProperty, type PublicProperty } from "./public-properties";
 import { supabase } from "./supabase";
+import { landings, landingStats, type LandingStats } from "./landing";
 
 /** Карточка каталога: одна обложка, без телефона продавца. */
 export type CatalogCard = Omit<PublicProperty, "sellerPhone">;
@@ -97,6 +98,21 @@ export async function getCatalogOverview(): Promise<CatalogOverview> {
   } catch (error) {
     console.error("A.G.A Estate: failed to build catalog overview", error);
     return emptyOverview;
+  }
+}
+
+const cachedLandingStats = unstable_cache(async (): Promise<Record<string, LandingStats>> => {
+  const properties = await readAll();
+  return Object.fromEntries(landings.map(landing => [landing.slug, landingStats(properties, landing)]));
+}, ["landing-stats-v1"], { revalidate: 3600 });
+
+/** null — цены посчитать не удалось: страница открывается без таблицы. */
+export async function getLandingStats(): Promise<Record<string, LandingStats> | null> {
+  try {
+    return await cachedLandingStats();
+  } catch (error) {
+    console.error("A.G.A Estate: failed to build landing stats", error);
+    return null;
   }
 }
 

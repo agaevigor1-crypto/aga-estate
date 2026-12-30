@@ -29,11 +29,9 @@ const baseMetadata: Metadata = {
   applicationName: "A.G.A. Estate",
   verification: { yandex: "f217376a30be19e7" },
   appleWebApp: { capable: true, title: "A.G.A.", statusBarStyle: "default" },
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "ru_UZ",
-    url: siteUrl,
     siteName: "A.G.A. Estate",
     title: "A.G.A. Estate — агентство недвижимости в Ташкенте",
     description: "Продажа и аренда недвижимости, новостройки и дома в Ташкенте.",
