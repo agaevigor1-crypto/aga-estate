@@ -26,3 +26,19 @@ export async function sendInstagramUpload({ key, id, requestId, photos, caption,
   });
   return { ok: response.ok, status: response.status, result: await response.json() };
 }
+
+// A successful upload can still have a stale caption. Never resend it.
+export async function checkRecordedLinks(key, url, draft, fetcher = fetch) {
+  if (!url) return null;
+  const response = await fetcher(base + "/api/uploadposts/history?limit=50", {
+    headers: headers(key), cache: "no-store", signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) return null;
+  const { history } = await response.json();
+  const post = history?.find(row => row.platform === "instagram" && row.success &&
+    row.post_url?.replace(/\/$/, "") === url.replace(/\/$/, ""));
+  if (!post || typeof post.post_caption !== "string") return null;
+  const tokens = post.post_caption.split(/\s+/);
+  return [new URL(draft.source_url).href, "https://agaestate.uz/news#" + draft.id]
+    .every(link => tokens.includes(link));
+}

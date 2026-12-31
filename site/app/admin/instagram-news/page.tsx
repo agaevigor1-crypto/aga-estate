@@ -136,12 +136,13 @@ function DraftEditor({ draft, busy, live, action }: {
     </div>}
     {(draft.status === "processing" || draft.status === "uncertain") &&
       <button className={button} disabled={busy} onClick={() => void action("POST", { action: "check", id: draft.id })}>Проверить статус</button>}
-    {draft.status === "uncertain" && <button className={button} disabled={busy} onClick={() => {
+    {draft.status === "uncertain" && draft.post_url && <p>Пост уже опубликован. Проверьте ссылки в подписи Instagram.</p>}
+    {draft.status === "uncertain" && !draft.post_url && <button className={button} disabled={busy} onClick={() => {
       if (window.confirm("Вы проверили Instagram и убедились, что публикации нет? Черновик снова станет доступен для отправки.")) {
         void action("POST", { action: "reset", id: draft.id, confirm: "checked-instagram" });
       }
     }}>Вернуть в черновики после проверки</button>}
-    {draft.status === "published" && draft.post_url?.startsWith("https://www.instagram.com/") &&
+    {draft.post_url?.startsWith("https://www.instagram.com/") &&
       <a href={draft.post_url} target="_blank" rel="noreferrer" className="text-sm underline">Открыть публикацию ↗</a>}
   </div>;
 }

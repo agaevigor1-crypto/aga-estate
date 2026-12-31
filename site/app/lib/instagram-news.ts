@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getPropertyNews } from "./property-news-feed";
 import { newsCaption, isAutoEligible, prepareNews, uploadOutcome, type PreparedNews } from "./instagram-news-content.mjs";
 import { editWithOpenAI } from "./instagram-news-editorial.mjs";
-import { sendInstagramUpload, verifyInstagramTarget } from "./instagram-news-upload.mjs";
+import { checkRecordedLinks, sendInstagramUpload, verifyInstagramTarget } from "./instagram-news-upload.mjs";
 
 export type NewsMode = "manual" | "auto";
 export type NewsDraft = PreparedNews & {
@@ -104,6 +104,12 @@ function uploadKey() {
 }
 
 async function updateDelivery(id: string, requestId: string, status: NewsDraft["status"], url: string | null = null) {
+  if (status === "published") {
+    const draft = await readNewsDraft(id);
+    const verified = draft ? await checkRecordedLinks(uploadKey(), url, draft).catch(() => null) : null;
+    if (verified === false) status = "uncertain";
+    if (verified !== true) console.warn("Instagram caption verification", id, verified === false ? "missing links" : "unavailable");
+  }
   const { error } = await newsDb().from("instagram_news_drafts")
     .update({ status, post_url: url, updated_at: new Date().toISOString() })
     .eq("id", id).eq("request_id", requestId).in("status", ["processing", "uncertain"]);

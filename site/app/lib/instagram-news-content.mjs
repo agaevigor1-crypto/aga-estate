@@ -57,8 +57,8 @@ export function newsCaption(id, caption, sourceUrl) {
   if (!/^news-[a-f0-9]{16}$/.test(id)) throw new Error("Invalid news ID");
   const source = new URL(sourceUrl);
   if (source.protocol !== "https:" || source.username || source.password) throw new Error("Invalid article URL");
+  const original = "Оригинал статьи: " + source.href;
   const footer = [
-    "Оригинал статьи: " + source.href,
     "Подробнее: " + newsSite + "/news#" + id,
     "🌐 Наш сайт: " + newsSite,
     "📲 Наш Telegram: " + newsTelegram,
@@ -70,10 +70,10 @@ export function newsCaption(id, caption, sourceUrl) {
       !/^Подробнее: https:\/\/agaestate\.uz\/news#news-[a-f0-9]{16}$/.test(text) &&
       text !== "🌐 Наш сайт: " + newsSite && text !== "📲 Наш Telegram: " + newsTelegram;
   }).join("\n").trim();
-  const limit = 2200 - footer.length - 2;
+  const limit = 2200 - footer.length - original.length - 4;
   if (limit < 1) throw new Error("Article URL exceeds Instagram caption limit");
   const shortened = body.length > limit
     ? body.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "").trimEnd() + "…"
     : body;
-  return [shortened, footer].filter(Boolean).join("\n\n");
+  return [original, shortened, footer].filter(Boolean).join("\n\n");
 }
