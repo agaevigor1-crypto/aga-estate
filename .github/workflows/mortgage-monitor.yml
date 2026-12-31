@@ -1,0 +1,24 @@
+name: Mortgage source review
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: mortgage-review
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && vars.MORTGAGE_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare sources and notify repository owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: python3 scripts/mortgage_monitor.py --notify

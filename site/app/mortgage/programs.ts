@@ -22,6 +22,15 @@ export type MortgageTariff = {
 export type MortgageProgram = {
   id: string;
   bank: string;
+  market?: "primary" | "secondary" | "both";
+  apr?: number;
+  fees?: number;
+  insurance?: number;
+  subsidy?: boolean;
+  checkedAt?: string;
+  hidden?: boolean;
+  sponsored?: boolean;
+  partnerId?: string;
   name: string;
   kind: "housing" | "parking" | "commercial";
   developer?: string;
@@ -81,38 +90,38 @@ const historical = (id: string, bank: string, name: string, down: number, thresh
 // the respective portions of the loan. Sources are linked in the calculator.
 export const mortgagePrograms: MortgageProgram[] = ([
   {
-    id: "ofb-nadezhnaya", bank: "OFB", name: "Надёжная ипотека", kind: "housing",
+    id: "ofb-nadezhnaya", market: "primary", bank: "OFB", name: "Надёжная ипотека", kind: "housing",
     maxLoan: 1.06e9, maxMonths: 240, threshold: 480e6, minDownAboveThreshold: 25,
     incomeRules: { unverifiedMaxLoan: 480e6, unverifiedMinDown: 25, selfEmployedMinDownAbove: 30 },
     source: "https://www.ofb.uz/ru/kredity/nadezhnaya-ipoteka",
     tariffs: [{ minDown: 15, construction: split(480e6, 20, 24), registered: split(480e6, 20, 24) }],
   },
   {
-    id: "asaka-siz", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI", nrg: true,
+    id: "asaka-siz", market: "primary", bank: "Asakabank", name: "Siz uchun", kind: "housing", developer: "NRG-BI", nrg: true,
     maxLoan: 2e9, maxMonths: 240, threshold: 420e6,
     source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-siz-uchun-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
     tariffs: [{ minDown: 15, construction: flat(20), registered: { ...split(420e6, 16.5, 21.5), confirmExcess: true } }],
   },
   {
-    id: "asaka-orzu", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI", nrg: true, validUntil: "2026-12-31",
+    id: "asaka-orzu", market: "primary", bank: "Asakabank", name: "Orzudagi uy", kind: "housing", developer: "NRG-BI", nrg: true, validUntil: "2026-12-31",
     maxLoan: 2e9, maxMonths: 240, phases: ["construction"],
     source: "https://nrg-bi.uz/uz-ru/promotion/ipoteka-orzudagi-uy-ot-nrg-bi-i-asaka-bank-s-novymi-usloviyami",
     tariffs: [same(30, 17), same(50, 15.5)],
   },
   {
-    id: "user-nrg-30", bank: "Банк не указан", name: "NRG-BI · 30% / 17,5%", kind: "housing",
+    id: "user-nrg-30", market: "primary", bank: "Банк не указан", name: "NRG-BI · 30% / 17,5%", kind: "housing",
     developer: "NRG-BI", nrg: true, maxLoan: null, maxMonths: null, userProvided: true, maxDownExclusive: 50,
     tariffs: [same(30, 17.5)],
   },
   {
-    id: "ipoteka-imkoniyat", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group", nrg: true,
+    id: "ipoteka-imkoniyat", market: "primary", bank: "Ipoteka-bank", name: "Imkoniyat · Maftun Makon", kind: "housing", developer: "BI Group", nrg: true,
     minLoan: 50e6, maxLoan: 1.7e9, maxMonths: 240, threshold: 480e6,
     selfEmployedMinDown: 30, selfEmployedRate: 23, requiresCoBorrower: true,
     source: "https://www.ipotekabank.uz/ru/crediting/mortgage/imkoniyat/maftun-makon/",
     tariffs: [{ minDown: 15, construction: split(480e6, 20, 23), registered: split(480e6, 18, 23) }],
   },
   {
-    id: "infin-nrg", bank: "InfinBank", name: "Ипотека с NRG", kind: "housing", developer: "NRG-BI", nrg: true,
+    id: "infin-nrg", market: "primary", bank: "InfinBank", name: "Ипотека с NRG", kind: "housing", developer: "NRG-BI", nrg: true,
     maxLoan: 1.5e9, maxMonths: 240, threshold: 420e6,
     source: "https://www.infinbank.com/ru/private/credits/nrg_mortgage/",
     tariffs: [{ minDown: 20, construction: flat(20), registered: split(420e6, "cbu+2.5", 20) }],
@@ -140,7 +149,7 @@ export const mortgagePrograms: MortgageProgram[] = ([
     maxLoan: 10e9, maxMonths: 120, tariffs: businessTariffs,
   },
   {
-    id: "hamkor-new-build", bank: "Hamkorbank", name: "Ипотека на новостройку", kind: "housing",
+    id: "hamkor-new-build", market: "primary", bank: "Hamkorbank", name: "Ипотека на новостройку", kind: "housing",
     maxLoan: 1e9, maxMonths: 240, termBands: true,
     incomeRules: { unverifiedMaxLoan: 1e9, unverifiedMinDown: 20, selfEmployedMinDownAbove: 20 },
     selfEmployedMinDown: 20,
@@ -152,14 +161,14 @@ export const mortgagePrograms: MortgageProgram[] = ([
     ],
   },
   {
-    id: "ipoteka-maqul", bank: "Ipoteka-bank", name: "Маъқул", kind: "housing",
+    id: "ipoteka-maqul", market: "both", bank: "Ipoteka-bank", name: "Маъқул", kind: "housing",
     minLoan: 50e6, maxLoan: 800e6, minMonths: 120, maxMonths: 240,
     incomeTypes: ["confirmed"], termBands: true,
     source: "https://www.ipotekabank.uz/ru/crediting/mortgage/maqul/",
     tariffs: [same(26, 21.5, 240)],
   },
   {
-    id: "ipak-ipoteka-24", bank: "Ipak Yo‘li", name: "Ипотека 24", kind: "housing",
+    id: "ipak-ipoteka-24", market: "both", bank: "Ipak Yo‘li", name: "Ипотека 24", kind: "housing",
     maxLoan: 1.5e9, maxMonths: 120, termBands: true,
     incomeRules: { unverifiedMaxLoan: 1.5e9, unverifiedMinDown: 25, selfEmployedMinDownAbove: 25 },
     incomeTypes: ["confirmed", "unverified"],
