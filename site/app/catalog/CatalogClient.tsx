@@ -23,6 +23,7 @@ import { listingAgeStyles } from "../lib/listing-age";
 import { categoryLabels } from "../lib/public-properties";
 import { cleanListingLandmark, listingDisplayTitle } from "../lib/listing-display";
 import { catalogQuery, filterKeys, numberFilters, readFilters, toggleCategory, type DealOption, type TypeOption } from "./filters";
+import { metroStations } from "../lib/metro";
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { NewYearRibbon } from "../components/NewYear2027";
@@ -59,7 +60,7 @@ export default function CatalogClientPage({
   const { language } = useSiteLanguage();
   const searchParams = useSearchParams();
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
-  const { rooms, renovation } = filters;
+  const { metro, rooms, renovation } = filters;
   const hasNewYearOffers = newYearOfferIds.length > 0;
   const newYearOnly = hasNewYearOffers && searchParams.get("newYear") === "1";
   const [mapOpen, setMapOpen] = useState(false);
@@ -209,6 +210,14 @@ export default function CatalogClientPage({
               }
               navigate(params);
             }} />
+            <label className="text-sm">
+              <span className="mb-2 block text-[#765d67]">{siteText(language, "Метро", "Metro", "Metro")}</span>
+              <select value={metro} onChange={(event) => updateSearch("metro", event.target.value)} className={fieldClass}>
+                <option value="">{siteText(language, "Не важно", "Farqi yo‘q", "Doesn’t matter")}</option>
+                <option value="any">{siteText(language, "Любая станция рядом", "Istalgan bekat yaqinida", "Near any station")}</option>
+                {metroStations.map(([id, ru, latin]) => <option key={id} value={id}>{language === "RU" ? ru : latin}</option>)}
+              </select>
+            </label>
             <label className="text-sm">
               <span className="mb-2 block text-[#765d67]">{siteText(language, "Комнаты", "Xonalar", "Bedrooms")}</span>
               <select value={rooms} onChange={(event) => updateSearch("rooms", event.target.value)} className={fieldClass}>
