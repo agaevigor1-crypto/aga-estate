@@ -20,4 +20,8 @@ test("keeps Tashkent city news and drops incidents and finance quarters", () => 
   assert.ok(!isCityNews("В Ташкенте на улице Навои произошло ДТП"));
   assert.ok(!isCityNews("Инфляция в Ташкенте за третий квартал"));
   assert.ok(!isCityNews("В Самарканде благоустроят набережную"));
+  assert.ok(!isCityNews("Метро Ташкента на каникулах переходит на субботний график"));
+  assert.ok(!isCityNews("Метро Ташкента с 28 декабря будет работать по новому графику, в новогоднюю ночь — до 01:00"));
+  assert.ok(!isCityNews("В метро Ташкента подорожает проезд"));
+  assert.ok(isCityNews("В Ташкенте построят новую станцию метро в Сергели"));
 });
