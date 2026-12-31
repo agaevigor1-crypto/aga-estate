@@ -1779,7 +1779,7 @@ export default function AdminPage() {
           {isUrgencyLevel(previewItem.features?.urgency) && <p className="mt-2 text-sm font-semibold">Срочность: {getUrgencyOption(previewItem.features.urgency).label}</p>}
           <p className="mt-3 text-lg font-bold text-[#781e38]">{previewItem.price == null ? "Цена не указана" : `${Number(previewItem.price).toLocaleString("ru-RU")} ${previewItem.currency === "UZS" ? "сум" : "у.е."}`}</p>
           <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-[#fcf8fa] p-4 text-sm sm:grid-cols-2">
-            <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{previewItem.deal_type || previewItem.category || "—"}</dd></div>
+            <div><dt className="text-[#806b74]">Категория</dt><dd className="mt-1 font-medium">{{ house: "Дома и участки", houses: "Дома и участки", commercial: "Коммерческие", newbuild: "Новостройки" }[String(previewItem.category)] ?? "Квартиры"} · {previewItem.deal_type === "rent" ? "аренда" : "продажа"}</dd></div>
             <div><dt className="text-[#806b74]">ЖК</dt><dd className="mt-1 font-medium">{previewItem.residential_complex || "—"}</dd></div>
             <div><dt className="text-[#806b74]">Местоположение</dt><dd className="mt-1 font-medium">{locationText(previewItem.district || "—","RU")}</dd></div>
             <div className="min-w-0"><dt className="text-[#806b74]">Адрес</dt><dd className="mt-1 break-words font-medium">{cleanListingAddress(previewItem.address) || "—"}</dd></div>
