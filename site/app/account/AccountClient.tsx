@@ -7,6 +7,7 @@ import TelegramAuth from "./TelegramAuth";
 import FavoriteShare from "./FavoriteShare";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import { useAuthCaptcha } from "../components/AuthCaptcha";
 import { getListingFieldErrors, getListingTextHint } from "../lib/user-listing-check";
 import { compressPhoto } from "../lib/property-photo";
 import { useCards } from "../catalog/useCatalog";
@@ -98,6 +99,7 @@ export default function AccountClient() {
   const [touchedFields, setTouchedFields] = useState<string[]>([]);
   const [showFieldErrors, setShowFieldErrors] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const captcha = useAuthCaptcha(!checkingAuth && !userEmail && !recoveryMode && !(telegramAuthEnabled && authChannel === "telegram"), "account:" + mode);
   const [tab, setTab] = useState<"submit" | "favorites" | "listings">("listings");
   const [statusFilter, setStatusFilter] = useState<"all" | UserSubmission["status"]>("all");
   const [archiving, setArchiving] = useState<UserSubmission | null>(null);
@@ -212,24 +214,27 @@ export default function AccountClient() {
   }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); if (busy) return;
+    const captchaOpts = captcha.take();
+    if (captchaOpts === null) { captcha.reset(); setError(txt("Повторите проверку безопасности.", "Xavfsizlik tekshiruvini qaytaring.", "Retry security check.")); return; }
+    setBusy(true); setError(""); setNotice("");
     try {
       if (mode === "signup") {
         if (password.length < 8) throw new Error("Пароль должен содержать не менее 8 символов.");
-        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/account" } });
+        const { data, error: authError } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/account", captchaToken: captchaOpts.captchaToken } });
         if (authError) throw authError;
         setNotice(data.session ? "Аккаунт создан. Добро пожаловать в A.G.A. Estate." : "Проверь почту и подтверди регистрацию по ссылке.");
       } else if (mode === "forgot") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/account` });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/account`, captchaToken: captchaOpts.captchaToken });
         if (authError) throw authError;
         setNotice("Если аккаунт существует, письмо для восстановления уже отправлено.");
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password, ...(captcha.enabled ? { options: { captchaToken: captchaOpts.captchaToken } } : {}) });
         if (authError) throw authError;
         setNotice("Вход выполнен."); await loadPrivateData();
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Не удалось выполнить запрос."); }
-    finally { setBusy(false); }
+    finally { if (captcha.enabled) captcha.reset(); setBusy(false); }
   }
 
   useEffect(() => {
@@ -416,7 +421,8 @@ export default function AccountClient() {
         <form onSubmit={handleAuth} className="mt-7 space-y-4">
           <label className="block text-sm">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           {mode !== "forgot" && <label className="block text-sm">{txt("Пароль", "Parol", "Password")}<input className={inputClass} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
-          <button disabled={busy} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Подожди…", "Kuting…", "Please wait…") : mode === "signup" ? txt("Зарегистрироваться", "Ro‘yxatdan o‘tish", "Sign up") : mode === "forgot" ? txt("Отправить ссылку", "Havolani yuborish", "Send reset link") : txt("Войти", "Kirish", "Sign in")}</button>
+          {captcha.widget}
+          <button disabled={busy || captcha.blocked} className="w-full rounded-xl bg-[#781e38] px-5 py-3 font-semibold text-white disabled:opacity-60">{busy ? txt("Подожди…", "Kuting…", "Please wait…") : mode === "signup" ? txt("Зарегистрироваться", "Ro‘yxatdan o‘tish", "Sign up") : mode === "forgot" ? txt("Отправить ссылку", "Havolani yuborish", "Send reset link") : txt("Войти", "Kirish", "Sign in")}</button>
         </form>
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
         {notice && <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}

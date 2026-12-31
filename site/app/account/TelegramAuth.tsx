@@ -6,6 +6,7 @@ import { AsYouType, getCountries, getCountryCallingCode, type CountryCode } from
 import { useSiteLanguage } from "../components/SiteLanguage";
 import { siteText } from "../lib/site-language";
 import { supabase } from "../lib/supabase";
+import { useAuthCaptcha } from "../components/AuthCaptcha";
 import { normalizeTelegramPhone } from "../lib/telegram-phone";
 
 const inputClass = "mt-1 w-full rounded-xl border border-[#e5d9de] bg-white px-4 py-3 text-sm outline-none focus:border-[#781e38]";
@@ -24,6 +25,7 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const seconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
+  const captcha = useAuthCaptcha(!sent || seconds === 0, sent ? "otp-resend" : "otp-send");
   const regionNames = new Intl.DisplayNames([language === "RU" ? "ru" : language === "UZ" ? "uz" : "en", "en"], { type: "region" });
   const countries = getCountries().sort((a, b) => a === b ? 0 : a === "UZ" ? -1 : b === "UZ" ? 1 : (regionNames.of(a) ?? a).localeCompare(regionNames.of(b) ?? b));
 
@@ -64,17 +66,19 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
       setError(txt("Проверьте номер телефона.", "Telefon raqamini tekshiring.", "Check your phone number."));
       return;
     }
+    const captchaOpts = captcha.take();
+    if (captchaOpts === null) { captcha.reset(); setError(txt("Повторите проверку безопасности.", "Xavfsizlik tekshiruvini qaytaring.", "Retry security check.")); return; }
     setBusy(true); setError("");
     try {
       const { error: authError } = await supabase.auth.signInWithOtp({
-        phone: normalized, options: { shouldCreateUser: true, channel: "sms" },
+        phone: normalized, options: { shouldCreateUser: true, channel: "sms", captchaToken: captchaOpts.captchaToken },
       });
       if (authError) throw authError;
       const time = Date.now();
       setPhone(normalized); setCode(""); setNow(time); setRetryAt(time + 60000); setSent(true);
     } catch {
       setError(txt("Не удалось отправить код. Проверьте номер и повторите позже.", "Kodni yuborib bo‘lmadi. Raqamni tekshirib, keyinroq urinib ko‘ring.", "Could not send the code. Check the number and try again later."));
-    } finally { setBusy(false); }
+    } finally { if (captcha.enabled) captcha.reset(); setBusy(false); }
   }
 
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
@@ -97,7 +101,8 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
         <input className={inputClass} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4,8}" minLength={4} maxLength={8} required value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} />
       </label>
       <button disabled={busy} className={buttonClass}>{txt("Подтвердить и войти", "Tasdiqlash va kirish", "Verify and sign in")}</button>
-      <button type="button" disabled={busy || seconds > 0} onClick={() => void sendCode()} className="text-sm text-[#781e38] disabled:opacity-60">{seconds > 0 ? `${txt("Повторить через", "Qayta yuborish", "Resend in")} ${seconds}s` : txt("Отправить снова", "Qayta yuborish", "Resend code")}</button>
+      {captcha.widget}
+      <button type="button" disabled={busy || seconds > 0 || captcha.blocked} onClick={() => void sendCode()} className="text-sm text-[#781e38] disabled:opacity-60">{seconds > 0 ? `${txt("Повторить через", "Qayta yuborish", "Resend in")} ${seconds}s` : txt("Отправить снова", "Qayta yuborish", "Resend code")}</button>
       <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(""); }} className="block text-sm text-[#781e38]">{txt("Изменить номер", "Raqamni o‘zgartirish", "Change number")}</button>
     </form> : <form onSubmit={sendCode} className="space-y-4">
       <h2 className="text-lg font-semibold">{txt("Вход или регистрация", "Kirish yoki ro‘yxatdan o‘tish", "Sign in or register")}</h2>
@@ -113,7 +118,8 @@ export default function TelegramAuth({ onAuthenticated }: { onAuthenticated: (us
       <label className="flex items-start gap-2 text-xs text-[#806b74]"><input type="checkbox" required checked={consent} onChange={event => setConsent(event.target.checked)} />
         {txt("Согласен получить код на этот номер в Telegram.", "Ushbu raqamga Telegram orqali kod olishga roziman.", "I agree to receive a code on this number via Telegram.")}
       </label>
-      <button disabled={busy} className={buttonClass}>{busy ? txt("Отправляю…", "Yuborilmoqda…", "Sending…") : txt("Получить код в Telegram", "Telegram orqali kod olish", "Get code in Telegram")}</button>
+      {captcha.widget}
+      <button disabled={busy || captcha.blocked} className={buttonClass}>{busy ? txt("Отправляю…", "Yuborilmoqda…", "Sending…") : txt("Получить код в Telegram", "Telegram orqali kod olish", "Get code in Telegram")}</button>
     </form>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
   </section>;
