@@ -44,7 +44,7 @@ export default function ContactButton({ phone }: Props) {
         }}
         className="mt-7 block w-full rounded-xl bg-[#8b304c] px-6 py-4 text-center font-semibold text-white hover:bg-[#70243c] transition"
       >
-        Связаться с продавцом
+        {siteText(language, "Связаться с продавцом", "Sotuvchi bilan bog‘lanish", "Contact the seller")}
       </button>
 
       {chat.length >= 11 && (
@@ -67,13 +67,13 @@ export default function ContactButton({ phone }: Props) {
               type="button"
               onClick={() => setIsOpen(false)}
               className="absolute right-4 top-3 text-2xl text-gray-500 hover:text-black"
-              aria-label="Закрыть"
+              aria-label={siteText(language, "Закрыть", "Yopish", "Close")}
             >
               ×
             </button>
 
             <h2 className="mb-5 text-xl font-bold text-gray-900">
-              Телефон продавца
+              {siteText(language, "Телефон продавца", "Sotuvchining telefon raqami", "Seller phone number")}
             </h2>
 
             <div className="mb-6 rounded-xl bg-gray-100 px-4 py-5 text-2xl font-bold tracking-wide text-gray-900">
@@ -85,7 +85,7 @@ export default function ContactButton({ phone }: Props) {
               onClick={copyPhone}
               className="w-full rounded-xl bg-[#8b304c] px-5 py-4 font-semibold text-white hover:bg-[#70243c]"
             >
-              {copied ? "Номер скопирован ✓" : "Скопировать номер"}
+              {copied ? siteText(language, "Номер скопирован ✓", "Raqam nusxalandi ✓", "Number copied ✓") : siteText(language, "Скопировать номер", "Raqamdan nusxa olish", "Copy number")}
             </button>
           </div>
         </div>
