@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { webcrypto as wc } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { init, pack } from "../scripts/podbor-pack.mjs";
+import { init, pack, forSite } from "../scripts/podbor-pack.mjs";
 
 const page = `<head><meta name="claude:search" content="x">
 </head><script>const raw=await fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null);
@@ -35,4 +35,16 @@ test("в открытом репозитории нет незашифрован
   const bin = await readFile(new URL("pack.bin", dir));
   assert.ok(!bin.includes("olx.uz") && !bin.includes("Юнусабад"));
   assert.deepEqual(Object.keys(JSON.parse(await readFile(new URL("keys.json", dir), "utf8"))).sort(), ["iterations", "iv", "pub", "salt", "secret"]);
+});
+
+test("новая версия встраивает lm.json только внутрь зашифрованной страницы", () => {
+  const source = page.replace("</script>", "const LMK=await fetch('lm.json').then(r=>r.ok?r.json():0).catch(()=>0)||{m:{},gone:[]};</script>");
+  assert.throws(() => forSite(source), /lm\.json/);
+  const lm = { m: { x: "Ориентир </script>" }, gone: ["removed"] };
+  const result = forSite(source, lm);
+  assert.doesNotMatch(result, /fetch\('lm\.json'\)/);
+  const encoded = result.match(/const LMK=JSON\.parse\(("(?:[^"\\]|\\.)*")\)\|\|/);
+  assert.ok(encoded);
+  assert.deepEqual(JSON.parse(JSON.parse(encoded[1])), lm);
+  assert.equal(result.split("</script>").length, 2);
 });
